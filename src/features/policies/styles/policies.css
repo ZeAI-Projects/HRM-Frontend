@@ -1,0 +1,437 @@
+.policies-page {
+  --policies-primary: #7038df;
+  --policies-heading: #24134f;
+  --policies-text: #4b4560;
+  --policies-muted: #77718d;
+  --policies-border: #ded4f4;
+  --policies-divider: #eae5f2;
+  --policies-icon-bg: #f1eaff;
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+  color: var(--policies-text);
+}
+
+.policies-page *,
+.policies-page *::before,
+.policies-page *::after {
+  box-sizing: border-box;
+}
+
+.policies-page h1,
+.policies-page h2,
+.policies-page h3,
+.policies-page h4,
+.policies-page p {
+  margin: 0;
+}
+
+.policies-page button {
+  font: inherit;
+}
+
+.policies-page__header {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-bottom: 42px;
+}
+
+.policies-page__back {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--policies-icon-bg);
+  color: var(--policies-primary);
+  cursor: pointer;
+}
+
+.policies-page__back:hover,
+.policies-page__back:focus-visible {
+  background: #e9e3fa;
+}
+
+.policies-page__header h1 {
+  color: var(--policies-heading);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.policies-page__header p {
+  margin-top: 7px;
+  color: var(--policies-muted);
+  font-size: 16px;
+}
+
+.policies-list {
+  padding: 36px 26px 26px;
+  border: 1px solid var(--policies-border);
+  border-radius: 22px;
+  background: #fff;
+}
+
+.policies-list__toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 20px;
+}
+
+.policies-search {
+  position: relative;
+  display: flex;
+  width: min(360px, 100%);
+  height: 44px;
+  align-items: center;
+  color: var(--policies-muted);
+}
+
+.policies-search svg {
+  position: absolute;
+  left: 14px;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+
+.policies-search input {
+  width: 100%;
+  height: 100%;
+  padding: 0 14px 0 42px;
+  border: 1px solid var(--policies-border);
+  border-radius: 9px;
+  outline: none;
+  background: #fff;
+  color: var(--policies-heading);
+  font: inherit;
+  font-size: 13px;
+}
+
+.policies-search input:focus {
+  border-color: var(--policies-primary);
+  box-shadow: 0 0 0 3px rgb(112 56 223 / 12%);
+}
+
+.policies-list__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 22px;
+}
+
+.policy-card {
+  display: flex;
+  min-width: 0;
+  min-height: 218px;
+  flex-direction: column;
+  padding: 22px 22px 18px;
+  border: 1px solid var(--policies-border);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.policy-card__heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 18px;
+}
+
+.policy-document-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--policies-icon-bg);
+  color: var(--policies-primary);
+}
+
+.policy-document-icon svg {
+  width: 28px;
+  height: 32px;
+}
+
+.policy-card__heading h2 {
+  color: var(--policies-heading);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.policies-page .policy-card__description {
+  margin-top: 26px;
+  color: var(--policies-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.policy-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--policies-divider);
+}
+
+.policy-card__footer strong {
+  color: var(--policies-heading);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.policy-card__view {
+  min-height: 38px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--policies-icon-bg);
+  color: var(--policies-primary);
+  font-size: 11px !important;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.policy-card__view:hover,
+.policy-card__view:focus-visible {
+  background: #e9e3fa;
+}
+
+.policies-list__empty {
+  padding: 48px 16px;
+  color: var(--policies-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.policies-list__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 28px;
+}
+
+.policies-page .policies-list__summary {
+  color: var(--policies-muted);
+  font-size: 13px;
+}
+
+.policies-pagination {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--policies-muted);
+  font-size: 12px;
+}
+
+.policies-pagination button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--policies-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--policies-primary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.policies-pagination button:disabled {
+  color: var(--policies-muted);
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.policies-pagination button:not(:disabled):hover,
+.policies-pagination button:not(:disabled):focus-visible {
+  background: var(--policies-icon-bg);
+}
+
+.policies-modal__overlay {
+  position: fixed;
+  z-index: 1100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(36 19 79 / 34%);
+}
+
+.policies-modal {
+  display: flex;
+  width: min(820px, 100%);
+  max-height: min(78vh, 760px);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--policies-border);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 18px 60px rgb(36 19 79 / 18%);
+}
+
+.policies-modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 28px 30px 20px;
+  border-bottom: 1px solid var(--policies-divider);
+}
+
+.policies-modal__header h2 {
+  color: var(--policies-heading);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.policies-modal__close {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border: 1px solid var(--policies-border);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--policies-muted);
+  cursor: pointer;
+}
+
+.policies-modal__close:hover,
+.policies-modal__close:focus-visible {
+  background: var(--policies-icon-bg);
+  color: var(--policies-primary);
+}
+
+.policies-modal__content {
+  overflow-y: auto;
+  padding: 22px 30px 30px;
+}
+
+.policies-modal__description h3,
+.policies-modal__documents h3 {
+  color: var(--policies-heading);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.policies-page .policies-modal__description p {
+  margin-top: 18px;
+  color: var(--policies-text);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.policies-modal__documents {
+  margin-top: 22px;
+}
+
+.policies-modal__document-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.policy-document {
+  display: flex;
+  min-height: 102px;
+  align-items: center;
+  gap: 22px;
+  padding: 16px 20px;
+  border: 1px solid #e9e3fa;
+  border-radius: 14px;
+  background: #fcfbff;
+}
+
+.policy-document h4 {
+  overflow-wrap: anywhere;
+  color: var(--policies-heading);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.policies-page .policy-document p {
+  margin-top: 8px;
+  color: var(--policies-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .policies-page__header {
+    gap: 14px;
+    margin-bottom: 26px;
+  }
+
+  .policies-page__back {
+    width: 46px;
+    height: 46px;
+    flex-basis: 46px;
+  }
+
+  .policies-page__header h1 {
+    font-size: 32px;
+  }
+
+  .policies-page__header p {
+    font-size: 13px;
+  }
+
+  .policies-list {
+    padding: 18px;
+  }
+
+  .policies-list__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .policy-card {
+    min-height: 200px;
+    padding: 18px;
+  }
+
+  .policies-list__toolbar {
+    justify-content: stretch;
+  }
+
+  .policies-search {
+    width: 100%;
+  }
+
+  .policies-list__footer {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-top: 24px;
+  }
+
+  .policies-pagination {
+    align-self: flex-end;
+  }
+
+  .policies-modal__overlay {
+    padding: 12px;
+  }
+
+  .policies-modal__header,
+  .policies-modal__content {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  .policies-modal__header h2 {
+    font-size: 22px;
+  }
+
+  .policy-document {
+    gap: 14px;
+    padding: 14px;
+  }
+}

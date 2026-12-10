@@ -13,6 +13,11 @@ import { DashboardPage } from "@/features/dashboard/pages/DashboardPage";
 import { InternalJobPostingPage } from "@/features/recruitment/ijp";
 import { JobReferralsPage } from "@/features/recruitment/referrals";
 import { TrainingPage } from "@/features/recruitment/training";
+import { AnnouncementsPage } from "@/features/announcements";
+import { HolidaysPage } from "@/features/holidays";
+import { PoliciesPage } from "@/features/policies";
+import { FinancePayrollPage } from "@/features/payroll";
+import { MyProfilePage } from "@/features/profile";
 import { RequestDetailsPage } from "@/features/requests/pages/RequestDetailsPage";
 import { RequestFormPage } from "@/features/requests/pages/RequestFormPage";
 import { RequestsPage } from "@/features/requests/pages/RequestsPage";
@@ -53,6 +58,26 @@ function JobReferralsRoute() {
 function TrainingRoute() {
   const onBack = useModuleBack();
   return <TrainingPage onBack={onBack} />;
+}
+
+function HolidaysRoute() {
+  const onBack = useModuleBack();
+  return <HolidaysPage onBack={onBack} />;
+}
+
+function PoliciesRoute() {
+  const onBack = useModuleBack();
+  return <PoliciesPage onBack={onBack} />;
+}
+
+function PayrollRoute() {
+  const onBack = useModuleBack();
+  return <FinancePayrollPage onBack={onBack} />;
+}
+
+function ProfileRoute() {
+  const onBack = useModuleBack();
+  return <MyProfilePage onBack={onBack} />;
 }
 
 export function AppRouter() {
@@ -140,32 +165,15 @@ export function AppRouter() {
             path={ROUTES.RECRUITMENT_TRAINING}
             element={<TrainingRoute />}
           />
-          <Route
-            path={ROUTES.ANNOUNCEMENTS}
-            element={<ComingSoonPage title="Announcements" moduleNumber={5} />}
-          />
-          <Route
-            path={ROUTES.PAYROLL}
-            element={
-              <ComingSoonPage title="Finance & Payroll" moduleNumber={5} />
-            }
-          />
-          <Route
-            path={ROUTES.POLICIES}
-            element={<ComingSoonPage title="Policies" moduleNumber={5} />}
-          />
-          <Route
-            path={ROUTES.HOLIDAYS}
-            element={<ComingSoonPage title="Holidays" moduleNumber={6} />}
-          />
+          <Route path={ROUTES.ANNOUNCEMENTS} element={<AnnouncementsPage />} />
+          <Route path={ROUTES.PAYROLL} element={<PayrollRoute />} />
+          <Route path={ROUTES.POLICIES} element={<PoliciesRoute />} />
+          <Route path={ROUTES.HOLIDAYS} element={<HolidaysRoute />} />
           <Route
             path={ROUTES.OFFBOARDING}
             element={<ComingSoonPage title="My Offboarding" moduleNumber={7} />}
           />
-          <Route
-            path={ROUTES.PROFILE}
-            element={<ComingSoonPage title="My Profile" moduleNumber={8} />}
-          />
+          <Route path={ROUTES.PROFILE} element={<ProfileRoute />} />
         </Route>
 
         <Route path="*" element={<Navigate to={ROUTES.ROOT} replace />} />
