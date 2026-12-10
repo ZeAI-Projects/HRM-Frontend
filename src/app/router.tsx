@@ -1,9 +1,18 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useNavigate,
+} from "react-router-dom";
 import { ComingSoonPage } from "@/components/common/ComingSoonPage";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ROUTES } from "@/constants/routes";
 import { LoginPage } from "@/features/authentication/pages/LoginPage";
 import { DashboardPage } from "@/features/dashboard/pages/DashboardPage";
+import { InternalJobPostingPage } from "@/features/recruitment/ijp";
+import { JobReferralsPage } from "@/features/recruitment/referrals";
+import { TrainingPage } from "@/features/recruitment/training";
 import { RequestDetailsPage } from "@/features/requests/pages/RequestDetailsPage";
 import { RequestFormPage } from "@/features/requests/pages/RequestFormPage";
 import { RequestsPage } from "@/features/requests/pages/RequestsPage";
@@ -16,6 +25,34 @@ function RequireAuth({ children }: { children: JSX.Element }) {
     return <Navigate to={ROUTES.LOGIN} replace />;
   }
   return children;
+}
+
+function useModuleBack() {
+  const navigate = useNavigate();
+
+  return function handleBack() {
+    const historyIndex = window.history.state?.idx;
+    if (typeof historyIndex === "number" && historyIndex > 0) {
+      navigate(-1);
+      return;
+    }
+    navigate(ROUTES.DASHBOARD, { replace: true });
+  };
+}
+
+function InternalJobPostingRoute() {
+  const onBack = useModuleBack();
+  return <InternalJobPostingPage onBack={onBack} />;
+}
+
+function JobReferralsRoute() {
+  const onBack = useModuleBack();
+  return <JobReferralsPage onBack={onBack} />;
+}
+
+function TrainingRoute() {
+  const onBack = useModuleBack();
+  return <TrainingPage onBack={onBack} />;
 }
 
 export function AppRouter() {
@@ -48,7 +85,7 @@ export function AppRouter() {
           />
           <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
 
-          {/* Future modules strictly gated behind ComingSoonPage until their sequential step */}
+          {/* Modules not implemented yet remain behind ComingSoonPage. */}
           <Route path={ROUTES.LEAVES} element={<RequestsPage kind="leave" />} />
           <Route
             path={ROUTES.LEAVES_REQUEST}
@@ -93,22 +130,15 @@ export function AppRouter() {
           />
           <Route
             path={ROUTES.RECRUITMENT_IJP}
-            element={
-              <ComingSoonPage title="Internal Job Posting" moduleNumber={4} />
-            }
+            element={<InternalJobPostingRoute />}
           />
           <Route
             path={ROUTES.RECRUITMENT_REFERRALS}
-            element={
-              <ComingSoonPage
-                title="Job Posting & Referrals"
-                moduleNumber={4}
-              />
-            }
+            element={<JobReferralsRoute />}
           />
           <Route
             path={ROUTES.RECRUITMENT_TRAINING}
-            element={<ComingSoonPage title="Training" moduleNumber={4} />}
+            element={<TrainingRoute />}
           />
           <Route
             path={ROUTES.ANNOUNCEMENTS}

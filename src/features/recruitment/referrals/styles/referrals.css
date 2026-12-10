@@ -1,0 +1,13 @@
+.referral-toolbar .ijp-filter-wrap {
+  flex: 0 0 auto;
+}
+
+.referrals-status {
+  display: inline-flex;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ijp-soft);
+  color: var(--ijp-primary);
+  font-size: 11px;
+  font-weight: 700;
+}
