@@ -1,0 +1,28 @@
+export const ROUTES = {
+  ROOT: "/",
+  LOGIN: "/login",
+  DASHBOARD: "/dashboard",
+  LEAVES: "/leaves",
+  LEAVES_REQUEST: "/leaves/request",
+  LEAVES_DETAIL: "/leaves/:requestId",
+  PERMISSIONS: "/permissions",
+  PERMISSIONS_REQUEST: "/permissions/request",
+  PERMISSIONS_DETAIL: "/permissions/:requestId",
+  WFH: "/wfh",
+  WFH_REQUEST: "/wfh/request",
+  WFH_DETAIL: "/wfh/:requestId",
+  PERFORMANCE_DASHBOARD: "/performance/dashboard",
+  PERFORMANCE: "/performance",
+  APPRAISALS: "/appraisals",
+  RECRUITMENT_IJP: "/recruitment/ijp",
+  RECRUITMENT_REFERRALS: "/recruitment/referrals",
+  RECRUITMENT_TRAINING: "/recruitment/training",
+  ANNOUNCEMENTS: "/announcements",
+  PAYROLL: "/payroll",
+  POLICIES: "/policies",
+  HOLIDAYS: "/holidays",
+  OFFBOARDING: "/offboarding",
+  PROFILE: "/profile",
+} as const;
+
+export type AppRoute = (typeof ROUTES)[keyof typeof ROUTES];

@@ -1,0 +1,347 @@
+.sso-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 51% 49%;
+  background: #f7f5ff;
+  overflow: hidden;
+}
+
+.sso-left {
+  background: linear-gradient(155deg, #4c1d95 0%, #6d28d9 48%, #7c3aed 100%);
+  color: #ffffff;
+  padding: 40px 56px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+}
+
+.sso-circle-1 {
+  position: absolute;
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  top: -120px;
+  right: -90px;
+  pointer-events: none;
+}
+
+.sso-circle-2 {
+  position: absolute;
+  width: 480px;
+  height: 480px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  bottom: -180px;
+  left: -140px;
+  pointer-events: none;
+}
+
+.sso-circle-3 {
+  position: absolute;
+  width: 680px;
+  height: 680px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  bottom: -270px;
+  left: -230px;
+  pointer-events: none;
+}
+
+.sso-brand img {
+  height: 44px;
+  width: auto;
+  display: block;
+}
+
+.sso-hero {
+  position: relative;
+  z-index: 2;
+}
+
+.sso-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 9999px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 22px;
+}
+
+.sso-badge__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+}
+
+.sso-hero h1 {
+  font-size: clamp(28px, 3vw, 40px);
+  line-height: 1.16;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 16px;
+}
+
+.sso-hero p {
+  font-size: 15px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.86);
+  margin: 0 0 32px;
+  max-width: 440px;
+}
+
+.sso-feature-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 26px;
+}
+
+.sso-feature-card {
+  background: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  padding: 15px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sso-feature-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sso-feature-card strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.sso-feature-card span {
+  display: block;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.sso-trust-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sso-trust-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(255, 255, 255, 0.13);
+  border-radius: 9999px;
+  padding: 6px 13px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sso-trust-check {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #34d399;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sso-footer {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.65);
+  z-index: 2;
+}
+
+.sso-right {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  background: radial-gradient(circle at 80% 20%, #efe8ff 0%, #f7f5ff 60%);
+}
+
+.sso-ghost-card {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.58);
+  border: 1px solid rgba(222, 212, 244, 0.6);
+  border-radius: 14px;
+  padding: 12px 16px;
+  color: #4e4a6e;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.sso-ghost-card--top {
+  top: 40px;
+  right: 28px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sso-ghost-card--bottom {
+  bottom: 42px;
+  left: 28px;
+}
+
+.sso-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 400px;
+  background: #ffffff;
+  border-radius: 22px;
+  border: 1px solid #eae3fa;
+  box-shadow: 0 20px 50px rgba(76, 29, 149, 0.12);
+  padding: 38px 34px 34px;
+  text-align: center;
+}
+
+.sso-lock-ring {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: #efe8ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 20px;
+}
+
+.sso-lock-inner {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #7038df;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sso-card h2 {
+  font-size: 24px;
+  font-weight: 700;
+  color: #191445;
+  margin: 0 0 8px;
+}
+
+.sso-card__sub {
+  font-size: 13.5px;
+  color: #767194;
+  margin: 0 0 26px;
+  line-height: 1.5;
+}
+
+.sso-login-btn {
+  width: 100%;
+  height: 48px;
+  border: none;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #7c3aed 0%, #6d28d9 100%);
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(112, 56, 223, 0.3);
+}
+
+.sso-login-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.sso-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 22px 0 16px;
+  color: #9691b2;
+  font-size: 12px;
+}
+
+.sso-divider::before,
+.sso-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #ece8f6;
+}
+
+.sso-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #6b6588;
+  margin-bottom: 10px;
+}
+
+.sso-help {
+  font-size: 12.5px;
+  color: #767194;
+}
+
+.sso-help button {
+  background: none;
+  border: none;
+  color: #7038df;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  font-size: 12.5px;
+}
+
+.sso-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(25, 20, 69, 0.36);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 200;
+}
+
+.sso-modal {
+  width: 100%;
+  max-width: 420px;
+  background: #ffffff;
+  color: #191445;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 24px 60px rgba(25, 20, 69, 0.25);
+  text-align: left;
+}
+
+@media (max-width: 900px) {
+  .sso-page {
+    grid-template-columns: 1fr;
+  }
+  .sso-left {
+    display: none;
+  }
+}
