@@ -140,7 +140,6 @@ export default function ApplyModal({ job, onClose, onSuccess }) {
           <p className="ijp-note">A confirmation email will be sent to your profile work email after submission.</p>
           <div className="ijp-form__buttons">
             <button type="button" className="ijp-btn ijp-btn--soft" onClick={onClose} disabled={submitting}>Cancel</button>
-            <button type="button" className="ijp-btn ijp-btn--ghost" onClick={reset} disabled={submitting}>Reset</button>
             <button type="submit" className="ijp-btn ijp-btn--primary" disabled={submitting || !profileReady}>
               {submitting ? 'Submitting…' : 'Submit Request'}
             </button>
