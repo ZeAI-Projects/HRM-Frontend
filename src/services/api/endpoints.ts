@@ -37,6 +37,8 @@ const STORAGE_KEYS = {
   EMPLOYEE_REQUESTS: "zeka_employee_requests",
 } as const;
 
+export const EMPLOYEE_REQUESTS_STORAGE_KEY = STORAGE_KEYS.EMPLOYEE_REQUESTS;
+
 const INITIAL_ATTENDANCE: AttendanceSessionState = {
   status: "before",
   clockInTime: null,
@@ -191,7 +193,7 @@ function mockRequest(
     (options.hrApproval === "Approved" || options.hrApproval === "Rejected"
       ? shiftDate(teamLeadReviewedOn ?? requestedOn, 1)
       : undefined);
-  const personIndex = (Math.max(sequence, 1) - 1);
+  const personIndex = Math.max(sequence, 1) - 1;
   const manager = managers[personIndex % managers.length];
   const requestedHour = 8 + (sequence % 4);
   const requestedMinute = String((sequence * 7) % 60).padStart(2, "0");
@@ -719,8 +721,7 @@ for (let index = 11; index <= 89; index += 1) {
       {
         hours: index % 3 === 0 ? 3 : index % 2 === 0 ? 2 : 1,
         startTime: `${String(9 + (index % 7)).padStart(2, "0")}:00`,
-        endTime:
-          `${String(9 + (index % 7) + (index % 3 === 0 ? 3 : index % 2 === 0 ? 2 : 1)).padStart(2, "0")}:00`,
+        endTime: `${String(9 + (index % 7) + (index % 3 === 0 ? 3 : index % 2 === 0 ? 2 : 1)).padStart(2, "0")}:00`,
         status,
         teamLeadApproval:
           status === "Rejected"
@@ -1039,47 +1040,6 @@ export const API_ENDPOINTS = {
         return request;
       },
     } satisfies ApiEndpoint<CreateRequestPayload, EmployeeRequest>,
-
-    cancel: {
-      path: "/requests/cancel",
-      method: "PATCH",
-      mockResponse: (id: string): EmployeeRequest => {
-        const requests = getEmployeeRequests();
-        const request = requests.find((item) => item.id === id);
-        if (!request) throw new Error("Request not found.");
-        if (
-          request.status === "Cancelled" ||
-          (request.status !== "Pending" &&
-            request.teamLeadApproval !== "Approved" &&
-            request.hrApproval !== "Approved")
-        ) {
-          throw new Error("This request can no longer be revoked.");
-        }
-
-        const cancelled = { ...request, status: "Cancelled" as const };
-        storageService.set(
-          STORAGE_KEYS.EMPLOYEE_REQUESTS,
-          requests.map((item) => (item.id === id ? cancelled : item)),
-        );
-        return cancelled;
-      },
-    } satisfies ApiEndpoint<string, EmployeeRequest>,
-
-    delete: {
-      path: "/requests",
-      method: "DELETE",
-      mockResponse: (id: string): { success: boolean } => {
-        const requests = getEmployeeRequests();
-        if (!requests.find((item) => item.id === id)) {
-          throw new Error("Request not found.");
-        }
-        storageService.set(
-          STORAGE_KEYS.EMPLOYEE_REQUESTS,
-          requests.filter((item) => item.id !== id),
-        );
-        return { success: true };
-      },
-    } satisfies ApiEndpoint<string, { success: boolean }>,
   },
 
   offboarding: {
@@ -1111,11 +1071,12 @@ export const API_ENDPOINTS = {
   },
 
   performance: {
-    getDashboard: (period: PerformancePeriod) => ({
-      path: `/performance/dashboard?period=${period}`,
-      method: "GET",
-      mockResponse: (): PerformanceDashboardData =>
-        getPerformanceDashboard(period),
-    }) satisfies ApiEndpoint<void, PerformanceDashboardData>,
+    getDashboard: (period: PerformancePeriod) =>
+      ({
+        path: `/performance/dashboard?period=${period}`,
+        method: "GET",
+        mockResponse: (): PerformanceDashboardData =>
+          getPerformanceDashboard(period),
+      }) satisfies ApiEndpoint<void, PerformanceDashboardData>,
   },
 } as const;

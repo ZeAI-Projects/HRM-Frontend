@@ -13,7 +13,6 @@ interface DashboardState {
   hoursRange: AttendanceRangeKey;
   summaryRange: AttendanceRangeKey;
   birthdayIndex: number;
-  wishedIds: string[];
 }
 
 const initialState: DashboardState = {
@@ -24,7 +23,6 @@ const initialState: DashboardState = {
   hoursRange: "5d",
   summaryRange: "5d",
   birthdayIndex: 0,
-  wishedIds: [],
 };
 
 export const fetchDashboard = createAsyncThunk("dashboard/fetch", async () => {
@@ -71,11 +69,6 @@ const dashboardSlice = createSlice({
     },
     setBirthdayIndex(state, action: PayloadAction<number>) {
       state.birthdayIndex = action.payload;
-    },
-    sendBirthdayWish(state, action: PayloadAction<string>) {
-      if (!state.wishedIds.includes(action.payload)) {
-        state.wishedIds.push(action.payload);
-      }
     },
   },
   extraReducers: (builder) => {
@@ -141,6 +134,6 @@ const dashboardSlice = createSlice({
   },
 });
 
-export const { setHoursRange, setSummaryRange, setBirthdayIndex, sendBirthdayWish } =
+export const { setHoursRange, setSummaryRange, setBirthdayIndex } =
   dashboardSlice.actions;
 export default dashboardSlice.reducer;

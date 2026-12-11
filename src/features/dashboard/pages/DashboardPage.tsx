@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { showBanner } from "@/app/uiSlice";
 import {
@@ -20,7 +20,6 @@ import {
   performClockOut,
   performResetAttendance,
   performToggleBreak,
-  sendBirthdayWish,
   setBirthdayIndex,
   setHoursRange,
   setSummaryRange,
@@ -42,8 +41,12 @@ export function DashboardPage() {
     hoursRange,
     summaryRange,
     birthdayIndex,
-    wishedIds,
   } = useAppSelector((s) => s.dashboard);
+
+  const handleBirthdayChange = useCallback(
+    (index: number) => dispatch(setBirthdayIndex(index)),
+    [dispatch],
+  );
 
   useEffect(() => {
     dispatch(fetchDashboard());
@@ -237,12 +240,7 @@ export function DashboardPage() {
           holidays={snapshot.upcomingHolidays}
           birthdays={snapshot.teamBirthdays}
           birthdayIndex={birthdayIndex}
-          wishedIds={wishedIds}
-          onChangeBirthday={(idx) => dispatch(setBirthdayIndex(idx))}
-          onSendWish={(id, name) => {
-            dispatch(sendBirthdayWish(id));
-            dispatch(showBanner({ tone: "success", message: `Birthday wish sent to ${name}!` }));
-          }}
+          onChangeBirthday={handleBirthdayChange}
         />
       </section>
     </div>

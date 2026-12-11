@@ -1,15 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import {
-  ArrowLeftIcon,
-  CalendarIcon,
-  ClockIcon,
-  EditIcon,
-  PlusIcon,
-  SunIcon,
-  TrashIcon,
-} from "@/assets/icons";
+import { CalendarIcon, ClockIcon, PlusIcon, SunIcon } from "@/assets/icons";
+import { SortableTableHeader } from "@/components/common/SortableTableHeader";
 import { StatusBanner } from "@/components/common/StatusBanner";
+import { PageBackButton } from "@/components/common/PageBackButton";
+import { DateFilterInput } from "@/components/common/DateFilterInput";
+import { DEFAULT_EMPLOYEE } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
 import { requestService } from "@/features/requests/services/requestService";
 import type {
@@ -19,6 +15,17 @@ import type {
 } from "@/features/requests/types/request.types";
 import { PERMISSION_SUMMARY } from "@/features/requests/mockData";
 import { filterPermissionRequests } from "@/features/requests/permissionGridUtils";
+import {
+  compareNumberValues,
+  compareTextValues,
+  dateSortValue,
+  numberSortValue,
+  prioritySortValue,
+  sortRows,
+  timeSortValue,
+  type SortDirection,
+  type SortValue,
+} from "@/utils/sorting";
 import "./RequestsPage.css";
 
 interface RequestsPageProps {
@@ -26,6 +33,67 @@ interface RequestsPageProps {
 }
 
 const PAGE_SIZE = 10;
+const REQUEST_APPROVAL_ORDER = ["Not sent", "Pending", "Approved", "Rejected"];
+
+type RequestSortKey =
+  | "title"
+  | "description"
+  | "leaveType"
+  | "startDate"
+  | "endDate"
+  | "startTime"
+  | "endTime"
+  | "duration"
+  | "teamLeadApproval"
+  | "hrApproval";
+
+interface RequestSort {
+  kind: RequestKind;
+  key: RequestSortKey;
+  direction: Exclude<SortDirection, null>;
+}
+
+function requestSortValue(
+  request: EmployeeRequest,
+  key: RequestSortKey,
+): SortValue {
+  switch (key) {
+    case "title":
+      return request.title;
+    case "description":
+      return request.description;
+    case "leaveType":
+      return request.leaveType;
+    case "startDate":
+      return dateSortValue(request.startDate);
+    case "endDate":
+      return dateSortValue(request.endDate);
+    case "startTime":
+      return timeSortValue(request.startTime);
+    case "endTime":
+      return timeSortValue(request.endTime);
+    case "duration":
+      return numberSortValue(request.hours);
+    case "teamLeadApproval":
+      return prioritySortValue(
+        request.teamLeadApproval,
+        REQUEST_APPROVAL_ORDER,
+      );
+    case "hrApproval":
+      return prioritySortValue(request.hrApproval, REQUEST_APPROVAL_ORDER);
+  }
+}
+
+function compareRequestSortValues(
+  key: RequestSortKey,
+  left: SortValue,
+  right: SortValue,
+): number {
+  if (key === "title" || key === "description" || key === "leaveType") {
+    return compareTextValues(left, right);
+  }
+  return compareNumberValues(left, right);
+}
 
 const KIND_DETAILS: Record<
   RequestKind,
@@ -33,6 +101,7 @@ const KIND_DETAILS: Record<
     title: string;
     description: string;
     listTitle: string;
+    listSubtitle: string;
     requestRoute: string;
   }
 > = {
@@ -40,18 +109,24 @@ const KIND_DETAILS: Record<
     title: "Leaves",
     description: "Track your leave balance and manage requests",
     listTitle: "My Leave Requests",
+    listSubtitle:
+      "10 requests per page · Track my leave requests and approval status",
     requestRoute: ROUTES.LEAVES_REQUEST,
   },
   permission: {
     title: "Permissions",
     description: "Track your permission balance and manage requests",
     listTitle: "My Permission Requests",
+    listSubtitle:
+      "10 requests per page · Track my permission requests and approval status",
     requestRoute: ROUTES.PERMISSIONS_REQUEST,
   },
   wfh: {
     title: "Work From Home",
     description: "Track your Work From home taken and manage requests.",
     listTitle: "WFH Requests",
+    listSubtitle:
+      "10 requests per page · Track my WFH requests and approval status",
     requestRoute: ROUTES.WFH_REQUEST,
   },
 };
@@ -60,6 +135,122 @@ const LEAVE_BALANCES = [
   { name: "Casual Leave", tone: "casual", total: 5, used: 2, available: 3 },
   { name: "Sick Leave", tone: "sick", total: 3, used: 1, available: 2 },
 ];
+
+function RequestEditIcon() {
+  return (
+    <svg
+      width="27"
+      height="27"
+      viewBox="0 0 27 27"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M20.5 0.5H6.5C3.18629 0.5 0.5 3.18629 0.5 6.5V20.5C0.5 23.8137 3.18629 26.5 6.5 26.5H20.5C23.8137 26.5 26.5 23.8137 26.5 20.5V6.5C26.5 3.18629 23.8137 0.5 20.5 0.5Z"
+        fill="white"
+        stroke="#DED4F4"
+      />
+      <path
+        d="M7.5 19.5L8.5 15.5L15.5 8.5L19.5 12.5L12.5 19.5H7.5Z"
+        stroke="#7038DF"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function RequestDeleteIcon() {
+  return (
+    <svg
+      width="27"
+      height="27"
+      viewBox="0 0 27 27"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M20.5 0.5H6.5C3.18629 0.5 0.5 3.18629 0.5 6.5V20.5C0.5 23.8137 3.18629 26.5 6.5 26.5H20.5C23.8137 26.5 26.5 23.8137 26.5 20.5V6.5C26.5 3.18629 23.8137 0.5 20.5 0.5Z"
+        fill="white"
+        stroke="#F2DADA"
+      />
+      <path
+        d="M7.5 7.5H19.5M10.5 7.5V5.5H16.5V7.5M8.5 10.5L9.5 21.5H17.5L18.5 10.5M12.5 12.5V19.5M15.5 12.5V19.5"
+        stroke="#C63F4D"
+        strokeWidth="1.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function areRequestActionsLocked(request: EmployeeRequest): boolean {
+  const hasFinalDecision = (state: ApprovalState) =>
+    state === "Approved" || state === "Rejected";
+
+  if (request.kind === "permission") {
+    return hasFinalDecision(request.teamLeadApproval);
+  }
+  return (
+    hasFinalDecision(request.teamLeadApproval) ||
+    hasFinalDecision(request.hrApproval)
+  );
+}
+
+function RequestActions({
+  request,
+  requestRoute,
+  onDelete,
+  isDeleting,
+}: {
+  request: EmployeeRequest;
+  requestRoute: string;
+  onDelete: (request: EmployeeRequest) => void;
+  isDeleting: boolean;
+}) {
+  const navigate = useNavigate();
+  const isApprovalLocked = areRequestActionsLocked(request);
+
+  return (
+    <div className="request-action-icons">
+      {request.employeeId === DEFAULT_EMPLOYEE.id && (
+        <button
+          type="button"
+          className="request-action-icon request-action-icon--edit"
+          onClick={() =>
+            navigate(requestRoute, {
+              state: { request },
+            })
+          }
+          aria-label={`Edit ${request.title}`}
+          title={
+            isApprovalLocked
+              ? "Editing is disabled after approval"
+              : "Edit request"
+          }
+          disabled={isApprovalLocked}
+        >
+          <RequestEditIcon />
+        </button>
+      )}
+      <button
+        type="button"
+        className="request-action-icon request-action-icon--delete"
+        onClick={() => onDelete(request)}
+        aria-label={`Delete ${request.title}`}
+        title={
+          isApprovalLocked
+            ? "Deleting is disabled after approval"
+            : "Delete request"
+        }
+        disabled={isApprovalLocked || isDeleting}
+      >
+        <RequestDeleteIcon />
+      </button>
+    </div>
+  );
+}
 
 function getRequestPaginationItems(
   page: number,
@@ -97,6 +288,9 @@ export function RequestsPage({ kind }: RequestsPageProps) {
   const [requests, setRequests] = useState<EmployeeRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deletingRequestId, setDeletingRequestId] = useState<string | null>(
+    null,
+  );
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [lopFilter, setLopFilter] = useState("all");
@@ -115,10 +309,8 @@ export function RequestsPage({ kind }: RequestsPageProps) {
   const [appliedStartDateFilter, setAppliedStartDateFilter] = useState("");
   const [appliedEndDateFilter, setAppliedEndDateFilter] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
-  const [deleteRequest, setDeleteRequest] = useState<EmployeeRequest | null>(
-    null,
-  );
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<RequestSort | null>(null);
   const details = KIND_DETAILS[kind];
 
   const loadRequests = useCallback(async () => {
@@ -155,6 +347,27 @@ export function RequestsPage({ kind }: RequestsPageProps) {
     navigate(`${route}/${encodeURIComponent(request.id)}`, {
       state: { backgroundLocation: location },
     });
+  }
+
+  async function deleteRequest(request: EmployeeRequest) {
+    if (deletingRequestId) return;
+    setDeletingRequestId(request.id);
+    setError(null);
+    try {
+      await requestService.deleteRequest(request.id);
+      setRequests((currentRequests) =>
+        currentRequests.filter((current) => current.id !== request.id),
+      );
+      setPage(1);
+    } catch (deleteError) {
+      setError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : "Could not remove request.",
+      );
+    } finally {
+      setDeletingRequestId(null);
+    }
   }
 
   const filteredRequests = useMemo(() => {
@@ -213,10 +426,45 @@ export function RequestsPage({ kind }: RequestsPageProps) {
     appliedEndDateFilter,
   ]);
 
-  const pageCount = Math.max(1, Math.ceil(filteredRequests.length / PAGE_SIZE));
-  const visibleRequests = filteredRequests.slice(
+  function toggleSort(key: RequestSortKey) {
+    setPage(1);
+    setSort((current) => {
+      if (!current || current.kind !== kind || current.key !== key) {
+        return { kind, key, direction: "ascending" };
+      }
+      if (current.direction === "ascending") {
+        return { ...current, direction: "descending" };
+      }
+      return null;
+    });
+  }
+
+  const activeSort = sort?.kind === kind ? sort : null;
+  const sortedRequests = useMemo(
+    () =>
+      sortRows(
+        filteredRequests,
+        activeSort?.direction ?? null,
+        (request) =>
+          activeSort ? requestSortValue(request, activeSort.key) : null,
+        (left, right) =>
+          activeSort
+            ? compareRequestSortValues(activeSort.key, left, right)
+            : 0,
+      ),
+    [activeSort, filteredRequests],
+  );
+  const pageCount = Math.max(1, Math.ceil(sortedRequests.length / PAGE_SIZE));
+  const visibleRequests = sortedRequests.slice(
     (page - 1) * PAGE_SIZE,
     page * PAGE_SIZE,
+  );
+  const renderSortHeader = (label: string, key: RequestSortKey) => (
+    <SortableTableHeader
+      label={label}
+      direction={activeSort?.key === key ? activeSort.direction : null}
+      onSort={() => toggleSort(key)}
+    />
   );
 
   function clearFilters() {
@@ -276,16 +524,10 @@ export function RequestsPage({ kind }: RequestsPageProps) {
     <div className={`requests-page requests-page--${kind}`}>
       <header className="requests-page__heading">
         <div className="requests-page__title">
-          {kind === "leave" && (
-            <button
-              type="button"
-              className="requests-page__back"
-              onClick={() => navigate(ROUTES.DASHBOARD)}
-              aria-label="Back to Dashboard"
-            >
-              <ArrowLeftIcon />
-            </button>
-          )}
+          <PageBackButton
+            to={ROUTES.DASHBOARD}
+            ariaLabel={`Back from ${details.title}`}
+          />
           <div>
             <h1>{details.title}</h1>
             <p>{details.description}</p>
@@ -402,11 +644,7 @@ export function RequestsPage({ kind }: RequestsPageProps) {
         <div className="requests-panel__heading">
           <div>
             <h2>{details.listTitle}</h2>
-            <p>
-              {kind === "permission"
-                ? "10 requests per page. Track my permission requests and approval status"
-                : "Track your requests and approval status"}
-            </p>
+            <p>{details.listSubtitle}</p>
             {kind === "leave" && (
               <div className="lop-marker">
                 <span aria-hidden="true" />
@@ -519,40 +757,42 @@ export function RequestsPage({ kind }: RequestsPageProps) {
               <table className="requests-table">
                 <thead>
                   <tr>
-                    <th>
-                      {kind === "wfh"
+                    {renderSortHeader(
+                      kind === "wfh"
                         ? "WFH Title"
                         : kind === "permission"
-                          ? "Permission Title"
-                          : "Leave Title"}
-                    </th>
-                    <th>Description</th>
-                    {kind === "leave" && <th>Leave Type</th>}
+                          ? "Request Title"
+                          : "Leave Title",
+                      "title",
+                    )}
+                    {renderSortHeader("Description", "description")}
+                    {kind === "leave" &&
+                      renderSortHeader("Leave Type", "leaveType")}
                     {kind === "leave" ? (
                       <>
-                        <th>Leave From</th>
-                        <th>Leave To</th>
+                        {renderSortHeader("Leave From", "startDate")}
+                        {renderSortHeader("Leave To", "endDate")}
                       </>
                     ) : kind === "wfh" ? (
                       <>
-                        <th>Start Date</th>
-                        <th>End Date</th>
+                        {renderSortHeader("Start Date", "startDate")}
+                        {renderSortHeader("End Date", "endDate")}
                       </>
                     ) : (
-                      <th>{kind === "permission" ? "Date" : "Dates"}</th>
+                      renderSortHeader("Date", "startDate")
                     )}
                     {kind === "permission" ? (
                       <>
-                        <th>Time From</th>
-                        <th>Time To</th>
-                        <th>Duration</th>
-                        <th>TL Approval</th>
+                        {renderSortHeader("Time From", "startTime")}
+                        {renderSortHeader("Time To", "endTime")}
+                        {renderSortHeader("Duration", "duration")}
+                        {renderSortHeader("TL Approval", "teamLeadApproval")}
                         <th>Action</th>
                       </>
                     ) : (
                       <>
-                        <th>TL Approval</th>
-                        <th>HR Approval</th>
+                        {renderSortHeader("TL Approval", "teamLeadApproval")}
+                        {renderSortHeader("HR Approval", "hrApproval")}
                         <th>Action</th>
                       </>
                     )}
@@ -648,36 +888,14 @@ export function RequestsPage({ kind }: RequestsPageProps) {
                             <ApprovalPill state={request.teamLeadApproval} />
                           </td>
                           <td>
-                            <div className="request-action-icons">
-                              <button
-                                type="button"
-                                className="request-action-icon request-action-icon--edit"
-                                disabled={
-                                  request.teamLeadApproval === "Approved" ||
-                                  request.hrApproval === "Approved"
-                                }
-                                onClick={() =>
-                                  navigate(
-                                    `/permissions/${encodeURIComponent(request.id)}`,
-                                  )
-                                }
-                                aria-label={`Edit ${request.title}`}
-                              >
-                                <EditIcon />
-                              </button>
-                              <button
-                                type="button"
-                                className="request-action-icon request-action-icon--delete"
-                                disabled={
-                                  request.teamLeadApproval === "Approved" ||
-                                  request.hrApproval === "Approved"
-                                }
-                                onClick={() => setDeleteRequest(request)}
-                                aria-label={`Delete ${request.title}`}
-                              >
-                                <TrashIcon />
-                              </button>
-                            </div>
+                            <RequestActions
+                              request={request}
+                              requestRoute={details.requestRoute}
+                              onDelete={(selected) =>
+                                void deleteRequest(selected)
+                              }
+                              isDeleting={deletingRequestId !== null}
+                            />
                           </td>
                         </>
                       )}
@@ -693,39 +911,14 @@ export function RequestsPage({ kind }: RequestsPageProps) {
                       )}
                       {kind !== "permission" && (
                         <td>
-                          <div className="request-action-icons">
-                            <button
-                              type="button"
-                              className="request-action-icon request-action-icon--edit"
-                              disabled={
-                                request.teamLeadApproval === "Approved" ||
-                                request.hrApproval === "Approved"
-                              }
-                              onClick={() => {
-                                if (kind === "leave")
-                                  navigate(ROUTES.LEAVES_REQUEST);
-                                else if (kind === "wfh")
-                                    navigate(ROUTES.WFH_REQUEST, {
-                                      state: { request },
-                                    });
-                              }}
-                              aria-label={`Edit ${request.title}`}
-                            >
-                              <EditIcon />
-                            </button>
-                            <button
-                              type="button"
-                              className="request-action-icon request-action-icon--delete"
-                              disabled={
-                                request.teamLeadApproval === "Approved" ||
-                                request.hrApproval === "Approved"
-                              }
-                              onClick={() => setDeleteRequest(request)}
-                              aria-label={`Delete ${request.title}`}
-                            >
-                              <TrashIcon />
-                            </button>
-                          </div>
+                          <RequestActions
+                            request={request}
+                            requestRoute={details.requestRoute}
+                            onDelete={(selected) =>
+                              void deleteRequest(selected)
+                            }
+                            isDeleting={deletingRequestId !== null}
+                          />
                         </td>
                       )}
                     </tr>
@@ -830,10 +1023,16 @@ export function RequestsPage({ kind }: RequestsPageProps) {
                       ? "From Date"
                       : "Start Date"}
                 </span>
-                <input
-                  type="date"
+                <DateFilterInput
+                  ariaLabel={
+                    kind === "leave"
+                      ? "Leave from date"
+                      : kind === "permission"
+                        ? "From date"
+                        : "Start date"
+                  }
                   value={startDateFilter}
-                  onChange={(event) => setStartDateFilter(event.target.value)}
+                  onChange={setStartDateFilter}
                 />
               </label>
               <label>
@@ -844,10 +1043,16 @@ export function RequestsPage({ kind }: RequestsPageProps) {
                       ? "To Date"
                       : "End Date"}
                 </span>
-                <input
-                  type="date"
+                <DateFilterInput
+                  ariaLabel={
+                    kind === "leave"
+                      ? "Leave to date"
+                      : kind === "permission"
+                        ? "To date"
+                        : "End date"
+                  }
                   value={endDateFilter}
-                  onChange={(event) => setEndDateFilter(event.target.value)}
+                  onChange={setEndDateFilter}
                 />
               </label>
               {kind === "leave" && (
@@ -930,49 +1135,6 @@ export function RequestsPage({ kind }: RequestsPageProps) {
           </aside>
         )}
       </section>
-
-      {deleteRequest && (
-        <div className="request-modal-backdrop">
-          <section
-            className="request-modal card"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-request-title"
-          >
-            <span
-              className="request-modal__icon request-modal__icon--confirm"
-              aria-hidden="true"
-            >
-              !
-            </span>
-            <h2 id="delete-request-title">Delete request?</h2>
-            <p>Are you sure you want to delete this request?</p>
-            <div className="request-modal__actions">
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setDeleteRequest(null)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn-danger-soft"
-                onClick={async () => {
-                  try {
-                    await requestService.deleteRequest(deleteRequest.id);
-                    await loadRequests();
-                  } finally {
-                    setDeleteRequest(null);
-                  }
-                }}
-              >
-                Delete
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
     </div>
   );
 }

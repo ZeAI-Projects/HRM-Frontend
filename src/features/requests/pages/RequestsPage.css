@@ -36,19 +36,6 @@
   gap: 18px;
 }
 
-.requests-page__back {
-  width: 48px;
-  height: 48px;
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: var(--color-pill-bg);
-  color: var(--color-primary);
-  cursor: pointer;
-}
-
 .requests-page__heading h1,
 .request-form-heading h1 {
   margin: 0;
@@ -610,8 +597,7 @@
   color: var(--color-amber-text);
 }
 
-.request-status--rejected,
-.request-status--cancelled {
+.request-status--rejected {
   background: var(--color-red-bg);
   color: var(--color-red-text);
 }
@@ -687,29 +673,38 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  width: max-content;
 }
 
 .request-action-icon {
-  width: 32px;
-  height: 32px;
+  width: 27px;
+  height: 27px;
+  flex: 0 0 27px;
   display: grid;
   place-items: center;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: var(--color-pill-bg);
-  color: var(--color-primary);
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
   cursor: pointer;
+  opacity: 1;
+  transition:
+    opacity 140ms ease,
+    filter 140ms ease;
 }
 
-.request-action-icon--delete {
-  background: var(--color-red-bg);
-  color: var(--color-red-text);
+.request-action-icon svg {
+  display: block;
+}
+
+.request-action-icon:hover:not(:disabled),
+.request-action-icon:focus-visible:not(:disabled) {
+  filter: brightness(0.96);
 }
 
 .request-action-icon:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
-  opacity: 0.38;
-  filter: grayscale(0.35);
 }
 
 .lop-status {

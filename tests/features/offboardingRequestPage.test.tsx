@@ -20,7 +20,7 @@ vi.mock("@/features/offboarding/services/offboardingService", () => ({
   offboardingService: offboardingServiceMock,
 }));
 
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { OffboardingRequestPage } from "@/features/offboarding/pages/OffboardingRequestPage";
 
 let container: HTMLDivElement;
@@ -77,6 +77,11 @@ function fillRequestForm() {
   act(() => checkbox.click());
 }
 
+function LocationProbe() {
+  const location = useLocation();
+  return <output data-testid="location">{location.pathname}</output>;
+}
+
 async function clickButtonAndWait(label: string) {
   await act(async () => {
     findButton(label).click();
@@ -90,6 +95,7 @@ function renderPage() {
     root.render(
       <MemoryRouter>
         <OffboardingRequestPage />
+        <LocationProbe />
       </MemoryRouter>,
     );
   });
@@ -144,6 +150,60 @@ describe("offboarding request page", () => {
     expect(container.querySelectorAll(".offboarding-document")).toHaveLength(0);
   });
 
+  it("opens each offboarding date picker from its calendar button", () => {
+    renderPage();
+    const inputs = Array.from(
+      container.querySelectorAll<HTMLInputElement>(
+        ".offboarding-date-input input",
+      ),
+    );
+    const showPicker = vi.fn();
+    inputs.forEach((input) => {
+      Object.defineProperty(input, "showPicker", {
+        configurable: true,
+        value: showPicker,
+      });
+    });
+
+    const buttons = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(
+        ".offboarding-date-input__trigger",
+      ),
+    );
+    expect(buttons).toHaveLength(2);
+    act(() => buttons.forEach((button) => button.click()));
+
+    expect(showPicker).toHaveBeenCalledTimes(2);
+  });
+
+  it("confirms before discarding unsaved changes and returns to the dashboard", () => {
+    renderPage();
+    fillRequestForm();
+
+    act(() => {
+      container.querySelector<HTMLButtonElement>(".page-back-button")?.click();
+    });
+    expect(container.textContent).toContain("Discard Offboarding Changes?");
+    expect(
+      container.querySelector('[data-testid="location"]')?.textContent,
+    ).toBe("/");
+
+    clickButton("Keep Editing");
+    expect(container.textContent).not.toContain("Discard Offboarding Changes?");
+    expect(
+      container.querySelector<HTMLInputElement>(".offboarding-date-input input")
+        ?.value,
+    ).toBe("2026-12-15");
+
+    act(() => {
+      container.querySelector<HTMLButtonElement>(".page-back-button")?.click();
+    });
+    clickButton("Discard");
+    expect(
+      container.querySelector('[data-testid="location"]')?.textContent,
+    ).toBe("/dashboard");
+  });
+
   it("transitions through submitted, preview, revoke, and revoked screens", async () => {
     offboardingServiceMock.submitRequest.mockResolvedValue({
       id: "offboarding-1",
@@ -181,9 +241,8 @@ describe("offboarding request page", () => {
         ?.disabled,
     ).toBe(true);
 
-    const backButton = container.querySelector<HTMLButtonElement>(
-      ".offboarding-request-heading__back",
-    );
+    const backButton =
+      container.querySelector<HTMLButtonElement>(".page-back-button");
     if (!backButton) throw new Error("Missing screen back button.");
     act(() => backButton.click());
     expect(container.textContent).toContain("Initiate Off-boarding Request");

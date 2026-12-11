@@ -14,19 +14,6 @@
   padding-top: 20px;
 }
 
-.offboarding-request-heading__back {
-  width: 54px;
-  height: 54px;
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  color: var(--color-primary);
-  background: var(--color-pill-bg);
-  border: 0;
-  border-radius: 50%;
-  cursor: pointer;
-}
-
 .offboarding-request-heading h1 {
   margin: 0;
   color: var(--color-heading);
@@ -245,15 +232,34 @@
   cursor: pointer;
 }
 
-.offboarding-date-input svg {
+.offboarding-date-input__trigger {
   position: absolute;
   top: 50%;
-  right: 11px;
+  right: 5px;
+  z-index: 1;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0;
+  color: var(--color-primary);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.offboarding-date-input__trigger svg {
+  display: block;
   width: 16px;
   height: 16px;
-  color: var(--color-primary);
   pointer-events: none;
-  transform: translateY(-50%);
+}
+
+.offboarding-date-input__trigger:focus-visible {
+  outline: 2px solid var(--color-primary-300);
+  outline-offset: 3px;
+  border-radius: 3px;
 }
 
 .offboarding-field--wide {
@@ -544,11 +550,6 @@
   .offboarding-request-heading {
     gap: 12px;
     padding-top: 8px;
-  }
-
-  .offboarding-request-heading__back {
-    width: 42px;
-    height: 42px;
   }
 
   .offboarding-request-heading h1 {

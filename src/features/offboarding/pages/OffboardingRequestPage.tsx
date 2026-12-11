@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  ArrowLeftIcon,
-  CalendarIcon,
-  CheckIcon,
-  PlusIcon,
-} from "@/assets/icons";
+import { CalendarIcon, CheckIcon, PlusIcon } from "@/assets/icons";
 import { StatusBanner } from "@/components/common/StatusBanner";
+import { PageBackButton } from "@/components/common/PageBackButton";
+import { ROUTES } from "@/constants/routes";
 import { offboardingService } from "@/features/offboarding/services/offboardingService";
 import {
   OFFBOARDING_DOCUMENTS,
@@ -19,6 +16,7 @@ import type {
   OffboardingDocument,
   OffboardingFormValues,
 } from "@/features/offboarding/mockData";
+import { openDatePicker } from "@/utils/datePicker";
 import "./OffboardingRequestPage.css";
 
 function formatLongDate(value: string): string {
@@ -33,6 +31,7 @@ function formatLongDate(value: string): string {
 type OffboardingPageMode = "form" | "preview";
 type OffboardingDialog =
   | "submit-confirmation"
+  | "discard-confirmation"
   | "submitted"
   | "revoke-confirmation"
   | "revoked"
@@ -57,6 +56,11 @@ export function OffboardingRequestPage() {
   const cancelConfirmationButtonRef = useRef<HTMLButtonElement>(null);
   const submitButtonRef = useRef<HTMLButtonElement>(null);
   const successButtonRef = useRef<HTMLButtonElement>(null);
+  const resignationDateInputRef = useRef<HTMLInputElement>(null);
+  const lastWorkingDayInputRef = useRef<HTMLInputElement>(null);
+  const isDirty =
+    JSON.stringify(values) !== JSON.stringify(OFFBOARDING_FORM_DEFAULTS) ||
+    JSON.stringify(documents) !== JSON.stringify(OFFBOARDING_DOCUMENTS);
 
   useEffect(() => {
     if (!dialog) return;
@@ -184,20 +188,23 @@ export function OffboardingRequestPage() {
       return;
     }
 
-    navigate(-1);
+    if (isDirty) {
+      setDialog("discard-confirmation");
+      return;
+    }
+
+    navigate(ROUTES.DASHBOARD);
+  }
+
+  function handleConfirmDiscard() {
+    setDialog(null);
+    navigate(ROUTES.DASHBOARD);
   }
 
   return (
     <div className="offboarding-request-page">
       <header className="offboarding-request-heading">
-        <button
-          type="button"
-          className="offboarding-request-heading__back"
-          aria-label="Go back"
-          onClick={handleBack}
-        >
-          <ArrowLeftIcon />
-        </button>
+        <PageBackButton onClick={handleBack} />
         <div>
           <h1>My Offboarding</h1>
           <p>Manage and submit your offboarding request.</p>
@@ -265,6 +272,7 @@ export function OffboardingRequestPage() {
                 </span>
                 <span className="offboarding-date-input">
                   <input
+                    ref={resignationDateInputRef}
                     type="date"
                     value={values.resignationDate}
                     onChange={(event) =>
@@ -272,7 +280,16 @@ export function OffboardingRequestPage() {
                     }
                     required
                   />
-                  <CalendarIcon />
+                  <button
+                    type="button"
+                    className="offboarding-date-input__trigger"
+                    aria-label="Open resignation date calendar"
+                    onClick={() =>
+                      openDatePicker(resignationDateInputRef.current)
+                    }
+                  >
+                    <CalendarIcon />
+                  </button>
                 </span>
               </label>
 
@@ -282,6 +299,7 @@ export function OffboardingRequestPage() {
                 </span>
                 <span className="offboarding-date-input">
                   <input
+                    ref={lastWorkingDayInputRef}
                     type="date"
                     value={values.proposedLastWorkingDay}
                     onChange={(event) =>
@@ -289,7 +307,16 @@ export function OffboardingRequestPage() {
                     }
                     required
                   />
-                  <CalendarIcon />
+                  <button
+                    type="button"
+                    className="offboarding-date-input__trigger"
+                    aria-label="Open proposed last working day calendar"
+                    onClick={() =>
+                      openDatePicker(lastWorkingDayInputRef.current)
+                    }
+                  >
+                    <CalendarIcon />
+                  </button>
                 </span>
               </label>
 
@@ -396,7 +423,7 @@ export function OffboardingRequestPage() {
               <button
                 type="button"
                 className="btn-secondary"
-                onClick={() => navigate(-1)}
+                onClick={handleBack}
               >
                 Cancel
               </button>
@@ -554,20 +581,24 @@ export function OffboardingRequestPage() {
             <h2 id="offboarding-confirmation-title">
               {dialog === "submit-confirmation"
                 ? "Confirm Offboarding Request"
-                : dialog === "submitted"
-                  ? "Offboarding request submitted"
-                  : dialog === "revoke-confirmation"
-                    ? "Confirm Revoke Offboarding"
-                    : "Offboarding Revoked"}
+                : dialog === "discard-confirmation"
+                  ? "Discard Offboarding Changes?"
+                  : dialog === "submitted"
+                    ? "Offboarding request submitted"
+                    : dialog === "revoke-confirmation"
+                      ? "Confirm Revoke Offboarding"
+                      : "Offboarding Revoked"}
             </h2>
             <p id="offboarding-confirmation-description">
               {dialog === "submit-confirmation"
                 ? "Are you sure you want to submit this offboarding request?"
-                : dialog === "submitted"
-                  ? "Your offboarding request has been submitted successfully. HR will review it soon."
-                  : dialog === "revoke-confirmation"
-                    ? "Are you sure you want to revoke this offboarding request?"
-                    : "Your offboarding request has been revoked successfully. It will not be processed by HR."}
+                : dialog === "discard-confirmation"
+                  ? "You have unsaved changes. Are you sure you want to leave this form?"
+                  : dialog === "submitted"
+                    ? "Your offboarding request has been submitted successfully. HR will review it soon."
+                    : dialog === "revoke-confirmation"
+                      ? "Are you sure you want to revoke this offboarding request?"
+                      : "Your offboarding request has been revoked successfully. It will not be processed by HR."}
               {(dialog === "submit-confirmation" ||
                 dialog === "revoke-confirmation") && (
                 <>
@@ -600,25 +631,34 @@ export function OffboardingRequestPage() {
             )}
             <div className="offboarding-confirmation-dialog__actions">
               {dialog === "submit-confirmation" ||
-              dialog === "revoke-confirmation" ? (
+              dialog === "revoke-confirmation" ||
+              dialog === "discard-confirmation" ? (
                 <>
                   <button
                     ref={cancelConfirmationButtonRef}
                     type="button"
                     onClick={() => setDialog(null)}
                   >
-                    Cancel
+                    {dialog === "discard-confirmation"
+                      ? "Keep Editing"
+                      : "Cancel"}
                   </button>
                   <button
                     type="button"
                     disabled={isSubmitting || isRevoking}
                     onClick={
-                      dialog === "submit-confirmation"
-                        ? handleConfirmSubmission
-                        : handleConfirmRevoke
+                      dialog === "discard-confirmation"
+                        ? handleConfirmDiscard
+                        : dialog === "submit-confirmation"
+                          ? handleConfirmSubmission
+                          : handleConfirmRevoke
                     }
                   >
-                    {isSubmitting || isRevoking ? "Submitting..." : "Confirm"}
+                    {dialog === "discard-confirmation"
+                      ? "Discard"
+                      : isSubmitting || isRevoking
+                        ? "Submitting..."
+                        : "Confirm"}
                   </button>
                 </>
               ) : (

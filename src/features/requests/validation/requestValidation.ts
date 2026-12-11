@@ -1,17 +1,39 @@
-import type { RequestDraft } from "@/features/requests/types/request.types";
+import type {
+  RequestDraft,
+  RequestKind,
+} from "@/features/requests/types/request.types";
 import { PERMISSION_BALANCE_SUMMARY } from "@/features/requests/mockData";
 
 export type RequestFieldErrors = Partial<Record<keyof RequestDraft, string>>;
+type ExistingRequestDates = Pick<RequestDraft, "startDate" | "endDate">;
+
+function formatDateInputValue(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function getMinimumRequestDate(
+  kind: RequestKind,
+  currentDate = new Date(),
+): string {
+  const minimumDate = new Date(
+    currentDate.getFullYear(),
+    currentDate.getMonth(),
+    currentDate.getDate(),
+  );
+  if (kind !== "permission") minimumDate.setDate(minimumDate.getDate() + 1);
+  return formatDateInputValue(minimumDate);
+}
 
 export function getRequestValidationErrors(
   draft: RequestDraft,
+  existingDates?: ExistingRequestDates,
 ): RequestFieldErrors {
   const errors: RequestFieldErrors = {};
   if (!draft.title.trim()) {
-    errors.title =
-      draft.kind === "leave"
-        ? "Select a request title."
-        : "Enter a request title.";
+    errors.title = "Enter a request title.";
   }
   if (!draft.description.trim())
     errors.description = "Add a reason for your request.";
@@ -31,6 +53,25 @@ export function getRequestValidationErrors(
   if (!draft.endDate) errors.endDate = "Choose an end date.";
   if (draft.startDate && draft.endDate && draft.endDate < draft.startDate) {
     errors.endDate = "The end date must be on or after the start date.";
+  }
+  const minimumDate = getMinimumRequestDate(draft.kind);
+  if (
+    draft.startDate &&
+    draft.startDate < minimumDate &&
+    draft.startDate !== existingDates?.startDate
+  ) {
+    errors.startDate =
+      draft.kind === "permission"
+        ? "Permission date cannot be in the past."
+        : "Choose a date from tomorrow onward.";
+  }
+  if (
+    draft.kind !== "permission" &&
+    draft.endDate &&
+    draft.endDate < minimumDate &&
+    draft.endDate !== existingDates?.endDate
+  ) {
+    errors.endDate = "Choose an end date from tomorrow onward.";
   }
 
   if (draft.kind === "leave") {

@@ -72,10 +72,6 @@
   gap: 10px;
 }
 
-.request-form-layout--permission .request-approval-flow {
-  min-height: 223px;
-}
-
 .request-form-layout--permission .request-reminder {
   margin-top: 2px;
 }
@@ -112,7 +108,6 @@
   grid-column: 1 / -1;
 }
 
-.request-back-btn,
 .request-details-back {
   display: inline-flex;
   align-items: center;
@@ -123,11 +118,6 @@
   border: 0;
   border-radius: 50%;
   cursor: pointer;
-}
-
-.request-back-btn {
-  width: 50px;
-  height: 50px;
 }
 
 .request-form-card {
@@ -274,7 +264,7 @@
   position: relative;
 }
 
-.request-input-with-icon > svg,
+.request-input-with-icon > svg:not(.request-select__chevron),
 .request-input-with-icon > span {
   position: absolute;
   top: 50%;
@@ -300,22 +290,34 @@
   background: var(--color-surface-subtle);
 }
 
-.request-input-with-icon--select select {
-  appearance: none;
-  padding-right: 36px !important;
+.request-select {
+  position: relative;
+  min-width: 0;
 }
 
-.request-input-with-icon--select::after {
+.request-select select,
+.request-input-with-icon--select select {
+  padding-right: 40px !important;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: none;
+}
+
+.request-select select::-ms-expand,
+.request-input-with-icon--select select::-ms-expand {
+  display: none;
+}
+
+.request-select__chevron {
   position: absolute;
   top: 50%;
-  right: 13px;
-  width: 8px;
-  height: 8px;
-  border-right: 1.5px solid var(--color-text-muted);
-  border-bottom: 1.5px solid var(--color-text-muted);
-  content: "";
+  right: 12px;
+  width: 12px;
+  height: 12px;
+  color: #b6a9cf;
   pointer-events: none;
-  transform: translateY(-70%) rotate(45deg);
+  transform: translateY(-50%);
 }
 
 .request-input-with-icon .request-input-phone-icon,
@@ -361,6 +363,8 @@
 
 .request-date-input {
   position: relative;
+  width: 100%;
+  min-width: 0;
 }
 
 .request-date-input input {
@@ -372,15 +376,34 @@
   cursor: pointer;
 }
 
-.request-date-input svg {
+.request-date-input__trigger {
   position: absolute;
   top: 50%;
-  right: 12px;
-  width: 18px;
-  height: 18px;
+  right: 6px;
+  z-index: 1;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0;
   color: var(--color-primary);
-  pointer-events: none;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
   transform: translateY(-50%);
+}
+
+.request-date-input__trigger svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+
+.request-date-input__trigger:focus-visible {
+  outline: 2px solid var(--color-primary-300);
+  outline-offset: 3px;
+  border-radius: 3px;
 }
 
 .request-duration {
@@ -561,10 +584,6 @@
   font-weight: 500;
 }
 
-.request-form-layout--leave .request-approval-flow {
-  min-height: 226px;
-}
-
 .request-form-layout--leave .request-reminder {
   margin-top: 12px;
 }
@@ -608,6 +627,23 @@
   margin: 4px 0 14px;
   color: var(--color-text-muted);
   font-size: 11px;
+}
+
+.request-approval-flow {
+  padding: 24px;
+}
+
+.request-form-layout--leave .request-approval-flow {
+  padding: 24px;
+}
+
+.request-approval-flow > p {
+  margin: 4px 0 10px;
+  font-size: 11px;
+}
+
+.request-approval-flow--three-stage {
+  min-height: 226px;
 }
 
 .request-aside-balance-grid {
@@ -736,7 +772,7 @@
 .request-approval-flow ol {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
+  gap: 0;
   margin: 28px 0 0;
   padding: 0;
   list-style: none;
@@ -745,14 +781,25 @@
 
 .request-approval-flow ol::before {
   position: absolute;
-  top: 13px;
-  left: 16%;
-  right: 16%;
-  border-top: 1px dashed var(--color-primary-300);
+  top: 14px;
+  left: 24px;
+  right: 24px;
+  height: 2px;
+  background: repeating-linear-gradient(
+    to right,
+    #d9c9f7 0 4px,
+    transparent 4px 8px
+  );
   content: "";
 }
 
+.request-approval-flow--two-stage ol {
+  margin-top: 20px;
+}
+
 .request-approval-flow li {
+  flex: 0 0 48px;
+  min-width: 0;
   display: grid;
   justify-items: center;
   gap: 5px;
@@ -776,11 +823,13 @@
 .request-approval-flow li strong {
   color: var(--color-heading);
   font-size: 10px;
+  white-space: nowrap;
 }
 
 .request-approval-flow li small {
   color: var(--color-text-muted);
   font-size: 9px;
+  white-space: nowrap;
 }
 
 .request-approval-flow__note {
@@ -788,6 +837,10 @@
   margin-top: 40px;
   color: var(--color-text-muted);
   font-size: 10px;
+}
+
+.request-approval-flow--two-stage .request-approval-flow__note {
+  margin-top: 20px;
 }
 
 .request-reminder {
@@ -870,12 +923,6 @@
   font-weight: 400;
 }
 
-.request-modal__icon--confirm {
-  color: var(--color-primary);
-  background: var(--color-pill-bg);
-  border: 2px solid currentColor;
-}
-
 .request-modal__icon--success {
   color: var(--color-green-text);
   background: var(--color-green-bg);
@@ -928,6 +975,169 @@
   margin-top: 18px;
 }
 
+.request-confirmation-backdrop {
+  position: fixed;
+  z-index: 200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(25, 20, 69, 0.36);
+}
+
+.request-confirmation-modal {
+  box-sizing: border-box;
+  width: min(640px, calc(100vw - 64px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 34px 32px 38px;
+  color: var(--color-heading);
+  background: var(--color-surface);
+  border: 1px solid #e9e3fa;
+  border-radius: 24px;
+  box-shadow: 0 18px 48px rgba(25, 20, 69, 0.16);
+  text-align: center;
+}
+
+.request-confirmation-modal__icon {
+  display: grid;
+  width: 80px;
+  height: 80px;
+  place-items: center;
+  margin: 0 auto 10px;
+  color: var(--color-primary);
+  background: #f2ebff;
+  border-radius: 50%;
+}
+
+.request-confirmation-modal__icon svg {
+  display: block;
+  width: 56px;
+  height: 56px;
+}
+
+.request-confirmation-modal h2 {
+  margin: 0;
+  color: var(--color-heading);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.request-confirmation-modal__question,
+.request-confirmation-modal__support {
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+
+.request-confirmation-modal__question {
+  margin: 18px 0 0;
+  font-size: 14px;
+}
+
+.request-confirmation-modal__support {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.request-confirmation-modal__summary {
+  box-sizing: border-box;
+  width: min(100%, 528px);
+  min-height: 114px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  margin: 26px auto 0;
+  padding: 18px 24px;
+  background: #f8f5ff;
+  border: 1px solid #e9e3fa;
+  border-radius: 14px;
+  text-align: left;
+}
+
+.request-confirmation-modal__summary h3 {
+  margin: 0;
+  color: var(--color-heading);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.request-confirmation-modal__summary dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.request-confirmation-modal__summary dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.request-confirmation-modal__summary dt {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.request-confirmation-modal__summary dd {
+  max-width: 70%;
+  margin: 0;
+  color: var(--color-heading);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: right;
+}
+
+.request-confirmation-modal > .status-banner {
+  margin-top: 18px;
+  text-align: left;
+}
+
+.request-confirmation-modal__actions {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  margin-top: 30px;
+}
+
+.request-confirmation-modal__actions button {
+  box-sizing: border-box;
+  width: 164px;
+  min-height: 52px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.request-confirmation-modal__actions button:first-child {
+  color: var(--color-primary);
+  background: #f2e8ff;
+}
+
+.request-confirmation-modal__actions button:last-child {
+  color: #fff;
+  background: var(--color-primary);
+}
+
+.request-confirmation-modal__actions button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.request-confirmation-modal__actions button:focus-visible {
+  outline: 3px solid var(--color-primary-300);
+  outline-offset: 3px;
+}
+
 .request-submitted-status {
   display: flex;
   align-items: center;
@@ -974,11 +1184,6 @@
     align-items: flex-start;
   }
 
-  .request-back-btn {
-    width: 42px;
-    height: 42px;
-  }
-
   .request-form-fields,
   .request-form-aside {
     grid-template-columns: 1fr;
@@ -992,6 +1197,52 @@
   .request-form-actions,
   .request-modal__actions {
     flex-direction: column-reverse;
+  }
+
+  .request-confirmation-modal {
+    padding: 28px 20px 24px;
+    border-radius: 20px;
+  }
+
+  .request-confirmation-modal__icon {
+    width: 72px;
+    height: 72px;
+  }
+
+  .request-confirmation-modal h2 {
+    font-size: 22px;
+  }
+
+  .request-confirmation-modal__question {
+    margin-top: 14px;
+    font-size: 13px;
+  }
+
+  .request-confirmation-modal__support {
+    font-size: 12px;
+  }
+
+  .request-confirmation-modal__summary {
+    min-height: 100px;
+    margin-top: 20px;
+    padding: 16px;
+  }
+
+  .request-confirmation-modal__summary dt,
+  .request-confirmation-modal__summary dd {
+    font-size: 12px;
+  }
+
+  .request-confirmation-modal__actions {
+    gap: 12px;
+    margin-top: 22px;
+  }
+
+  .request-confirmation-modal__actions button {
+    width: calc((100% - 12px) / 2);
+    min-height: 48px;
+    padding: 0 12px;
+    font-size: 13px;
   }
 
   .request-form-card--leave .request-form-actions {
@@ -1084,52 +1335,6 @@
   color: var(--color-text-muted);
   font-size: 10px;
   font-weight: 600;
-}
-
-.request-form-aside--wfh .request-approval-flow {
-  padding: 14px;
-}
-
-.request-form-aside--wfh .request-approval-flow h3 {
-  font-size: 15px;
-}
-
-.request-form-aside--wfh .request-approval-flow > p {
-  margin: 3px 0 0;
-  font-size: 10px;
-}
-
-.request-form-aside--wfh .request-approval-flow ol {
-  gap: 6px;
-  margin-top: 16px;
-}
-
-.request-form-aside--wfh .request-approval-flow ol::before {
-  top: 13px;
-  border-top-style: dotted;
-}
-
-.request-form-aside--wfh .request-approval-flow li {
-  flex: 1;
-  gap: 4px;
-}
-
-.request-form-aside--wfh .request-approval-flow li > span {
-  width: 28px;
-  height: 28px;
-}
-
-.request-form-aside--wfh .request-approval-flow li strong {
-  font-size: 9px;
-}
-
-.request-form-aside--wfh .request-approval-flow li small {
-  font-size: 8px;
-}
-
-.request-form-aside--wfh .request-approval-flow__note {
-  margin-top: 16px;
-  font-size: 9px;
 }
 
 .request-reminder--wfh {

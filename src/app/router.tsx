@@ -25,40 +25,42 @@ function RequireAuth({ children }: { children: JSX.Element }) {
   return children;
 }
 
-type BackgroundRouteState = {
-  backgroundLocation?: ReturnType<typeof useLocation>;
-};
-
 const DETAIL_ROUTES: Array<{
   path: string;
   listPath: string;
+  requestPath: string;
   kind: "leave" | "permission" | "wfh";
 }> = [
-  { path: ROUTES.LEAVES_DETAIL, listPath: ROUTES.LEAVES, kind: "leave" },
+  {
+    path: ROUTES.LEAVES_DETAIL,
+    listPath: ROUTES.LEAVES,
+    requestPath: ROUTES.LEAVES_REQUEST,
+    kind: "leave",
+  },
   {
     path: ROUTES.PERMISSIONS_DETAIL,
     listPath: ROUTES.PERMISSIONS,
+    requestPath: ROUTES.PERMISSIONS_REQUEST,
     kind: "permission",
   },
-  { path: ROUTES.WFH_DETAIL, listPath: ROUTES.WFH, kind: "wfh" },
+  {
+    path: ROUTES.WFH_DETAIL,
+    listPath: ROUTES.WFH,
+    requestPath: ROUTES.WFH_REQUEST,
+    kind: "wfh",
+  },
 ];
 
 function AppRoutes() {
   const isAuthenticated = useAppSelector((s) => s.auth.session.isAuthenticated);
   const location = useLocation();
-  const backgroundLocation = (
-    location.state as BackgroundRouteState | null
-  )?.backgroundLocation;
   const detailRoute = DETAIL_ROUTES.find((route) =>
-    new RegExp(`^${route.path.replace(":requestId", "[^/]+")}$`).test(
-      location.pathname,
-    ),
+    location.pathname !== route.requestPath &&
+    new RegExp(`^${route.path.replace(":requestId", "[^/]+")}$`).test(location.pathname),
   );
-  const listLocation =
-    backgroundLocation ??
-    (detailRoute
-      ? { ...location, pathname: detailRoute.listPath }
-      : location);
+  const listLocation = detailRoute
+    ? { ...location, pathname: detailRoute.listPath }
+    : location;
 
   return (
     <>

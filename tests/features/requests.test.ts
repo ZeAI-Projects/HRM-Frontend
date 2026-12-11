@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { RequestDraft } from "@/features/requests/types/request.types";
 import {
+  getMinimumRequestDate,
   getRequestValidationError,
   getRequestValidationErrors,
 } from "@/features/requests/validation/requestValidation";
@@ -8,13 +9,21 @@ import { PERMISSION_SUMMARY } from "@/features/requests/mockData";
 import { filterPermissionRequests } from "@/features/requests/permissionGridUtils";
 import type { EmployeeRequest } from "@/features/requests/types/request.types";
 
+function addDays(value: string, days: number): string {
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day + days);
+  const monthText = String(date.getMonth() + 1).padStart(2, "0");
+  const dayText = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${monthText}-${dayText}`;
+}
+
 const validDraft: RequestDraft = {
   kind: "wfh",
   title: "Work from home",
   description: "Internet installation at home",
   projectName: "Project Phoenix",
-  startDate: "2026-12-10",
-  endDate: "2026-12-10",
+  startDate: getMinimumRequestDate("wfh"),
+  endDate: getMinimumRequestDate("wfh"),
   contactNumber: "+91 98765 43210",
   leaveType: "",
   leaveDuration: "full",
@@ -32,8 +41,8 @@ describe("request form validation", () => {
     expect(
       getRequestValidationError({
         ...validDraft,
-        startDate: "2026-12-12",
-        endDate: "2026-12-10",
+        startDate: addDays(validDraft.startDate, 1),
+        endDate: validDraft.startDate,
       }),
     ).toBe("The end date must be on or after the start date.");
   });
@@ -64,8 +73,8 @@ describe("request form validation", () => {
       title: "Family function",
       projectName: "Project Phoenix",
       leaveType: "Casual",
-      startDate: "2026-12-10",
-      endDate: "2026-12-11",
+      startDate: validDraft.startDate,
+      endDate: addDays(validDraft.startDate, 1),
       leaveDuration: "half",
     };
 
@@ -76,12 +85,61 @@ describe("request form validation", () => {
     expect(
       getRequestValidationErrors({
         ...leaveDraft,
-        endDate: "2026-12-10",
+        endDate: leaveDraft.startDate,
         contactNumber: "123",
       }),
     ).toMatchObject({
       contactNumber: "Enter a valid contact number with 7 to 15 digits.",
     });
+  });
+
+  it("allows today's date only for permission requests", () => {
+    const today = getMinimumRequestDate("permission");
+    const permissionErrors = getRequestValidationErrors({
+      ...validDraft,
+      kind: "permission",
+      startDate: today,
+      endDate: today,
+      hours: "1",
+      startTime: "14:00",
+      endTime: "15:00",
+    });
+    const leaveErrors = getRequestValidationErrors({
+      ...validDraft,
+      kind: "leave",
+      leaveType: "Casual",
+      startDate: today,
+      endDate: today,
+    });
+    const wfhErrors = getRequestValidationErrors({
+      ...validDraft,
+      kind: "wfh",
+      startDate: today,
+      endDate: today,
+    });
+
+    expect(permissionErrors.startDate).toBeUndefined();
+    expect(leaveErrors.startDate).toBe("Choose a date from tomorrow onward.");
+    expect(wfhErrors.startDate).toBe("Choose a date from tomorrow onward.");
+  });
+
+  it("allows unchanged dates when editing an older request", () => {
+    const existingDates = {
+      startDate: "2025-01-10",
+      endDate: "2025-01-11",
+    };
+    const errors = getRequestValidationErrors(
+      {
+        ...validDraft,
+        kind: "leave",
+        leaveType: "Casual",
+        ...existingDates,
+      },
+      existingDates,
+    );
+
+    expect(errors.startDate).toBeUndefined();
+    expect(errors.endDate).toBeUndefined();
   });
 
   describe("permission request grid", () => {

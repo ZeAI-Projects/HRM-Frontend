@@ -60,33 +60,7 @@ export const LEAVE_BALANCES: LeaveBalance[] = [
   },
 ];
 
-export const LEAVE_TITLE_OPTIONS = [
-  "Family function",
-  "Medical appointment",
-  "Personal day",
-  "Rest and recovery",
-  "Family visit",
-  "Annual checkup",
-  "Family care",
-  "Flu recovery",
-  "Personal event",
-  "Medical follow-up",
-];
-
 export const PROJECT_OPTIONS = ["Project Phoenix", "HR Operations", "Internal"];
-
-export const PERMISSION_TITLE_OPTIONS = [
-  "Personal appointment",
-  "Family commitment",
-  "Medical appointment",
-  "Bank visit",
-  "Early log off",
-  "School appointment",
-  "Home emergency",
-  "Relocation work",
-  "Document renewal",
-  "Health check",
-];
 
 export const PERMISSION_TIME_OPTIONS = [
   "08:00",
