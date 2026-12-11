@@ -1,0 +1,639 @@
+import { useEffect, useRef, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  ArrowLeftIcon,
+  CalendarIcon,
+  CheckIcon,
+  PlusIcon,
+} from "@/assets/icons";
+import { StatusBanner } from "@/components/common/StatusBanner";
+import { offboardingService } from "@/features/offboarding/services/offboardingService";
+import {
+  OFFBOARDING_DOCUMENTS,
+  OFFBOARDING_FORM_DEFAULTS,
+  OFFBOARDING_REASON_OPTIONS,
+} from "@/features/offboarding/mockData";
+import type { OffboardingRequestReceipt } from "@/features/offboarding/types/offboarding.types";
+import type {
+  OffboardingDocument,
+  OffboardingFormValues,
+} from "@/features/offboarding/mockData";
+import "./OffboardingRequestPage.css";
+
+function formatLongDate(value: string): string {
+  if (!value) return "—";
+  return new Date(`${value}T00:00:00`).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+type OffboardingPageMode = "form" | "preview";
+type OffboardingDialog =
+  | "submit-confirmation"
+  | "submitted"
+  | "revoke-confirmation"
+  | "revoked"
+  | null;
+
+export function OffboardingRequestPage() {
+  const navigate = useNavigate();
+  const [pageMode, setPageMode] = useState<OffboardingPageMode>("form");
+  const [values, setValues] = useState<OffboardingFormValues>({
+    ...OFFBOARDING_FORM_DEFAULTS,
+  });
+  const [documents, setDocuments] = useState<OffboardingDocument[]>([
+    ...OFFBOARDING_DOCUMENTS,
+  ]);
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<OffboardingDialog>(null);
+  const [request, setRequest] = useState<OffboardingRequestReceipt | null>(
+    null,
+  );
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isRevoking, setIsRevoking] = useState(false);
+  const cancelConfirmationButtonRef = useRef<HTMLButtonElement>(null);
+  const submitButtonRef = useRef<HTMLButtonElement>(null);
+  const successButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!dialog) return;
+
+    const previousOverflow = document.body.style.overflow;
+    const returnFocus =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    document.body.style.overflow = "hidden";
+    (
+      cancelConfirmationButtonRef.current ??
+      successButtonRef.current ??
+      submitButtonRef.current
+    )?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDialog(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+      returnFocus?.focus();
+    };
+  }, [dialog]);
+
+  function updateValue<K extends keyof OffboardingFormValues>(
+    key: K,
+    value: OffboardingFormValues[K],
+  ) {
+    setValues((current) => ({ ...current, [key]: value }));
+  }
+
+  function handleDocumentChange(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
+    setDocuments((current) => [
+      ...current,
+      ...files.map((file, index) => ({
+        id: `${file.name}-${Date.now()}-${index}`,
+        name: file.name,
+        description: file.name.split(".").pop()?.toUpperCase() ?? "DOCUMENT",
+      })),
+    ]);
+    event.target.value = "";
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmissionError(null);
+    setDialog("submit-confirmation");
+  }
+
+  async function handleConfirmSubmission() {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    setSubmissionError(null);
+    try {
+      const submittedRequest = await offboardingService.submitRequest({
+        resignationDate: values.resignationDate,
+        proposedLastWorkingDay: values.proposedLastWorkingDay,
+        reason: values.reason,
+        comments: values.comments,
+        documents: documents.map(({ name, description }) => ({
+          name,
+          description,
+        })),
+      });
+      setRequest(submittedRequest);
+      setDialog("submitted");
+    } catch (error) {
+      setDialog(null);
+      setSubmissionError(
+        error instanceof Error
+          ? error.message
+          : "Could not submit the offboarding request.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleConfirmRevoke() {
+    if (isRevoking) return;
+    if (!request) {
+      setDialog(null);
+      setSubmissionError("No submitted offboarding request is available.");
+      return;
+    }
+
+    setIsRevoking(true);
+    setSubmissionError(null);
+    try {
+      const revokedRequest = await offboardingService.revokeRequest(request.id);
+      setRequest((current) =>
+        current ? { ...current, status: revokedRequest.status } : current,
+      );
+      setDialog("revoked");
+    } catch (error) {
+      setDialog(null);
+      setSubmissionError(
+        error instanceof Error
+          ? error.message
+          : "Could not revoke the offboarding request.",
+      );
+    } finally {
+      setIsRevoking(false);
+    }
+  }
+
+  function showRequestPreview() {
+    setDialog(null);
+    setPageMode("preview");
+  }
+
+  function handleBack() {
+    if (pageMode === "preview") {
+      if (request?.status === "Revoked") {
+        setValues({ ...OFFBOARDING_FORM_DEFAULTS });
+        setDocuments([...OFFBOARDING_DOCUMENTS]);
+        setRequest(null);
+        setSubmissionError(null);
+      }
+      setPageMode("form");
+      return;
+    }
+
+    navigate(-1);
+  }
+
+  return (
+    <div className="offboarding-request-page">
+      <header className="offboarding-request-heading">
+        <button
+          type="button"
+          className="offboarding-request-heading__back"
+          aria-label="Go back"
+          onClick={handleBack}
+        >
+          <ArrowLeftIcon />
+        </button>
+        <div>
+          <h1>My Offboarding</h1>
+          <p>Manage and submit your offboarding request.</p>
+        </div>
+        {pageMode === "preview" && request && (
+          <button
+            className="offboarding-review-revoke"
+            type="button"
+            disabled={request.status === "Revoked"}
+            onClick={() => {
+              setSubmissionError(null);
+              setDialog("revoke-confirmation");
+            }}
+          >
+            Revoke
+          </button>
+        )}
+      </header>
+
+      <section
+        className="offboarding-employee-summary card"
+        aria-label="Employee details"
+      >
+        <div className="offboarding-employee-summary__identity">
+          <span className="offboarding-employee-summary__avatar">MC</span>
+          <div>
+            <strong>John Doe</strong>
+            <small>Employee ID: ZeAI001</small>
+          </div>
+        </div>
+        <div className="offboarding-employee-summary__item">
+          <span>Domain</span>
+          <strong>Resource &amp; Development</strong>
+          <span>Role</span>
+          <strong>Tech Trainee</strong>
+        </div>
+        <div className="offboarding-employee-summary__item">
+          <span>Reports To</span>
+          <strong>Maya Chen</strong>
+          <span>Date of Joining</span>
+          <strong>02 November 2026</strong>
+        </div>
+        <div className="offboarding-employee-summary__prompt">
+          <span>Request access</span>
+          <strong>Initiate offboarding</strong>
+          <small>Complete the form below to raise a request.</small>
+        </div>
+      </section>
+
+      {pageMode === "form" ? (
+        <div className="offboarding-request-content">
+          <form
+            className="offboarding-request-form card"
+            onSubmit={handleSubmit}
+          >
+            <div className="offboarding-request-form__heading">
+              <h2>Initiate Off-boarding Request</h2>
+              <p>Provide your resignation details for HR review.</p>
+            </div>
+
+            <div className="offboarding-request-fields">
+              <label className="offboarding-field">
+                <span>
+                  Resignation Date <b>*</b>
+                </span>
+                <span className="offboarding-date-input">
+                  <input
+                    type="date"
+                    value={values.resignationDate}
+                    onChange={(event) =>
+                      updateValue("resignationDate", event.target.value)
+                    }
+                    required
+                  />
+                  <CalendarIcon />
+                </span>
+              </label>
+
+              <label className="offboarding-field">
+                <span>
+                  Proposed Last Working Day <b>*</b>
+                </span>
+                <span className="offboarding-date-input">
+                  <input
+                    type="date"
+                    value={values.proposedLastWorkingDay}
+                    onChange={(event) =>
+                      updateValue("proposedLastWorkingDay", event.target.value)
+                    }
+                    required
+                  />
+                  <CalendarIcon />
+                </span>
+              </label>
+
+              <label className="offboarding-field offboarding-field--wide">
+                <span>
+                  Reason for Resignation <b>*</b>
+                </span>
+                <select
+                  value={values.reason}
+                  onChange={(event) =>
+                    updateValue("reason", event.target.value)
+                  }
+                  required
+                >
+                  <option value="" disabled>
+                    Select a reason
+                  </option>
+                  {OFFBOARDING_REASON_OPTIONS.map((reason) => (
+                    <option value={reason} key={reason}>
+                      {reason}
+                    </option>
+                  ))}
+                </select>
+                <small className="offboarding-field__hint">
+                  Options: Career Growth, Higher Studies, Personal Reasons,
+                  Relocation, Other
+                </small>
+              </label>
+
+              <label className="offboarding-field offboarding-field--wide">
+                <span>
+                  Detailed Comments / Additional Information <b>*</b>
+                </span>
+                <textarea
+                  value={values.comments}
+                  onChange={(event) =>
+                    updateValue("comments", event.target.value)
+                  }
+                  required
+                  rows={3}
+                />
+              </label>
+            </div>
+
+            <section
+              className="offboarding-documents"
+              aria-label="Supporting Documents"
+            >
+              <div className="offboarding-documents__heading">
+                <h3>Supporting Documents</h3>
+                <p>
+                  Supported file types: PDF, DOC, DOCX. Attachments are
+                  optional.
+                </p>
+              </div>
+              <div className="offboarding-documents__list">
+                <label className="offboarding-document-upload">
+                  <input
+                    type="file"
+                    accept=".pdf,.doc,.docx"
+                    multiple
+                    onChange={handleDocumentChange}
+                  />
+                  <span className="offboarding-document-upload__icon">
+                    <PlusIcon />
+                  </span>
+                  <span>
+                    <strong>Upload Document</strong>
+                    <small>Choose a file</small>
+                  </span>
+                </label>
+                {documents.map((document) => (
+                  <article className="offboarding-document" key={document.id}>
+                    <span className="offboarding-document__type">PDF</span>
+                    <span className="offboarding-document__details">
+                      <strong>{document.name}</strong>
+                      <small>{document.description}</small>
+                    </span>
+                  </article>
+                ))}
+              </div>
+            </section>
+
+            <label className="offboarding-confirmation">
+              <input
+                type="checkbox"
+                checked={values.confirmed}
+                onChange={(event) =>
+                  updateValue("confirmed", event.target.checked)
+                }
+                required
+              />
+              <span>
+                I confirm that the information provided in this Offboarding
+                request is accurate.
+              </span>
+            </label>
+
+            {submissionError && (
+              <StatusBanner tone="error" message={submissionError} />
+            )}
+
+            <div className="offboarding-request-actions">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => navigate(-1)}
+              >
+                Cancel
+              </button>
+              <button
+                ref={submitButtonRef}
+                type="submit"
+                className="btn-primary"
+              >
+                Submit
+              </button>
+            </div>
+          </form>
+
+          <aside className="offboarding-request-preview card">
+            <div className="offboarding-request-preview__heading">
+              <span aria-hidden="true">
+                <CheckIcon />
+              </span>
+              <div>
+                <h2>Offboarding Request Preview</h2>
+                <p>Have a look at your offboarding request</p>
+              </div>
+            </div>
+            <div className="offboarding-request-preview__status">
+              <span>Submission status</span>
+              <strong>{request?.status ?? "Not Submitted"}</strong>
+            </div>
+            <section className="offboarding-request-preview__summary">
+              <h3>Request Summary</h3>
+              <div>
+                <span>Resignation date</span>
+                <strong>{formatLongDate(values.resignationDate)}</strong>
+              </div>
+              <div>
+                <span>Proposed last day</span>
+                <strong>{formatLongDate(values.proposedLastWorkingDay)}</strong>
+              </div>
+            </section>
+          </aside>
+        </div>
+      ) : (
+        <div className="offboarding-review-content">
+          <section className="offboarding-review-details card">
+            {submissionError && (
+              <StatusBanner tone="error" message={submissionError} />
+            )}
+            <div className="offboarding-request-form__heading">
+              <h2>View Off-boarding Request</h2>
+              <p>Review the details of your submitted request.</p>
+            </div>
+            <div className="offboarding-review-fields">
+              <div>
+                <span>Resignation date</span>
+                <strong>{formatLongDate(values.resignationDate)}</strong>
+              </div>
+              <div>
+                <span>Proposed last working day</span>
+                <strong>{formatLongDate(values.proposedLastWorkingDay)}</strong>
+              </div>
+              <div className="offboarding-review-fields__wide">
+                <span>Reason for resignation</span>
+                <strong>{values.reason}</strong>
+              </div>
+              <div className="offboarding-review-fields__wide">
+                <span>Detailed Comments / Additional Information</span>
+                <p>{values.comments}</p>
+              </div>
+            </div>
+            <section
+              className="offboarding-review-documents"
+              aria-label="Supporting Documents"
+            >
+              <div className="offboarding-documents__heading">
+                <h3>Supporting Documents</h3>
+              </div>
+              <div className="offboarding-documents__list">
+                {documents.map((document) => (
+                  <article className="offboarding-document" key={document.id}>
+                    <span className="offboarding-document__type">
+                      {document.description.split(" ")[0].toUpperCase()}
+                    </span>
+                    <span className="offboarding-document__details">
+                      <strong>{document.name}</strong>
+                      <small>{document.description}</small>
+                    </span>
+                  </article>
+                ))}
+              </div>
+            </section>
+          </section>
+
+          <aside className="offboarding-request-preview card">
+            <div className="offboarding-request-preview__heading">
+              <span aria-hidden="true">
+                <CheckIcon />
+              </span>
+              <div>
+                <h2>Offboarding Request Preview</h2>
+                <p>Your submitted request status and summary</p>
+              </div>
+            </div>
+            <div className="offboarding-request-preview__status">
+              <span>Submission status</span>
+              <strong
+                className={`offboarding-status--${request?.status === "Revoked" ? "revoked" : "pending"}`}
+              >
+                {request?.status ?? "Pending approval"}
+              </strong>
+            </div>
+            <section className="offboarding-request-preview__summary">
+              <h3>Request Summary</h3>
+              <div>
+                <span>Resignation date</span>
+                <strong>{formatLongDate(values.resignationDate)}</strong>
+              </div>
+              <div>
+                <span>Proposed last day</span>
+                <strong>{formatLongDate(values.proposedLastWorkingDay)}</strong>
+              </div>
+            </section>
+          </aside>
+        </div>
+      )}
+
+      {dialog && (
+        <div
+          className="offboarding-confirmation-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setDialog(null);
+            }
+          }}
+        >
+          <section
+            className={`offboarding-confirmation-dialog ${
+              dialog === "submitted" || dialog === "revoked"
+                ? "offboarding-confirmation-dialog--success"
+                : ""
+            }`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="offboarding-confirmation-title"
+            aria-describedby="offboarding-confirmation-description"
+          >
+            <span
+              className="offboarding-confirmation-dialog__icon"
+              aria-hidden="true"
+            >
+              {dialog === "submitted" || dialog === "revoked" ? (
+                <CheckIcon />
+              ) : (
+                <span>!</span>
+              )}
+            </span>
+            <h2 id="offboarding-confirmation-title">
+              {dialog === "submit-confirmation"
+                ? "Confirm Offboarding Request"
+                : dialog === "submitted"
+                  ? "Offboarding request submitted"
+                  : dialog === "revoke-confirmation"
+                    ? "Confirm Revoke Offboarding"
+                    : "Offboarding Revoked"}
+            </h2>
+            <p id="offboarding-confirmation-description">
+              {dialog === "submit-confirmation"
+                ? "Are you sure you want to submit this offboarding request?"
+                : dialog === "submitted"
+                  ? "Your offboarding request has been submitted successfully. HR will review it soon."
+                  : dialog === "revoke-confirmation"
+                    ? "Are you sure you want to revoke this offboarding request?"
+                    : "Your offboarding request has been revoked successfully. It will not be processed by HR."}
+              {(dialog === "submit-confirmation" ||
+                dialog === "revoke-confirmation") && (
+                <>
+                  <br />
+                  Please review the details before proceeding.
+                </>
+              )}
+            </p>
+            {dialog === "submitted" && (
+              <div className="offboarding-confirmation-dialog__status">
+                <span>Status</span>
+                <strong>Pending approval</strong>
+              </div>
+            )}
+            {(dialog === "submit-confirmation" ||
+              dialog === "revoke-confirmation") && (
+              <div className="offboarding-confirmation-dialog__summary">
+                <h3>Request Summary</h3>
+                <div>
+                  <span>Resignation date</span>
+                  <strong>{formatLongDate(values.resignationDate)}</strong>
+                </div>
+                <div>
+                  <span>Proposed last day</span>
+                  <strong>
+                    {formatLongDate(values.proposedLastWorkingDay)}
+                  </strong>
+                </div>
+              </div>
+            )}
+            <div className="offboarding-confirmation-dialog__actions">
+              {dialog === "submit-confirmation" ||
+              dialog === "revoke-confirmation" ? (
+                <>
+                  <button
+                    ref={cancelConfirmationButtonRef}
+                    type="button"
+                    onClick={() => setDialog(null)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSubmitting || isRevoking}
+                    onClick={
+                      dialog === "submit-confirmation"
+                        ? handleConfirmSubmission
+                        : handleConfirmRevoke
+                    }
+                  >
+                    {isSubmitting || isRevoking ? "Submitting..." : "Confirm"}
+                  </button>
+                </>
+              ) : (
+                <button
+                  ref={successButtonRef}
+                  type="button"
+                  onClick={showRequestPreview}
+                >
+                  Got it
+                </button>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -41,6 +41,9 @@ export interface EmployeeRequest extends CreateRequestPayload {
   managerName: string;
   managerId: string;
   requestedOn: string;
+  requestedTime?: string;
+  teamLeadReviewedOn?: string;
+  hrReviewedOn?: string;
   status: RequestStatus;
   teamLeadApproval: ApprovalState;
   hrApproval: ApprovalState;

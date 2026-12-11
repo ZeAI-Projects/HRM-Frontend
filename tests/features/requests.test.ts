@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { RequestDraft } from "@/features/requests/types/request.types";
-import { getRequestValidationError } from "@/features/requests/validation/requestValidation";
+import {
+  getRequestValidationError,
+  getRequestValidationErrors,
+} from "@/features/requests/validation/requestValidation";
+import { PERMISSION_SUMMARY } from "@/features/requests/mockData";
+import { filterPermissionRequests } from "@/features/requests/permissionGridUtils";
+import type { EmployeeRequest } from "@/features/requests/types/request.types";
 
 const validDraft: RequestDraft = {
   kind: "wfh",
@@ -49,5 +55,139 @@ describe("request form validation", () => {
         endTime: "14:00",
       }),
     ).toBe("The end time must be after the start time.");
+  });
+
+  it("validates a leave contact number and enforces the half-day date rule", () => {
+    const leaveDraft: RequestDraft = {
+      ...validDraft,
+      kind: "leave",
+      title: "Family function",
+      projectName: "Project Phoenix",
+      leaveType: "Casual",
+      startDate: "2026-12-10",
+      endDate: "2026-12-11",
+      leaveDuration: "half",
+    };
+
+    expect(getRequestValidationErrors(leaveDraft)).toMatchObject({
+      endDate: "A half-day leave must start and end on the same date.",
+    });
+
+    expect(
+      getRequestValidationErrors({
+        ...leaveDraft,
+        endDate: "2026-12-10",
+        contactNumber: "123",
+      }),
+    ).toMatchObject({
+      contactNumber: "Enter a valid contact number with 7 to 15 digits.",
+    });
+  });
+
+  describe("permission request grid", () => {
+    const records: EmployeeRequest[] = [
+      {
+        id: "permission-1",
+        kind: "permission",
+        title: "Personal appointment",
+        description: "Attend a personal appointment",
+        projectName: "HR Operations",
+        startDate: "2026-07-20",
+        endDate: "2026-07-20",
+        contactNumber: "+91 98765 43210",
+        hours: 2,
+        startTime: "14:00",
+        endTime: "16:00",
+        employeeName: "John Doe",
+        employeeId: "ZeAI001",
+        managerName: "Maya Chen",
+        managerId: "ZeAI002",
+        requestedOn: "2026-07-10",
+        status: "Pending",
+        teamLeadApproval: "Pending",
+        hrApproval: "Not sent",
+      },
+      {
+        ...validDraft,
+        kind: "permission",
+        id: "permission-2",
+        title: "Family commitment",
+        description: "Attend a family commitment",
+        startDate: "2026-07-18",
+        endDate: "2026-07-18",
+        hours: 2,
+        startTime: "14:00",
+        endTime: "16:00",
+        employeeName: "John Doe",
+        employeeId: "ZeAI001",
+        managerName: "Maya Chen",
+        managerId: "ZeAI002",
+        requestedOn: "2026-07-10",
+        status: "Approved",
+        teamLeadApproval: "Approved",
+        hrApproval: "Approved",
+      } as EmployeeRequest,
+    ];
+
+    it("renders mock permission summary values", () => {
+      expect(PERMISSION_SUMMARY.available).toBe(5);
+      expect(PERMISSION_SUMMARY.used).toBe(3);
+    });
+
+    it("searches permission titles and descriptions", () => {
+      expect(
+        filterPermissionRequests(records, "personal", "", "", "all", "all"),
+      ).toHaveLength(1);
+      expect(
+        filterPermissionRequests(
+          records,
+          "family commitment",
+          "",
+          "",
+          "all",
+          "all",
+        ),
+      ).toHaveLength(1);
+    });
+
+    it("combines date and approval filters", () => {
+      expect(
+        filterPermissionRequests(
+          records,
+          "",
+          "2026-07-18",
+          "2026-07-20",
+          "Approved",
+          "Approved",
+        ).map((record) => record.id),
+      ).toEqual(["permission-2"]);
+    });
+  });
+
+  it("enforces the 500-character leave reason limit", () => {
+    const errors = getRequestValidationErrors({
+      ...validDraft,
+      kind: "leave",
+      title: "Family function",
+      leaveType: "Casual",
+      description: "x".repeat(501),
+    });
+
+    expect(errors.description).toBe("Keep the reason within 500 characters.");
+  });
+
+  it("rejects permission hours above the available balance", () => {
+    const errors = getRequestValidationErrors({
+      ...validDraft,
+      kind: "permission",
+      title: "Personal appointment",
+      hours: "3",
+      startTime: "14:00",
+      endTime: "17:00",
+    });
+
+    expect(errors.hours).toBe(
+      "Requested permission hours cannot exceed the 2-hour available balance.",
+    );
   });
 });

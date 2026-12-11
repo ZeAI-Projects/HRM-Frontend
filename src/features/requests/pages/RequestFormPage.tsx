@@ -1,21 +1,35 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeftIcon,
   CalendarIcon,
   CheckIcon,
+  ClockIcon,
   PlusIcon,
+  UserIcon,
 } from "@/assets/icons";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { ROUTES } from "@/constants/routes";
 import { requestService } from "@/features/requests/services/requestService";
 import type {
   CreateRequestPayload,
+  EmployeeRequest,
   RequestDraft,
   RequestKind,
 } from "@/features/requests/types/request.types";
-import { getRequestValidationError } from "@/features/requests/validation/requestValidation";
+import {
+  getRequestValidationErrors,
+  type RequestFieldErrors,
+} from "@/features/requests/validation/requestValidation";
+import {
+  LEAVE_BALANCES,
+  LEAVE_TITLE_OPTIONS,
+  PERMISSION_BALANCE_SUMMARY,
+  PERMISSION_TIME_OPTIONS,
+  PERMISSION_TITLE_OPTIONS,
+  PROJECT_OPTIONS,
+} from "@/features/requests/mockData";
 import "./RequestFormPage.css";
 
 interface RequestFormPageProps {
@@ -64,25 +78,70 @@ function getListRoute(kind: RequestKind): string {
   return ROUTES.WFH;
 }
 
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <span className="request-field-error" id={id} role="alert">
+      {message}
+    </span>
+  );
+}
+
 export function RequestFormPage({ kind }: RequestFormPageProps) {
   const navigate = useNavigate();
-  const [draft, setDraft] = useState<RequestDraft>({ ...INITIAL_DRAFT, kind });
-  const [formError, setFormError] = useState<string | null>(null);
+  const location = useLocation();
+  const editingRequest =
+    (location.state as { request?: EmployeeRequest } | null)?.request ?? null;
+  const [draft, setDraft] = useState<RequestDraft>(
+    editingRequest
+      ? {
+          ...INITIAL_DRAFT,
+          kind,
+          title: editingRequest.title,
+          description: editingRequest.description,
+          projectName: editingRequest.projectName,
+          startDate: editingRequest.startDate,
+          endDate: editingRequest.endDate,
+          contactNumber: editingRequest.contactNumber,
+        }
+      : { ...INITIAL_DRAFT, kind },
+  );
+  const [fieldErrors, setFieldErrors] = useState<RequestFieldErrors>({});
   const [actionError, setActionError] = useState<string | null>(null);
   const [step, setStep] = useState<"form" | "confirm" | "submitted">("form");
   const [submitting, setSubmitting] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const submissionInFlight = useRef(false);
   const details = FORM_DETAILS[kind];
+  const isDirty = Boolean(
+    draft.title ||
+    draft.description ||
+    draft.projectName ||
+    draft.startDate ||
+    draft.endDate ||
+    draft.contactNumber ||
+    draft.leaveType ||
+    draft.hours ||
+    draft.startTime ||
+    draft.endTime ||
+    draft.leaveDuration !== "full",
+  );
+
+  function requestLeaveNavigation() {
+    if (isDirty) setDiscardOpen(true);
+    else navigate(getListRoute(kind));
+  }
 
   function updateDraft(field: keyof RequestDraft, value: string) {
     setDraft((current) => ({ ...current, [field]: value }));
-    setFormError(null);
+    setFieldErrors((current) => ({ ...current, [field]: undefined }));
   }
 
   function handleReview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const validationError = getRequestValidationError(draft);
-    if (validationError) {
-      setFormError(validationError);
+    const errors = getRequestValidationErrors(draft);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
       return;
     }
     setActionError(null);
@@ -90,6 +149,8 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
   }
 
   async function handleSubmit() {
+    if (submissionInFlight.current || submitting) return;
+    submissionInFlight.current = true;
     const payload: CreateRequestPayload = {
       kind,
       title: draft.title.trim(),
@@ -122,17 +183,34 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
           : "Could not submit your request.",
       );
     } finally {
+      submissionInFlight.current = false;
       setSubmitting(false);
     }
   }
 
   return (
-    <div className="request-form-page">
-      <header className="request-form-heading">
+    <div
+      className={`request-form-page ${
+        kind === "leave"
+          ? "request-form-page--leave"
+          : kind === "permission"
+            ? "request-form-page--permission"
+            : "request-form-page--wfh"
+      }`}
+    >
+      <header
+        className={`request-form-heading ${
+          kind === "leave"
+            ? "request-form-heading--leave"
+            : kind === "permission"
+              ? "request-form-heading--permission"
+              : ""
+        }`}
+      >
         <button
           type="button"
           className="request-back-btn"
-          onClick={() => navigate(getListRoute(kind))}
+          onClick={requestLeaveNavigation}
           aria-label={`Back to ${FORM_DETAILS[kind].title.replace("Request ", "")}`}
         >
           <ArrowLeftIcon />
@@ -143,22 +221,48 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
         </div>
       </header>
 
-      <section className="request-form-card card">
+      <section
+        className={`request-form-card card ${
+          kind === "leave"
+            ? "request-form-card--leave"
+            : kind === "permission"
+              ? "request-form-card--permission"
+              : ""
+        }`}
+      >
         <div className="request-form-card__header">
           <h2>{details.section}</h2>
-          <p>Provide the details you want to submit for approval.</p>
+          <p>
+            {kind === "leave"
+              ? "Provide the leave details you want to submit for approval"
+              : "Provide the details you want to submit for approval."}
+          </p>
         </div>
 
         <form onSubmit={handleReview} noValidate>
-          <div className="request-form-layout">
+          <div
+            className={`request-form-layout ${
+              kind === "leave"
+                ? "request-form-layout--leave"
+                : kind === "permission"
+                  ? "request-form-layout--permission"
+                  : ""
+            }`}
+          >
             <div className="request-form-fields">
               <div className="request-form-field request-form-field--readonly">
                 <label htmlFor="request-employee">Employee Name</label>
-                <input id="request-employee" value="John Doe" readOnly />
+                <div className="request-input-with-icon">
+                  <UserIcon />
+                  <input id="request-employee" value="John Doe" readOnly />
+                </div>
               </div>
               <div className="request-form-field request-form-field--readonly">
                 <label htmlFor="request-employee-id">Employee ID</label>
-                <input id="request-employee-id" value="ZeAI001" readOnly />
+                <div className="request-input-with-icon">
+                  <UserIcon />
+                  <input id="request-employee-id" value="ZeAI001" readOnly />
+                </div>
               </div>
 
               {kind === "leave" && (
@@ -173,6 +277,10 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                       onChange={(event) =>
                         updateDraft("leaveType", event.target.value)
                       }
+                      aria-invalid={Boolean(fieldErrors.leaveType)}
+                      aria-describedby={
+                        fieldErrors.leaveType ? "leave-type-error" : undefined
+                      }
                       required
                     >
                       <option value="">Select leave type</option>
@@ -182,8 +290,11 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                       <option value="Marriage">Marriage Leave</option>
                       <option value="Paternity">Paternity Leave</option>
                       <option value="Maternity">Maternity Leave</option>
-                      <option value="LOP">Loss of Pay</option>
                     </select>
+                    <FieldError
+                      id="leave-type-error"
+                      message={fieldErrors.leaveType}
+                    />
                   </div>
                   <fieldset className="request-form-field request-duration">
                     <legend>
@@ -195,7 +306,16 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                         name="leave-duration"
                         value="full"
                         checked={draft.leaveDuration === "full"}
-                        onChange={() => updateDraft("leaveDuration", "full")}
+                        onChange={() => {
+                          updateDraft("leaveDuration", "full");
+                          if (
+                            draft.endDate &&
+                            draft.startDate &&
+                            draft.endDate < draft.startDate
+                          ) {
+                            updateDraft("endDate", draft.startDate);
+                          }
+                        }}
                       />
                       <span>Full day</span>
                     </label>
@@ -205,7 +325,11 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                         name="leave-duration"
                         value="half"
                         checked={draft.leaveDuration === "half"}
-                        onChange={() => updateDraft("leaveDuration", "half")}
+                        onChange={() => {
+                          updateDraft("leaveDuration", "half");
+                          if (draft.startDate)
+                            updateDraft("endDate", draft.startDate);
+                        }}
                       />
                       <span>Half day</span>
                     </label>
@@ -221,15 +345,20 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                   <input
                     id="request-hours"
                     type="number"
-                    min="0.5"
-                    step="0.5"
+                    min="0.25"
+                    step="0.25"
                     value={draft.hours}
                     onChange={(event) =>
                       updateDraft("hours", event.target.value)
                     }
-                    placeholder="Enter hours"
+                    placeholder="Enter hours for permission"
+                    aria-invalid={Boolean(fieldErrors.hours)}
+                    aria-describedby={
+                      fieldErrors.hours ? "hours-error" : undefined
+                    }
                     required
                   />
+                  <FieldError id="hours-error" message={fieldErrors.hours} />
                 </div>
               )}
 
@@ -243,21 +372,36 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                     id="request-start-date"
                     type="date"
                     value={draft.startDate}
+                    aria-invalid={Boolean(fieldErrors.startDate)}
+                    aria-describedby={
+                      fieldErrors.startDate ? "start-date-error" : undefined
+                    }
                     onChange={(event) => {
                       const nextDate = event.target.value;
                       setDraft((current) => ({
                         ...current,
                         startDate: nextDate,
-                        ...(kind === "permission" || current.endDate < nextDate
+                        ...(kind === "permission" ||
+                        (kind === "leave" &&
+                          current.leaveDuration === "half") ||
+                        current.endDate < nextDate
                           ? { endDate: nextDate }
                           : {}),
                       }));
-                      setFormError(null);
+                      setFieldErrors((current) => ({
+                        ...current,
+                        startDate: undefined,
+                        endDate: undefined,
+                      }));
                     }}
                     required
                   />
                   <CalendarIcon />
                 </div>
+                <FieldError
+                  id="start-date-error"
+                  message={fieldErrors.startDate}
+                />
               </div>
               {kind !== "permission" && (
                 <div className="request-form-field">
@@ -269,14 +413,27 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                       id="request-end-date"
                       type="date"
                       min={draft.startDate || undefined}
+                      max={
+                        kind === "leave" && draft.leaveDuration === "half"
+                          ? draft.startDate || undefined
+                          : undefined
+                      }
                       value={draft.endDate}
                       onChange={(event) =>
                         updateDraft("endDate", event.target.value)
+                      }
+                      aria-invalid={Boolean(fieldErrors.endDate)}
+                      aria-describedby={
+                        fieldErrors.endDate ? "end-date-error" : undefined
                       }
                       required
                     />
                     <CalendarIcon />
                   </div>
+                  <FieldError
+                    id="end-date-error"
+                    message={fieldErrors.endDate}
+                  />
                 </div>
               )}
 
@@ -286,28 +443,56 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                     <label htmlFor="request-start-time">
                       Start Time <span>*</span>
                     </label>
-                    <input
+                    <select
                       id="request-start-time"
-                      type="time"
                       value={draft.startTime}
                       onChange={(event) =>
                         updateDraft("startTime", event.target.value)
                       }
+                      aria-invalid={Boolean(fieldErrors.startTime)}
+                      aria-describedby={
+                        fieldErrors.startTime ? "start-time-error" : undefined
+                      }
                       required
+                    >
+                      <option value="">Select start time</option>
+                      {PERMISSION_TIME_OPTIONS.map((time) => (
+                        <option key={time} value={time}>
+                          {time}
+                        </option>
+                      ))}
+                    </select>
+                    <FieldError
+                      id="start-time-error"
+                      message={fieldErrors.startTime}
                     />
                   </div>
                   <div className="request-form-field">
                     <label htmlFor="request-end-time">
                       End Time <span>*</span>
                     </label>
-                    <input
+                    <select
                       id="request-end-time"
-                      type="time"
                       value={draft.endTime}
                       onChange={(event) =>
                         updateDraft("endTime", event.target.value)
                       }
+                      aria-invalid={Boolean(fieldErrors.endTime)}
+                      aria-describedby={
+                        fieldErrors.endTime ? "end-time-error" : undefined
+                      }
                       required
+                    >
+                      <option value="">Select end time</option>
+                      {PERMISSION_TIME_OPTIONS.map((time) => (
+                        <option key={time} value={time}>
+                          {time}
+                        </option>
+                      ))}
+                    </select>
+                    <FieldError
+                      id="end-time-error"
+                      message={fieldErrors.endTime}
                     />
                   </div>
                 </>
@@ -315,21 +500,47 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
 
               <div className="request-form-field request-form-field--readonly">
                 <label htmlFor="request-manager">Reports to</label>
-                <input id="request-manager" value="Maya Chen" readOnly />
+                <div className="request-input-with-icon">
+                  <UserIcon />
+                  <input id="request-manager" value="Maya Chen" readOnly />
+                </div>
               </div>
               <div className="request-form-field">
                 <label htmlFor="request-contact">
                   Emergency / Alternative Contact Number <span>*</span>
                 </label>
-                <input
-                  id="request-contact"
-                  type="tel"
-                  value={draft.contactNumber}
-                  onChange={(event) =>
-                    updateDraft("contactNumber", event.target.value)
-                  }
-                  placeholder="Enter contact number"
-                  required
+                <div className="request-input-with-icon">
+                  <svg
+                    className="request-input-phone-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M5 4h3l2 5-2 1.5a15 15 0 0 0 5.5 5.5L15 14l5 2v3c0 1-1 2-2 2C10 20 4 14 3 6c0-1 1-2 2-2Z"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <input
+                    id="request-contact"
+                    type="tel"
+                    value={draft.contactNumber}
+                    onChange={(event) =>
+                      updateDraft("contactNumber", event.target.value)
+                    }
+                    placeholder="Enter contact number"
+                    aria-invalid={Boolean(fieldErrors.contactNumber)}
+                    aria-describedby={
+                      fieldErrors.contactNumber ? "contact-error" : undefined
+                    }
+                    required
+                  />
+                </div>
+                <FieldError
+                  id="contact-error"
+                  message={fieldErrors.contactNumber}
                 />
               </div>
               <div className="request-form-field">
@@ -341,106 +552,280 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                       : "WFH Title"}{" "}
                   <span>*</span>
                 </label>
-                <input
-                  id="request-title"
-                  value={draft.title}
-                  onChange={(event) => updateDraft("title", event.target.value)}
-                  placeholder="Enter request title"
-                  maxLength={100}
-                  required
-                />
+                {kind === "leave" ? (
+                  <select
+                    id="request-title"
+                    value={draft.title}
+                    onChange={(event) =>
+                      updateDraft("title", event.target.value)
+                    }
+                    aria-invalid={Boolean(fieldErrors.title)}
+                    aria-describedby={
+                      fieldErrors.title ? "title-error" : undefined
+                    }
+                    required
+                  >
+                    <option value="">Enter request title</option>
+                    {LEAVE_TITLE_OPTIONS.map((title) => (
+                      <option key={title} value={title}>
+                        {title}
+                      </option>
+                    ))}
+                  </select>
+                ) : kind === "permission" ? (
+                  <select
+                    id="request-title"
+                    value={draft.title}
+                    onChange={(event) =>
+                      updateDraft("title", event.target.value)
+                    }
+                    aria-invalid={Boolean(fieldErrors.title)}
+                    aria-describedby={
+                      fieldErrors.title ? "title-error" : undefined
+                    }
+                    required
+                  >
+                    <option value="">Enter request title</option>
+                    {PERMISSION_TITLE_OPTIONS.map((title) => (
+                      <option key={title} value={title}>
+                        {title}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    id="request-title"
+                    value={draft.title}
+                    onChange={(event) =>
+                      updateDraft("title", event.target.value)
+                    }
+                    placeholder="Enter request title"
+                    maxLength={100}
+                    required
+                  />
+                )}
+                <FieldError id="title-error" message={fieldErrors.title} />
               </div>
               <div className="request-form-field">
                 <label htmlFor="request-project">
                   Project Name <span>*</span>
                 </label>
-                <select
-                  id="request-project"
-                  value={draft.projectName}
-                  onChange={(event) =>
-                    updateDraft("projectName", event.target.value)
-                  }
-                  required
-                >
-                  <option value="">Select project</option>
-                  <option value="Project Phoenix">Project Phoenix</option>
-                  <option value="HR Operations">HR Operations</option>
-                  <option value="Internal">Internal</option>
-                </select>
+                <div className="request-input-with-icon request-input-with-icon--select">
+                  <svg
+                    className="request-input-project-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <select
+                    id="request-project"
+                    value={draft.projectName}
+                    onChange={(event) =>
+                      updateDraft("projectName", event.target.value)
+                    }
+                    aria-invalid={Boolean(fieldErrors.projectName)}
+                    aria-describedby={
+                      fieldErrors.projectName ? "project-error" : undefined
+                    }
+                    required
+                  >
+                    <option value="">Select project</option>
+                    {PROJECT_OPTIONS.map((project) => (
+                      <option key={project} value={project}>
+                        {project}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <FieldError
+                  id="project-error"
+                  message={fieldErrors.projectName}
+                />
               </div>
               <div className="request-form-field request-form-field--wide">
                 <label htmlFor="request-description">
                   {kind === "leave"
                     ? "Leave Reason"
                     : kind === "permission"
-                      ? "Permission Description"
+                      ? "Permission Reason"
                       : "WFH Reason"}{" "}
                   <span>*</span>
                 </label>
-                <textarea
-                  id="request-description"
-                  value={draft.description}
-                  onChange={(event) =>
-                    updateDraft("description", event.target.value)
-                  }
-                  placeholder="Provide the reason for your request..."
-                  maxLength={500}
-                  rows={5}
-                  required
-                />
+                <div className="request-textarea-wrap">
+                  <svg
+                    className="request-input-document-icon"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M6 3h8l5 5v13H6V3Z"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M14 3v5h5M9 12h7M9 16h7"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <textarea
+                    id="request-description"
+                    value={draft.description}
+                    onChange={(event) =>
+                      updateDraft("description", event.target.value)
+                    }
+                    placeholder={
+                      kind === "leave"
+                        ? "Provide the reason for your leave request..."
+                        : kind === "permission"
+                          ? "Provide the reason for your permission request..."
+                          : "Provide the reason for your request..."
+                    }
+                    maxLength={500}
+                    rows={5}
+                    aria-invalid={Boolean(fieldErrors.description)}
+                    aria-describedby={
+                      fieldErrors.description ? "description-error" : undefined
+                    }
+                    required
+                  />
+                </div>
                 <span className="request-character-count">
                   {draft.description.length} / 500
                 </span>
+                <FieldError
+                  id="description-error"
+                  message={fieldErrors.description}
+                />
               </div>
-              {formError && (
-                <div className="request-form-error" role="alert">
-                  {formError}
-                </div>
-              )}
             </div>
 
-            <aside className="request-form-aside">
+            <aside
+              className={`request-form-aside ${
+                kind === "wfh" ? "request-form-aside--wfh" : ""
+              }`}
+            >
               {kind === "leave" && (
-                <section className="request-aside-card">
+                <section className="request-aside-card leave-balance-panel">
                   <h3>Leave Balance</h3>
                   <p>Your available balance by leave type</p>
                   <div className="request-aside-balance-grid">
-                    {[
-                      "Casual · 3 days",
-                      "Sick · 2 days",
-                      "Earned · 8 days",
-                      "Marriage · 10 days",
-                      "Paternity · 10 days",
-                      "Maternity · 26 weeks",
-                    ].map((item) => (
-                      <div key={item}>{item}</div>
+                    {LEAVE_BALANCES.map((balance) => (
+                      <article className="leave-balance-card" key={balance.id}>
+                        <span
+                          className="leave-balance-card__icon"
+                          aria-hidden="true"
+                        >
+                          ≡
+                        </span>
+                        <div className="leave-balance-card__content">
+                          <strong>{balance.name}</strong>
+                          {balance.note && <small>{balance.note}</small>}
+                          <span className="leave-balance-card__caption">
+                            Available balance
+                          </span>
+                          <div className="leave-balance-card__amount">
+                            <b>{balance.amount}</b>
+                            <span>{balance.unit}</span>
+                          </div>
+                          <div className="leave-balance-card__meta">
+                            <span>
+                              Carry Forward: <b>{balance.carryForward}</b>
+                            </span>
+                            <span>
+                              Encashment: <b>{balance.encashment}</b>
+                            </span>
+                          </div>
+                        </div>
+                      </article>
                     ))}
                   </div>
                 </section>
               )}
               {kind === "permission" && (
-                <section className="request-aside-card">
+                <section
+                  className="permission-balance-panel"
+                  aria-label="Permission balance summary"
+                >
                   <h3>Permission Balance</h3>
                   <p>Your available balance for Permission</p>
-                  <div className="request-aside-stat">
-                    <strong>5</strong>
-                    <span>hours available this month</span>
+                  <div className="permission-balance-sections">
+                    <article className="permission-balance-section permission-balance-section--available">
+                      <span
+                        className="permission-balance-section__icon"
+                        aria-hidden="true"
+                      >
+                        <ClockIcon />
+                      </span>
+                      <div>
+                        <strong>Available hours</strong>
+                        <small>Permission balance</small>
+                      </div>
+                      <b>
+                        {PERMISSION_BALANCE_SUMMARY.available}
+                        <span>Hours</span>
+                      </b>
+                    </article>
+                    <article className="permission-balance-section permission-balance-section--consumed">
+                      <span
+                        className="permission-balance-section__icon"
+                        aria-hidden="true"
+                      >
+                        <CalendarIcon />
+                      </span>
+                      <div>
+                        <strong>Consumed hours</strong>
+                        <small>Permission used</small>
+                      </div>
+                      <b>
+                        {PERMISSION_BALANCE_SUMMARY.used}
+                        <span>Hours</span>
+                      </b>
+                    </article>
                   </div>
                 </section>
               )}
               {kind === "wfh" && (
-                <section className="request-aside-card">
-                  <h3>Work From Home</h3>
-                  <p>Approved work from home requests</p>
-                  <div className="request-aside-stat">
-                    <strong>1</strong>
-                    <span>day used this month</span>
-                  </div>
+                <section
+                  className="request-aside-card request-wfh-consumed"
+                  aria-label="Consumed WFH"
+                >
+                  <h3>Consumed WFH</h3>
+                  <p>Your used WFH Days</p>
+                  <article className="request-wfh-consumed__summary">
+                    <span
+                      className="request-wfh-consumed__icon"
+                      aria-hidden="true"
+                    >
+                      <PlusIcon />
+                    </span>
+                    <span className="request-wfh-consumed__details">
+                      <strong>Consumed WFH</strong>
+                      <small>WFH used</small>
+                    </span>
+                    <span className="request-wfh-consumed__amount">
+                      <strong>1</strong>
+                      <small>Days</small>
+                    </span>
+                  </article>
                 </section>
               )}
               <section className="request-aside-card request-approval-flow">
                 <h3>Approval Flow</h3>
-                <p>Your request moves to the next stage after approval.</p>
+                <p>
+                  Your request follows this approval sequence
+                  {kind === "wfh" ? "." : ""}
+                </p>
                 <ol>
                   <li>
                     <span>1</span>
@@ -450,19 +835,59 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                   <li>
                     <span>2</span>
                     <strong>TL Approval</strong>
-                    <small>Team Lead</small>
+                    <small>Level 1</small>
                   </li>
-                  {kind !== "permission" && (
-                    <li>
-                      <span>3</span>
-                      <strong>HR Approval</strong>
-                      <small>Human Resources</small>
-                    </li>
-                  )}
+                  <li>
+                    <span>3</span>
+                    <strong>HR Approval</strong>
+                    <small>Level 2</small>
+                  </li>
                 </ol>
+                <small className="request-approval-flow__note">
+                  The request moves to the next stage after approval.
+                </small>
               </section>
-              <div className="request-reminder" role="note">
-                Review your dates and request details before submitting.
+              <div
+                className={`request-reminder ${
+                  kind === "wfh" ? "request-reminder--wfh" : ""
+                }`}
+                role="note"
+              >
+                {kind === "wfh" ? (
+                  <>
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        cx="12"
+                        cy="12"
+                        r="9"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                      />
+                      <path
+                        d="M12 11v5m0-8h.01"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <span>
+                      Please review your dates and WFH title before submitting
+                      the request.
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <ClockIcon />
+                    <span>
+                      <strong>Please review your dates and leave type</strong>
+                      <small>before submitting the request.</small>
+                    </span>
+                  </>
+                )}
               </div>
             </aside>
           </div>
@@ -471,13 +896,12 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
             <button
               type="button"
               className="btn-secondary"
-              onClick={() => navigate(getListRoute(kind))}
+              onClick={requestLeaveNavigation}
             >
               Cancel
             </button>
-            <button type="submit" className="btn-primary">
-              <PlusIcon />
-              Review request
+            <button type="submit" className="btn-primary" disabled={submitting}>
+              Apply
             </button>
           </div>
         </form>
@@ -545,6 +969,7 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                       </dd>
                     </div>
                   )}
+
                   {kind === "wfh" && (
                     <div>
                       <dt>Dates</dt>
@@ -613,6 +1038,38 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                 </button>
               </>
             )}
+          </section>
+        </div>
+      )}
+
+      {discardOpen && (
+        <div className="request-modal-backdrop">
+          <section
+            className="request-modal card request-discard-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="discard-request-title"
+          >
+            <h2 id="discard-request-title">Discard changes?</h2>
+            <p>
+              Your request has unsaved changes. Are you sure you want to leave?
+            </p>
+            <div className="request-modal__actions">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setDiscardOpen(false)}
+              >
+                Keep editing
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => navigate(getListRoute(kind))}
+              >
+                Discard
+              </button>
+            </div>
           </section>
         </div>
       )}

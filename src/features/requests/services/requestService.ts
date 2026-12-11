@@ -23,4 +23,8 @@ export const requestService = {
     const response = await apiClient.patch(API_ENDPOINTS.requests.cancel, id);
     return response.data;
   },
+
+  async deleteRequest(id: string): Promise<void> {
+    await apiClient.delete(API_ENDPOINTS.requests.delete, id);
+  },
 };
