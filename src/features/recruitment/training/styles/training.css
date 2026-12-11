@@ -571,3 +571,60 @@
     grid-template-columns: 1fr;
   }
 }
+
+[data-theme="dark"] .training-catalog__heading,
+[data-theme="dark"] .training-material {
+  border-color: var(--color-divider);
+}
+
+[data-theme="dark"] .training-program,
+[data-theme="dark"] .training-module-list li,
+[data-theme="dark"] .training-materials,
+[data-theme="dark"] .training-response-field textarea,
+[data-theme="dark"] .training-document-field__control {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+[data-theme="dark"] .training-program:hover,
+[data-theme="dark"] .training-summary,
+[data-theme="dark"] .training-feedback__message,
+[data-theme="dark"] .training-question__prompt,
+[data-theme="dark"] .training-answer-option.is-selected {
+  background: var(--color-surface-subtle);
+}
+
+[data-theme="dark"] .training-progress__track {
+  background: var(--color-pill-bg);
+}
+
+[data-theme="dark"] .training-program--1 .training-program__number,
+[data-theme="dark"] .training-task-status--completed,
+[data-theme="dark"] .training-expected-outcomes,
+[data-theme="dark"] .training-answer-feedback.is-correct {
+  background: var(--color-green-bg);
+  color: var(--color-green-text);
+}
+
+[data-theme="dark"] .training-program--2 .training-program__number {
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .training-program--3 .training-program__number,
+[data-theme="dark"] .training-task-status--in-progress,
+[data-theme="dark"] .training-answer-feedback {
+  background: var(--color-amber-bg);
+  color: var(--color-amber-text);
+}
+
+[data-theme="dark"] .training-task-status--yet-to-start {
+  background: var(--color-gray-pill-bg);
+  color: var(--color-gray-pill-text);
+}
+
+[data-theme="dark"] .training-feedback__message p,
+[data-theme="dark"] .training-response-field textarea::placeholder,
+[data-theme="dark"] .training-document-field input::placeholder {
+  color: var(--color-text-muted);
+}

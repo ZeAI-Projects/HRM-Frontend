@@ -17,6 +17,27 @@ import "../styles/payroll.css";
 const SLIPS_PER_PAGE = 10;
 const EMPTY_FILTERS = { startMonth: "", endMonth: "", status: "" };
 
+function sortPayrollSlips(slips, sort) {
+  if (!sort.key) return slips;
+
+  return [...slips].sort((left, right) => {
+    const leftValue =
+      sort.key === "month" || sort.key === "payDate"
+        ? left.monthNumber
+        : left.status;
+    const rightValue =
+      sort.key === "month" || sort.key === "payDate"
+        ? right.monthNumber
+        : right.status;
+    const comparison =
+      typeof leftValue === "number"
+        ? leftValue - rightValue
+        : leftValue.localeCompare(rightValue);
+
+    return sort.direction === "asc" ? comparison : -comparison;
+  });
+}
+
 export default function FinancePayrollPage({ onBack }) {
   const [selectedSlip, setSelectedSlip] = useState(null);
   const [financialYear, setFinancialYear] = useState(DEFAULT_FINANCIAL_YEAR);
@@ -25,22 +46,36 @@ export default function FinancePayrollPage({ onBack }) {
   const [draftFilters, setDraftFilters] = useState(EMPTY_FILTERS);
   const [filterOpen, setFilterOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [sort, setSort] = useState({ key: "", direction: "asc" });
 
   const filteredSlips = useMemo(
     () => filterPayrollSlips(MOCK_PAYROLL_SLIPS, { searchTerm, ...filters }),
     [searchTerm, filters],
   );
+  const sortedSlips = useMemo(
+    () => sortPayrollSlips(filteredSlips, sort),
+    [filteredSlips, sort],
+  );
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredSlips.length / SLIPS_PER_PAGE),
+    Math.ceil(sortedSlips.length / SLIPS_PER_PAGE),
   );
   const visibleSlips = useMemo(
-    () => paginatePayrollSlips(filteredSlips, currentPage, SLIPS_PER_PAGE),
-    [currentPage, filteredSlips],
+    () => paginatePayrollSlips(sortedSlips, currentPage, SLIPS_PER_PAGE),
+    [currentPage, sortedSlips],
   );
   const firstSlip =
-    filteredSlips.length === 0 ? 0 : (currentPage - 1) * SLIPS_PER_PAGE + 1;
-  const lastSlip = Math.min(currentPage * SLIPS_PER_PAGE, filteredSlips.length);
+    sortedSlips.length === 0 ? 0 : (currentPage - 1) * SLIPS_PER_PAGE + 1;
+  const lastSlip = Math.min(currentPage * SLIPS_PER_PAGE, sortedSlips.length);
+
+  function sortBy(key) {
+    setSort((current) => ({
+      key,
+      direction:
+        current.key === key && current.direction === "asc" ? "desc" : "asc",
+    }));
+    setCurrentPage(1);
+  }
 
   function toggleFilter() {
     if (!filterOpen) setDraftFilters(filters);
@@ -179,9 +214,49 @@ export default function FinancePayrollPage({ onBack }) {
           <table className="payroll-table">
             <thead>
               <tr>
-                <th scope="col">Month</th>
-                <th scope="col">Pay Date</th>
-                <th scope="col">Status</th>
+                {[
+                  ["month", "Month"],
+                  ["payDate", "Pay Date"],
+                  ["status", "Status"],
+                ].map(([key, label]) => (
+                  <th
+                    scope="col"
+                    key={key}
+                    aria-sort={
+                      sort.key === key
+                        ? sort.direction === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : undefined
+                    }
+                  >
+                    <button
+                      type="button"
+                      className="payroll-sort-button"
+                      onClick={() => sortBy(key)}
+                    >
+                      {label}
+                      <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <path
+                          d="m5 6 3-3 3 3"
+                          opacity={
+                            sort.key === key && sort.direction === "desc"
+                              ? 0.3
+                              : 1
+                          }
+                        />
+                        <path
+                          d="m5 10 3 3 3-3"
+                          opacity={
+                            sort.key === key && sort.direction === "asc"
+                              ? 0.3
+                              : 1
+                          }
+                        />
+                      </svg>
+                    </button>
+                  </th>
+                ))}
                 <th scope="col">Action</th>
               </tr>
             </thead>
@@ -224,7 +299,7 @@ export default function FinancePayrollPage({ onBack }) {
 
         <footer className="payroll-list__footer">
           <p>
-            Showing {firstSlip} - {lastSlip} of {filteredSlips.length} slips
+            Showing {firstSlip} - {lastSlip} of {sortedSlips.length} slips
           </p>
           <nav className="payroll-pagination" aria-label="Salary slips pages">
             <button

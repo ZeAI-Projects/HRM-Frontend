@@ -7,8 +7,8 @@
   --policies-divider: #eae5f2;
   --policies-icon-bg: #f1eaff;
   width: 100%;
-  max-width: 1220px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
   color: var(--policies-text);
 }
 
@@ -434,4 +434,39 @@
     gap: 14px;
     padding: 14px;
   }
+}
+
+[data-theme="dark"] .policies-page {
+  --policies-primary: var(--color-primary);
+  --policies-heading: var(--color-heading);
+  --policies-text: var(--color-text-secondary);
+  --policies-muted: var(--color-text-muted);
+  --policies-border: var(--color-border);
+  --policies-divider: var(--color-divider);
+  --policies-icon-bg: var(--color-pill-bg);
+}
+
+[data-theme="dark"] .policies-page__back:hover,
+[data-theme="dark"] .policies-page__back:focus-visible,
+[data-theme="dark"] .policy-card__view:hover,
+[data-theme="dark"] .policy-card__view:focus-visible,
+[data-theme="dark"] .policies-pagination button:not(:disabled):hover,
+[data-theme="dark"] .policies-pagination button:not(:disabled):focus-visible,
+[data-theme="dark"] .policies-modal__close:hover,
+[data-theme="dark"] .policies-modal__close:focus-visible {
+  background: var(--color-pill-hover);
+}
+
+[data-theme="dark"] .policies-list,
+[data-theme="dark"] .policy-card,
+[data-theme="dark"] .policies-search input,
+[data-theme="dark"] .policies-pagination button,
+[data-theme="dark"] .policies-modal,
+[data-theme="dark"] .policies-modal__close {
+  background: var(--color-surface);
+}
+
+[data-theme="dark"] .policy-document {
+  background: var(--color-surface-subtle);
+  border-color: var(--color-border);
 }

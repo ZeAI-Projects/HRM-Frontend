@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeftIcon, CalendarIcon, ClockIcon, EditIcon, PlusIcon, TrashIcon } from "@/assets/icons";
+import DateInput from "@/components/common/DateInput";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { ROUTES } from "@/constants/routes";
 import { requestService } from "@/features/requests/services/requestService";
@@ -575,7 +576,7 @@ export function RequestsPage({ kind }: RequestsPageProps) {
           </div>
           <label>
             <span>Start Date</span>
-            <input type="date" value={startDateFilter} onChange={(event) => setStartDateFilter(event.target.value)} />
+            <DateInput type="date" value={startDateFilter} onChange={(event) => setStartDateFilter(event.target.value)} />
           </label>
           {kind === "leave" && (
             <label>

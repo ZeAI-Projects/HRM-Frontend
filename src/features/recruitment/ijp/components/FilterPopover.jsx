@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CloseIcon } from './icons';
+import DateInput from '@/components/common/DateInput';
 import { validateDateRange } from '../utils/validation';
 
 /** Filter panel (design 43). Applies on "Apply", resets on "Clear". */
@@ -49,11 +50,11 @@ export default function FilterPopover({ filters, options, optionsLoading, onAppl
       <div className="ijp-filter__grid">
         <label className="ijp-field">
           <span className="ijp-label">Start Date</span>
-          <input type="date" className="ijp-input" value={draft.startDate} onChange={set('startDate')} />
+          <DateInput type="date" className="ijp-input" value={draft.startDate} onChange={set('startDate')} />
         </label>
         <label className="ijp-field">
           <span className="ijp-label">End Date</span>
-          <input type="date" className="ijp-input" value={draft.endDate} min={draft.startDate || undefined} onChange={set('endDate')} />
+          <DateInput type="date" className="ijp-input" value={draft.endDate} min={draft.startDate || undefined} onChange={set('endDate')} />
         </label>
         <label className="ijp-field">
           <span className="ijp-label">Location</span>

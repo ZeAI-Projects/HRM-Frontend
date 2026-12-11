@@ -1,7 +1,7 @@
 .announcements-page {
   width: 100%;
-  max-width: 1024px;
-  margin: 8px auto 0;
+  max-width: none;
+  margin: 8px 0 0;
   color: #4b4560;
 }
 
@@ -72,16 +72,16 @@
 .announcements-list {
   display: grid;
   gap: 12px;
-  padding: 22px 24px;
+  padding: 22px 20px;
   border-radius: 14px;
-  background: #f7f5ff;
+  background: #f9f6ff;
 }
 
 .announcement-card {
   overflow: hidden;
   border: 1px solid #e6e0f5;
   border-radius: 14px;
-  background: #ffffff;
+  background: #fbfaff;
   box-shadow: 0 2px 8px rgba(30, 25, 75, 0.03);
 }
 
@@ -402,4 +402,68 @@
   .announcement-card__header {
     align-items: flex-start;
   }
+}
+
+[data-theme="dark"] .announcements-page {
+  color: var(--color-text-secondary);
+}
+
+[data-theme="dark"] .announcements-page__heading h1,
+[data-theme="dark"] .announcement-card__author-name strong,
+[data-theme="dark"] .announcement-card__title,
+[data-theme="dark"] .announcement-filter__header h2 {
+  color: var(--color-heading);
+}
+
+[data-theme="dark"] .announcements-page__heading p,
+[data-theme="dark"] .announcement-card__author-name,
+[data-theme="dark"] .announcement-card__date,
+[data-theme="dark"] .announcement-card__description,
+[data-theme="dark"] .announcement-card__details,
+[data-theme="dark"] .announcements-list__empty,
+[data-theme="dark"] .announcement-filter__close {
+  color: var(--color-text-muted);
+}
+
+[data-theme="dark"] .announcements-list,
+[data-theme="dark"] .announcement-card,
+[data-theme="dark"] .announcement-filter {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+[data-theme="dark"] .announcements-list {
+  background: var(--color-surface-subtle);
+}
+
+[data-theme="dark"] .announcement-card__header {
+  border-color: var(--color-divider);
+}
+
+[data-theme="dark"] .announcement-card__avatar,
+[data-theme="dark"] .announcement-filter__close:hover,
+[data-theme="dark"] .announcement-filter__clear:hover {
+  background: var(--color-pill-bg);
+  color: var(--color-primary);
+}
+
+[data-theme="dark"] .announcement-filter__field,
+[data-theme="dark"] .announcement-filter__field input,
+[data-theme="dark"] .announcement-filter__clear {
+  color: var(--color-text);
+  background: var(--color-surface);
+  border-color: var(--color-border-input);
+}
+
+[data-theme="dark"] .announcement-filter__error {
+  color: var(--color-red-text);
+}
+
+[data-theme="dark"] .announcements-page__filter-button svg path:first-child {
+  fill: var(--color-pill-bg);
+  stroke: var(--color-border);
+}
+
+[data-theme="dark"] .announcements-page__filter-button svg path:last-child {
+  fill: var(--color-primary);
 }

@@ -10,8 +10,8 @@
   --holiday-public-text: #187a4a;
   --holiday-public-dot: #1aaf68;
   width: 100%;
-  max-width: 1220px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
   color: var(--holiday-text);
 }
 
@@ -307,4 +307,28 @@
   .holiday-calendar__summary {
     flex-wrap: wrap;
   }
+}
+
+[data-theme="dark"] .holidays-page {
+  --holiday-primary: var(--color-primary);
+  --holiday-heading: var(--color-heading);
+  --holiday-text: var(--color-text-secondary);
+  --holiday-muted: var(--color-text-muted);
+  --holiday-border: var(--color-border);
+  --holiday-divider: var(--color-divider);
+  --holiday-date-bg: var(--color-pill-bg);
+  --holiday-public-bg: var(--color-green-bg);
+  --holiday-public-text: var(--color-green-text);
+  --holiday-public-dot: var(--color-green-dot);
+}
+
+[data-theme="dark"] .holidays-page__back:hover,
+[data-theme="dark"] .holidays-page__year select,
+[data-theme="dark"] .holiday-calendar,
+[data-theme="dark"] .holiday-card {
+  background: var(--color-surface);
+}
+
+[data-theme="dark"] .holidays-page__back:hover {
+  background: var(--color-pill-hover);
 }

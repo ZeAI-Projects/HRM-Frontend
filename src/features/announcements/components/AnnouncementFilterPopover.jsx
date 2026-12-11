@@ -1,3 +1,5 @@
+import DateInput from "@/components/common/DateInput";
+
 export default function AnnouncementFilterPopover({
   filters,
   onChange,
@@ -31,7 +33,7 @@ export default function AnnouncementFilterPopover({
       <div className="announcement-filter__fields">
         <label className="announcement-filter__field">
           <span>Start date</span>
-          <input
+          <DateInput
             type="date"
             value={filters.startDate}
             onChange={(event) => onChange("startDate", event.target.value)}
@@ -43,7 +45,7 @@ export default function AnnouncementFilterPopover({
         </label>
         <label className="announcement-filter__field">
           <span>End date</span>
-          <input
+          <DateInput
             type="date"
             value={filters.endDate}
             onChange={(event) => onChange("endDate", event.target.value)}

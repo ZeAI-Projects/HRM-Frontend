@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronDownIcon, CloseIcon, PlusIcon } from "@/assets/icons";
+import DateInput from "@/components/common/DateInput";
 import ProfileDocumentsEditor from "./ProfileDocumentsEditor";
 
 function ProfileField({ field, value, onChange }) {
@@ -56,6 +57,17 @@ function ProfileField({ field, value, onChange }) {
           }}
         />
       </div>
+    );
+  }
+
+  if (field.type === "date") {
+    return (
+      <DateInput
+        {...commonProps}
+        type="date"
+        value={value ?? ""}
+        max={new Date().toISOString().slice(0, 10)}
+      />
     );
   }
 
@@ -184,7 +196,7 @@ function ProfessionalExperienceFields({ values, onChange, onAdd, onRemove }) {
               <span>
                 Joining Date <i aria-hidden="true">*</i>
               </span>
-              <input
+              <DateInput
                 type="date"
                 required
                 value={experience.joiningDate}
@@ -197,7 +209,7 @@ function ProfessionalExperienceFields({ values, onChange, onAdd, onRemove }) {
               <span>
                 Relieving Date <i aria-hidden="true">*</i>
               </span>
-              <input
+              <DateInput
                 type="date"
                 required
                 value={experience.relievingDate}

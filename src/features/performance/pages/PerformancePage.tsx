@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeftIcon, BarChartSquareIcon, TrendLineIcon } from "@/assets/icons";
+import DateInput from "@/components/common/DateInput";
 import "./PerformancePage.css";
 
 export type PerformanceView = "dashboard" | "performance" | "appraisals";
@@ -309,7 +310,7 @@ function FeedbackGrid() {
       {filterOpen && (
         <aside className="performance-filter-drawer" role="dialog" aria-label="Filter feedback">
           <div className="performance-filter-drawer__head"><h3>Filter</h3><button type="button" onClick={() => setFilterOpen(false)} aria-label="Close filter">×</button></div>
-          <label><span>Start Date</span><input type="date" value={startDateFilter} onChange={(event) => setStartDateFilter(event.target.value)} /></label>
+          <label><span>Start Date</span><DateInput type="date" value={startDateFilter} onChange={(event) => setStartDateFilter(event.target.value)} /></label>
           <label><span>TL Feedback</span><select value={tlFilter} onChange={(event) => { setTlFilter(event.target.value); setPage(1); }}><option value="all">Select</option><option value="Completed">Completed</option><option value="Pending">Pending</option></select></label>
           <div className="performance-filter-drawer__actions">
             <button type="button" className="btn-secondary" onClick={() => { setTlFilter("all"); setStartDateFilter(""); setPage(1); }}>Clear</button>
@@ -414,7 +415,7 @@ function AppraisalsGrid() {
       {filterOpen && (
         <aside className="appraisal-filter-drawer" role="dialog" aria-label="Filter appraisals">
           <div className="appraisal-filter-drawer__head"><h3>Filter</h3><button type="button" onClick={() => setFilterOpen(false)} aria-label="Close filter">×</button></div>
-          <label><span>Start Date</span><input type="date" defaultValue="2025-11-01" /></label>
+          <label><span>Start Date</span><DateInput type="date" defaultValue="2025-11-01" /></label>
           <label><span>Appraisal Type</span><select value={appraisalType} onChange={(event) => { setAppraisalType(event.target.value); setPage(1); }}><option value="all">Select</option><option value="Salary Revision">Salary Revision</option><option value="Promotion">Promotion</option></select></label>
           <div className="appraisal-filter-drawer__actions">
             <button type="button" className="btn-secondary" onClick={() => { setAppraisalType("all"); setPage(1); }}>Clear</button>

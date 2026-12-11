@@ -8,8 +8,8 @@
   --profile-tint: #f4eeff;
   --profile-light: #f8f5fc;
   width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
   color: var(--profile-text);
 }
 
@@ -1307,6 +1307,155 @@
     grid-column: 2;
     justify-self: start;
   }
+}
+
+[data-theme="dark"] .profile-page {
+  --profile-primary: var(--color-primary);
+  --profile-heading: var(--color-heading);
+  --profile-text: var(--color-text-secondary);
+  --profile-muted: var(--color-text-muted);
+  --profile-border: var(--color-border);
+  --profile-divider: var(--color-divider);
+  --profile-tint: var(--color-pill-bg);
+  --profile-light: var(--color-surface-subtle);
+}
+
+[data-theme="dark"] .profile-page__back:hover,
+[data-theme="dark"] .profile-page__back:focus-visible,
+[data-theme="dark"] .profile-edit-button:hover,
+[data-theme="dark"] .profile-edit-button:focus-visible,
+[data-theme="dark"] .profile-document__actions button,
+[data-theme="dark"] .profile-file-field__button,
+[data-theme="dark"] .profile-add-member,
+[data-theme="dark"] .profile-professional-note,
+[data-theme="dark"] .profile-confirmation__status {
+  background: var(--color-pill-hover);
+}
+
+[data-theme="dark"] .profile-page__last-updated,
+[data-theme="dark"] .profile-glance,
+[data-theme="dark"] .profile-completion,
+[data-theme="dark"] .profile-employment,
+[data-theme="dark"] .profile-section-card,
+[data-theme="dark"] .profile-editor,
+[data-theme="dark"] .profile-confirmation,
+[data-theme="dark"] .profile-form-field input,
+[data-theme="dark"] .profile-form-field select,
+[data-theme="dark"] .profile-form-field textarea,
+[data-theme="dark"] .profile-file-field,
+[data-theme="dark"] .profile-button--quiet,
+[data-theme="dark"] .profile-confirmation__close,
+[data-theme="dark"] .profile-emergency-editor__fields input,
+[data-theme="dark"] .profile-emergency-editor__fields select,
+[data-theme="dark"] .profile-experience-editor__fields input,
+[data-theme="dark"] .profile-experience-editor__fields select,
+[data-theme="dark"] .profile-experience-editor__fields textarea,
+[data-theme="dark"] .profile-document,
+[data-theme="dark"] .profile-document__actions button + button,
+[data-theme="dark"] .profile-document__more {
+  background: var(--color-surface);
+}
+
+[data-theme="dark"] .profile-identity,
+[data-theme="dark"] .profile-glance__grid span,
+[data-theme="dark"] .profile-section-card__icon,
+[data-theme="dark"] .profile-edit-button,
+[data-theme="dark"] .profile-emergency__row,
+[data-theme="dark"] .profile-education__record,
+[data-theme="dark"] .profile-experience,
+[data-theme="dark"] .profile-certification,
+[data-theme="dark"] .profile-document__icon,
+[data-theme="dark"] .profile-emergency-editor__member,
+[data-theme="dark"] .profile-experience-editor__record,
+[data-theme="dark"] .profile-professional-note > span {
+  background: var(--color-surface-subtle);
+}
+
+[data-theme="dark"] .profile-page__header h1,
+[data-theme="dark"] .profile-identity h2,
+[data-theme="dark"] .profile-glance h3,
+[data-theme="dark"] .profile-completion h3,
+[data-theme="dark"] .profile-employment h3,
+[data-theme="dark"] .profile-section-card__heading h2,
+[data-theme="dark"] .profile-detail dd,
+[data-theme="dark"] .profile-education__record strong,
+[data-theme="dark"] .profile-certification strong,
+[data-theme="dark"] .profile-experience__main > strong,
+[data-theme="dark"] .profile-experience__period > strong,
+[data-theme="dark"] .profile-document__body > strong,
+[data-theme="dark"] .profile-editor__heading h2,
+[data-theme="dark"] .profile-confirmation h2,
+[data-theme="dark"] .profile-emergency-editor__heading h3,
+[data-theme="dark"] .profile-experience-editor__record h3,
+[data-theme="dark"] .profile-education-editor__section > h3,
+[data-theme="dark"] .profile-education-editor__section-header h3 {
+  color: var(--color-heading);
+}
+
+[data-theme="dark"] .profile-page__last-updated,
+[data-theme="dark"] .profile-identity__designation,
+[data-theme="dark"] .profile-identity__contact > span,
+[data-theme="dark"] .profile-identity__employee span,
+[data-theme="dark"] .profile-identity__domain span,
+[data-theme="dark"] .profile-identity__joined span,
+[data-theme="dark"] .profile-employment dt,
+[data-theme="dark"] .profile-detail dt,
+[data-theme="dark"] .profile-emergency__row span,
+[data-theme="dark"] .profile-education__record p,
+[data-theme="dark"] .profile-certification p,
+[data-theme="dark"] .profile-experience__main p,
+[data-theme="dark"] .profile-experience__period > span,
+[data-theme="dark"] .profile-document__body > p,
+[data-theme="dark"] .profile-form-field,
+[data-theme="dark"] .profile-confirmation--request p,
+[data-theme="dark"] .profile-confirmation__status {
+  color: var(--color-text-muted);
+}
+
+[data-theme="dark"] .profile-identity,
+[data-theme="dark"] .profile-identity__details,
+[data-theme="dark"] .profile-identity__domain,
+[data-theme="dark"] .profile-identity__joined,
+[data-theme="dark"] .profile-completion__track,
+[data-theme="dark"] .profile-section-card__content,
+[data-theme="dark"] .profile-education__record,
+[data-theme="dark"] .profile-certification,
+[data-theme="dark"] .profile-experience,
+[data-theme="dark"] .profile-document,
+[data-theme="dark"] .profile-editor__heading,
+[data-theme="dark"] .profile-editor__actions,
+[data-theme="dark"] .profile-emergency-editor__member,
+[data-theme="dark"] .profile-experience-editor__record,
+[data-theme="dark"] .profile-education-editor__section {
+  border-color: var(--color-border);
+}
+
+[data-theme="dark"] .profile-completion__track {
+  background: var(--color-pill-bg);
+}
+
+[data-theme="dark"] .profile-identity__avatar,
+[data-theme="dark"] .profile-identity__camera {
+  border-color: var(--color-surface);
+}
+
+[data-theme="dark"] .profile-editor--personal .profile-form-field input:disabled {
+  background: var(--color-surface-subtle);
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+}
+
+[data-theme="dark"] .profile-pill--green,
+[data-theme="dark"] .profile-identity__status,
+[data-theme="dark"] .profile-confirmation--request .profile-confirmation__check {
+  background: var(--color-green-bg);
+  color: var(--color-green-text);
+}
+
+[data-theme="dark"] .profile-pill--purple,
+[data-theme="dark"] .profile-experience__period small b {
+  background: var(--color-pill-bg);
+  color: var(--color-primary-300);
 }
 
 .profile-sidebar.is-compact .profile-glance,
@@ -2698,4 +2847,71 @@
   .profile-documents-manager__footer .profile-button {
     align-self: flex-end;
   }
+}
+
+[data-theme="dark"] .profile-education-editor__attachment,
+[data-theme="dark"] .profile-documents-manager__dropzone,
+[data-theme="dark"] .profile-document-row__preview,
+[data-theme="dark"] .profile-document-row__more,
+[data-theme="dark"] .profile-document-preview__message {
+  background: var(--color-surface-subtle);
+}
+
+[data-theme="dark"] .profile-education-editor__attachment-button,
+[data-theme="dark"] .profile-document-row,
+[data-theme="dark"] .profile-document-row__popover,
+[data-theme="dark"] .profile-document-preview,
+[data-theme="dark"] .profile-document-preview__close {
+  background: var(--color-surface);
+}
+
+[data-theme="dark"] .profile-documents-manager__section-heading h3,
+[data-theme="dark"] .profile-document-row__body strong,
+[data-theme="dark"] .profile-document-row__popover button,
+[data-theme="dark"] .profile-education-editor__attachment > label:first-child,
+[data-theme="dark"] .profile-education-editor__attachment > span,
+[data-theme="dark"] .profile-documents-manager__upload-copy strong {
+  color: var(--color-heading);
+}
+
+[data-theme="dark"] .profile-document-row,
+[data-theme="dark"] .profile-document-row__popover,
+[data-theme="dark"] .profile-documents-manager__dropzone,
+[data-theme="dark"] .profile-education-editor__attachment {
+  border-color: var(--color-border);
+}
+
+[data-theme="dark"] .profile-document-row__popover button:hover,
+[data-theme="dark"] .profile-document-row__popover button:focus-visible {
+  background: var(--color-pill-bg);
+}
+
+[data-theme="dark"] .profile-education-editor__add,
+[data-theme="dark"] .profile-education-editor__skill,
+[data-theme="dark"] .profile-education-editor__attachment-button {
+  background: var(--color-pill-bg);
+  color: var(--color-primary);
+}
+
+[data-theme="dark"] .profile-education-editor__record,
+[data-theme="dark"] .profile-education-editor__certification,
+[data-theme="dark"] .profile-education-editor__fields input,
+[data-theme="dark"] .profile-education-editor__fields select,
+[data-theme="dark"] .profile-education-editor__certificate-fields input,
+[data-theme="dark"] .profile-education-editor__skill-input {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+[data-theme="dark"] .profile-education-editor__record-header strong,
+[data-theme="dark"] .profile-education-editor__skill-group,
+[data-theme="dark"] .profile-education-editor__skill-input > input {
+  color: var(--color-text);
+}
+
+[data-theme="dark"] .profile-education-editor__record-header p,
+[data-theme="dark"] .profile-education-editor__fields label,
+[data-theme="dark"] .profile-education-editor__certificate-fields label,
+[data-theme="dark"] .profile-education-editor__skill-group {
+  color: var(--color-text-muted);
 }

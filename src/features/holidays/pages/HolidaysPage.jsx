@@ -8,7 +8,7 @@ import {
 import "../styles/holidays.css";
 
 export default function HolidaysPage({ onBack }) {
-  const [selectedYear, setSelectedYear] = useState(2026);
+  const [selectedYear, setSelectedYear] = useState(HOLIDAY_YEARS[0]);
   const calendar = MOCK_HOLIDAY_CALENDARS[selectedYear];
 
   return (
@@ -46,24 +46,35 @@ export default function HolidaysPage({ onBack }) {
         className="holiday-calendar"
         aria-labelledby="holiday-calendar-title"
       >
-        <header className="holiday-calendar__heading">
-          <h2 id="holiday-calendar-title">Holiday Calendar {calendar.year}</h2>
-          <p>Month-wise view</p>
-        </header>
+        {calendar ? (
+          <>
+            <header className="holiday-calendar__heading">
+              <h2 id="holiday-calendar-title">
+                Holiday Calendar {calendar.year}
+              </h2>
+              <p>Month-wise view</p>
+            </header>
 
-        <div className="holiday-calendar__months">
-          {calendar.months.map((month) => (
-            <HolidayMonthGroup key={month.name} month={month} />
-          ))}
-        </div>
+            <div className="holiday-calendar__months">
+              {calendar.months.map((month) => (
+                <HolidayMonthGroup key={month.name} month={month} />
+              ))}
+            </div>
 
-        <footer className="holiday-calendar__summary">
-          <p>{calendar.summaryLabel}</p>
-          <p>
-            Public: {calendar.publicHolidays} · Optional:{" "}
-            {calendar.optionalHolidays}
-          </p>
-        </footer>
+            <footer className="holiday-calendar__summary">
+              <p>{calendar.summaryLabel}</p>
+              <p>
+                Public: {calendar.publicHolidays} · Optional:{" "}
+                {calendar.optionalHolidays}
+              </p>
+            </footer>
+          </>
+        ) : (
+          <header className="holiday-calendar__heading">
+            <h2 id="holiday-calendar-title">Holiday Calendar {selectedYear}</h2>
+            <p>Calendar data is not available for this year.</p>
+          </header>
+        )}
       </section>
     </div>
   );

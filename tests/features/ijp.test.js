@@ -42,7 +42,8 @@ describe("IJP mock grid data", () => {
       fetchFilterOptions(),
     ]);
 
-    expect(applications.total).toBeGreaterThan(0);
+    expect(applications.total).toBe(10);
+    expect(applications.items).toHaveLength(10);
     expect(applications.items[0].submittedAt).toBeTruthy();
     const applicationDetails = await fetchMyApplication(
       applications.items[0].id,

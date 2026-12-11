@@ -1,4 +1,62 @@
-export const HOLIDAY_YEARS = [2026, 2027];
+const CURRENT_YEAR = new Date().getFullYear();
+
+export const HOLIDAY_YEARS = Array.from(
+  { length: 4 },
+  (_, index) => CURRENT_YEAR - index,
+);
+
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+function createHolidayCalendar(year, holidays) {
+  const months = MONTH_NAMES.map((name, monthIndex) => {
+    const monthHolidays = holidays
+      .filter((holiday) => holiday.date.startsWith(`${year}-${String(monthIndex + 1).padStart(2, "0")}`))
+      .map(({ date, name: holidayName }) => {
+        const dateObject = new Date(`${date}T00:00:00Z`);
+        const day = dateObject.getUTCDate();
+
+        return {
+          id: `${holidayName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${year}`,
+          monthLabel: name.slice(0, 3).toUpperCase(),
+          day: String(day),
+          date,
+          name: holidayName,
+          weekday: new Intl.DateTimeFormat("en-US", {
+            weekday: "long",
+            timeZone: "UTC",
+          }).format(dateObject),
+          type: "Public",
+        };
+      });
+
+    return {
+      name,
+      holidayCount: monthHolidays.length,
+      rows: monthHolidays.length ? [monthHolidays] : [],
+    };
+  }).filter((month) => month.holidayCount > 0);
+
+  return {
+    year,
+    summaryLabel: `Showing ${holidays.length}/${holidays.length} holidays · scroll to view more months`,
+    publicHolidays: holidays.length,
+    optionalHolidays: 0,
+    months,
+  };
+}
 
 export const MOCK_HOLIDAY_CALENDARS = {
   2026: {
@@ -353,4 +411,45 @@ export const MOCK_HOLIDAY_CALENDARS = {
       },
     ],
   },
+  2025: createHolidayCalendar(2025, [
+    { date: "2025-01-01", name: "New Year's Day" },
+    { date: "2025-01-14", name: "Pongal" },
+    { date: "2025-03-31", name: "Ramzan (Eid-ul-Fitr)" },
+    { date: "2025-04-14", name: "Tamil New Year's Day / Dr. B. R. Ambedkar's Birthday" },
+    { date: "2025-04-18", name: "Good Friday" },
+    { date: "2025-05-01", name: "May Day / Labour Day" },
+    { date: "2025-08-15", name: "Independence Day" },
+    { date: "2025-08-27", name: "Vinayagar Chathurthi" },
+    { date: "2025-10-02", name: "Gandhi Jayanthi / Ayudha Pooja" },
+    { date: "2025-10-20", name: "Deepavali" },
+    { date: "2025-12-25", name: "Christmas" },
+  ]),
+  2024: createHolidayCalendar(2024, [
+    { date: "2024-01-01", name: "New Year's Day" },
+    { date: "2024-01-15", name: "Pongal" },
+    { date: "2024-03-29", name: "Good Friday" },
+    { date: "2024-04-11", name: "Ramzan (Eid-ul-Fitr)" },
+    { date: "2024-04-14", name: "Tamil New Year's Day / Dr. B. R. Ambedkar's Birthday" },
+    { date: "2024-05-01", name: "May Day / Labour Day" },
+    { date: "2024-08-15", name: "Independence Day" },
+    { date: "2024-09-07", name: "Vinayagar Chathurthi" },
+    { date: "2024-10-02", name: "Gandhi Jayanthi" },
+    { date: "2024-10-12", name: "Ayudha Pooja" },
+    { date: "2024-10-31", name: "Deepavali" },
+    { date: "2024-12-25", name: "Christmas" },
+  ]),
+  2023: createHolidayCalendar(2023, [
+    { date: "2023-01-01", name: "New Year's Day" },
+    { date: "2023-01-15", name: "Pongal" },
+    { date: "2023-03-22", name: "Ramzan (Eid-ul-Fitr)" },
+    { date: "2023-04-07", name: "Good Friday" },
+    { date: "2023-04-14", name: "Tamil New Year's Day / Dr. B. R. Ambedkar's Birthday" },
+    { date: "2023-05-01", name: "May Day / Labour Day" },
+    { date: "2023-08-15", name: "Independence Day" },
+    { date: "2023-09-19", name: "Vinayagar Chathurthi" },
+    { date: "2023-10-02", name: "Gandhi Jayanthi" },
+    { date: "2023-10-24", name: "Ayudha Pooja" },
+    { date: "2023-11-12", name: "Deepavali" },
+    { date: "2023-12-25", name: "Christmas" },
+  ]),
 };
