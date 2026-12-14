@@ -1,4 +1,7 @@
+import { useState } from "react";
 import Modal from "../../ijp/components/Modal";
+import { UploadIcon } from "../../ijp/components/icons";
+import { validateResume } from "../../ijp/utils/validation";
 
 export default function ReferralFormModal({
   job,
@@ -6,6 +9,27 @@ export default function ReferralFormModal({
   onClose,
   onSubmit,
 }) {
+  const [resume, setResume] = useState(null);
+  const [resumeError, setResumeError] = useState("");
+  const [dragOver, setDragOver] = useState(false);
+
+  function chooseResume(file) {
+    if (!file) return;
+    const error = validateResume(file);
+    setResumeError(error);
+    setResume(error ? null : file);
+  }
+
+  function submit(event) {
+    const error = validateResume(resume);
+    if (error) {
+      event.preventDefault();
+      setResumeError(error);
+      return;
+    }
+    onSubmit(event, resume);
+  }
+
   return (
     <Modal
       title="Refer a candidate"
@@ -13,7 +37,7 @@ export default function ReferralFormModal({
       onClose={onClose}
       width={920}
     >
-      <form className="ijp-form" onSubmit={onSubmit}>
+      <form className="ijp-form" onSubmit={submit}>
         <label className="ijp-field">
           <span className="ijp-label ijp-label--caps">Referral job</span>
           <div className="ijp-readonly">
@@ -87,16 +111,78 @@ export default function ReferralFormModal({
               <option>Other</option>
             </select>
           </label>
+          <label className="ijp-field ijp-field--wide">
+            <span className="ijp-label ijp-label--caps">
+              Why do you recommend this candidate? <i>*</i>
+            </span>
+            <textarea
+              className="ijp-input ijp-textarea"
+              name="recommendationReason"
+              rows={3}
+              maxLength={1000}
+              placeholder="Share the candidate's relevant experience and strengths."
+              required
+            />
+          </label>
+          <label className="ijp-field ijp-field--wide">
+            <span className="ijp-label ijp-label--caps">
+              Resume <i>*</i>
+            </span>
+            <div
+              className={`ijp-drop${dragOver ? " is-over" : ""}${resumeError ? " has-error" : ""}`}
+              onDragOver={(event) => {
+                event.preventDefault();
+                setDragOver(true);
+              }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={(event) => {
+                event.preventDefault();
+                setDragOver(false);
+                chooseResume(event.dataTransfer.files?.[0]);
+              }}
+            >
+              <input
+                id="referral-resume"
+                type="file"
+                accept=".pdf,.docx"
+                hidden
+                onChange={(event) => {
+                  chooseResume(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
+              />
+              <label
+                htmlFor="referral-resume"
+                className="ijp-drop__label referral-resume__label"
+              >
+                <UploadIcon />
+                <span className="ijp-drop__cta">
+                  {resume ? resume.name : "Choose candidate resume (PDF or DOCX)"}
+                </span>
+                <span className="ijp-drop__hint">
+                  {resume
+                    ? `${(resume.size / 1024).toFixed(0)} KB · click to replace`
+                    : "Maximum file size 5 MB · drag and drop or browse"}
+                </span>
+              </label>
+            </div>
+            {resumeError && (
+              <span className="ijp-error" role="alert">
+                {resumeError}
+              </span>
+            )}
+          </label>
         </div>
         <label className="ijp-check">
           <input type="checkbox" required />
           <span>
-            I confirm the candidate has agreed to be referred. <i>*</i>
+            I have the candidate&apos;s permission to share these details with the Hiring team.
+            <i>*</i>
           </span>
         </label>
         <div className="ijp-form__footer">
           <p className="ijp-note">
-            Referral information will be shared with the hiring team.
+            A referral confirmation email will be sent after submission.
           </p>
           <div className="ijp-form__buttons">
             <button
@@ -104,10 +190,10 @@ export default function ReferralFormModal({
               className="ijp-btn ijp-btn--soft"
               onClick={onClose}
             >
-              Cancel
+              Back
             </button>
             <button type="submit" className="ijp-btn ijp-btn--primary">
-              Submit Referral
+              Refer Now
             </button>
           </div>
         </div>

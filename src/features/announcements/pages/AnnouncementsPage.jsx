@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import AnnouncementCard from "../components/AnnouncementCard";
 import AnnouncementFilterPopover from "../components/AnnouncementFilterPopover";
 import {
@@ -17,11 +17,25 @@ export default function AnnouncementsPage() {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [draftFilters, setDraftFilters] = useState(INITIAL_FILTERS);
   const [filterOpen, setFilterOpen] = useState(false);
+  const filterContainerRef = useRef(null);
 
   const announcements = useMemo(
     () => filterAnnouncements(MOCK_ANNOUNCEMENTS, filters),
     [filters],
   );
+
+  useEffect(() => {
+    if (!filterOpen) return undefined;
+
+    function closeOnOutsideClick(event) {
+      if (!filterContainerRef.current?.contains(event.target)) {
+        setFilterOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    return () => document.removeEventListener("mousedown", closeOnOutsideClick);
+  }, [filterOpen]);
 
   function toggleFilter() {
     if (!filterOpen) setDraftFilters(filters);
@@ -49,7 +63,7 @@ export default function AnnouncementsPage() {
           <h1>Announcements</h1>
           <p>Stay updated with the latest company news and notices.</p>
         </div>
-        <div className="announcements-page__filter">
+        <div className="announcements-page__filter" ref={filterContainerRef}>
           <button
             className="announcements-page__filter-button"
             type="button"

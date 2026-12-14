@@ -135,7 +135,7 @@ export default function JobReferralsPage({ onBack }) {
     }));
   }
 
-  function submitReferral(event) {
+  function submitReferral(event, resume) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const job = MOCK_REFERRAL_JOBS.find((item) => item.id === modal.job.id);
@@ -147,6 +147,8 @@ export default function JobReferralsPage({ onBack }) {
       candidateEmail: String(form.get("candidateEmail")).trim(),
       phone: String(form.get("phone")).trim(),
       relationship: String(form.get("relationship")),
+      recommendationReason: String(form.get("recommendationReason")).trim(),
+      resumeName: resume?.name ?? "",
       jobId: job.id,
       submittedAt: new Date().toISOString().slice(0, 10),
       status: "Submitted",
@@ -376,7 +378,7 @@ export default function JobReferralsPage({ onBack }) {
                                 setModal({ type: "refer", job: row })
                               }
                             >
-                              Refer
+                              Refer Now
                             </button>
                           </>
                         ) : (
@@ -413,7 +415,7 @@ export default function JobReferralsPage({ onBack }) {
           job={getIjpJobDetails(modal.job)}
           onClose={() => setModal(null)}
           onApply={() => setModal({ type: "refer", job: modal.job })}
-          actionLabel="Refer a Candidate"
+          actionLabel="Refer Now"
         />
       )}
       {modal?.type === "refer" && (

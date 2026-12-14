@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 import { ArrowLeftIcon } from "@/assets/icons";
+import Pagination from "../../recruitment/ijp/components/Pagination";
 import PolicyCard from "../components/PolicyCard";
 import PolicyDetailsModal from "../components/PolicyDetailsModal";
 import { MOCK_POLICIES } from "../services/mockPolicyData";
 import { filterPolicies, paginatePolicies } from "../services/policyListUtils";
+import "../../recruitment/ijp/styles/ijp.css";
 import "../styles/policies.css";
 
-const POLICIES_PER_PAGE = 10;
+const POLICIES_PER_PAGE = 6;
 
 export default function PoliciesPage({ onBack }) {
   const [selectedPolicy, setSelectedPolicy] = useState(null);
@@ -24,15 +26,6 @@ export default function PoliciesPage({ onBack }) {
     () => paginatePolicies(filteredPolicies, currentPage, POLICIES_PER_PAGE),
     [currentPage, filteredPolicies],
   );
-  const firstVisiblePolicy =
-    filteredPolicies.length === 0
-      ? 0
-      : (currentPage - 1) * POLICIES_PER_PAGE + 1;
-  const lastVisiblePolicy = Math.min(
-    currentPage * POLICIES_PER_PAGE,
-    filteredPolicies.length,
-  );
-
   return (
     <div className="policies-page">
       <header className="policies-page__header">
@@ -50,39 +43,39 @@ export default function PoliciesPage({ onBack }) {
         </div>
       </header>
 
-      <section className="policies-list" aria-label="Company policies">
-        <div className="policies-list__toolbar">
-          <label className="policies-search">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle
-                cx="10.8"
-                cy="10.8"
-                r="6.8"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-              />
-              <path
-                d="m16 16 4.2 4.2"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              />
-            </svg>
-            <input
-              type="search"
-              aria-label="Search policies"
-              placeholder="Search policies"
-              value={searchTerm}
-              onChange={(event) => {
-                setSearchTerm(event.target.value);
-                setCurrentPage(1);
-              }}
+      <div className="policies-list__toolbar">
+        <label className="policies-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle
+              cx="10.8"
+              cy="10.8"
+              r="6.8"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
             />
-          </label>
-        </div>
+            <path
+              d="m16 16 4.2 4.2"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+          </svg>
+          <input
+            type="search"
+            aria-label="Search policies"
+            placeholder="Search by Policy title or description"
+            value={searchTerm}
+            onChange={(event) => {
+              setSearchTerm(event.target.value);
+              setCurrentPage(1);
+            }}
+          />
+        </label>
+      </div>
 
+      <section className="policies-list" aria-label="Company policies">
         {visiblePolicies.length > 0 ? (
           <div className="policies-list__grid">
             {visiblePolicies.map((policy) => (
@@ -98,31 +91,14 @@ export default function PoliciesPage({ onBack }) {
         )}
 
         <footer className="policies-list__footer">
-          <p className="policies-list__summary">
-            Showing {firstVisiblePolicy} - {lastVisiblePolicy} of{" "}
-            {filteredPolicies.length} policies
-          </p>
-          {totalPages > 1 && (
-            <nav className="policies-pagination" aria-label="Policy pagination">
-              <button
-                type="button"
-                onClick={() => setCurrentPage((page) => page - 1)}
-                disabled={currentPage === 1}
-              >
-                Previous
-              </button>
-              <span>
-                Page {currentPage} of {totalPages}
-              </span>
-              <button
-                type="button"
-                onClick={() => setCurrentPage((page) => page + 1)}
-                disabled={currentPage === totalPages}
-              >
-                Next
-              </button>
-            </nav>
-          )}
+          <Pagination
+            page={currentPage}
+            totalPages={totalPages}
+            total={filteredPolicies.length}
+            pageSize={POLICIES_PER_PAGE}
+            label="policies"
+            onChange={setCurrentPage}
+          />
         </footer>
       </section>
 

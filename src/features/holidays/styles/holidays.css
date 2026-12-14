@@ -98,13 +98,6 @@
   cursor: pointer;
 }
 
-.holidays-page__year svg {
-  position: absolute;
-  right: 12px;
-  pointer-events: none;
-  color: var(--holiday-muted);
-}
-
 .holiday-calendar {
   display: flex;
   min-height: 740px;

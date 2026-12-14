@@ -53,6 +53,7 @@
 .ijp-filter__head h3 { font-size: 18px; font-weight: 700; color: var(--ijp-head); }
 .ijp-filter__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .ijp-filter__actions { display: flex; justify-content: flex-end; gap: 14px; margin-top: 18px; }
+.ijp-filter__actions .ijp-btn { min-width: 90px; border-radius: 8px; }
 
 /* Fields */
 .ijp-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -61,6 +62,7 @@
 .ijp-label--caps { text-transform: uppercase; letter-spacing: 0.02em; color: #4b4560; }
 .ijp-label i { color: var(--ijp-danger); font-style: normal; }
 .ijp-input { width: 100%; height: 38px; padding: 0 12px; border: 1.3px solid var(--ijp-border); border-radius: 8px; background: #fff; font: inherit; font-size: 13px; color: var(--ijp-head); }
+.ijp-filter select.ijp-input { appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%237b7592' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
 .ijp-input:focus { outline: 0; border-color: var(--ijp-primary); box-shadow: 0 0 0 3px rgba(112, 56, 223, 0.15); }
 .ijp-input.has-error, .ijp-drop.has-error { border-color: var(--ijp-danger); }
 .ijp-textarea { height: auto; min-height: 96px; padding: 10px 12px; resize: vertical; line-height: 1.5; }
@@ -139,7 +141,8 @@
 .ijp-modal__body { padding: 24px 40px 28px; overflow-y: auto; flex: 1; }
 .ijp-modal__footer { display: flex; justify-content: flex-end; gap: 14px; padding: 0 40px 28px; }
 
-.ijp-summary { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: center; background: #f6f2ff; border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; }
+.ijp-summary { display: flex; justify-content: flex-start; gap: 16px; flex-wrap: wrap; align-items: center; background: #f6f2ff; border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; }
+.ijp-modal .ijp-summary:not(.ijp-summary--stack) .ijp-chips { margin-left: auto; justify-content: flex-end; }
 .ijp-summary--stack { flex-direction: column; align-items: flex-start; gap: 6px; }
 .ijp-summary__line { font-weight: 700; color: var(--ijp-head); font-size: 14px; }
 .ijp-summary__sub { font-size: 13px; color: var(--ijp-muted); margin-top: 8px; }
@@ -244,6 +247,7 @@
 [data-theme="dark"] .ijp-btn--soft:hover:not(:disabled),
 [data-theme="dark"] .ijp-table tbody tr:hover:not(.ijp-skeleton-row) td,
 [data-theme="dark"] .ijp-summary,
+[data-theme="dark"] .referral-last-update,
 [data-theme="dark"] .ijp-role-box,
 [data-theme="dark"] .ijp-success__mail,
 [data-theme="dark"] .ijp-next {

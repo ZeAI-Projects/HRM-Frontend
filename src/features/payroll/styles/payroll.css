@@ -8,8 +8,9 @@
   --payroll-lavender: #f1eaff;
   --payroll-panel: #fbfaff;
   width: 100%;
-  max-width: 1384px;
+  max-width: none;
   margin: 0 auto;
+  padding: 40px 0 48px;
   color: var(--payroll-text);
 }
 
@@ -39,7 +40,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .payroll-page__back {
@@ -97,22 +98,12 @@
   cursor: pointer;
 }
 
-.payroll-page__year svg {
-  position: absolute;
-  right: 12px;
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: var(--payroll-muted);
-  stroke-width: 1.5;
-  pointer-events: none;
-}
-
 .payroll-summary-grid {
   display: grid;
-  grid-template-columns: repeat(3, 284px);
-  gap: 20px;
-  margin-bottom: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  max-width: 930px;
+  margin-bottom: 16px;
 }
 
 .payroll-summary {
@@ -262,7 +253,7 @@
   height: 46px;
   place-items: center;
   padding: 0;
-  border: 1px solid var(--payroll-border);
+  border: 0;
   border-radius: 10px;
   background: var(--payroll-lavender);
   color: var(--payroll-primary);
@@ -367,7 +358,7 @@
   min-width: 78px;
   height: 34px;
   border: 1px solid var(--payroll-border);
-  border-radius: 999px;
+  border-radius: 7px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -532,20 +523,20 @@
 .payroll-pagination {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 
 .payroll-pagination button {
   display: grid;
-  min-width: 22px;
-  height: 22px;
+  min-width: 30px;
+  height: 30px;
   place-items: center;
-  padding: 0 5px;
-  border: 1px solid var(--payroll-border);
-  border-radius: 5px;
-  background: #fff;
-  color: var(--payroll-muted);
-  font-size: 10px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--payroll-primary);
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -553,11 +544,17 @@
   border-color: var(--payroll-primary);
   background: var(--payroll-primary);
   color: #fff;
+  font-weight: 700;
+}
+
+.payroll-pagination__icon svg {
+  width: 20px;
+  height: 20px;
 }
 
 .payroll-pagination button:disabled {
   cursor: not-allowed;
-  opacity: 0.45;
+  opacity: 0.35;
 }
 
 .payroll-slip-page__download {
@@ -642,7 +639,7 @@
 
 .salary-statement__employee dl {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 20px 24px;
   padding-bottom: 24px;
   border-bottom: 1px solid var(--payroll-divider);

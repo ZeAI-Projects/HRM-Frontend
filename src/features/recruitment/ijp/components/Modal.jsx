@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import { CloseIcon } from './icons';
 
 /** Accessible modal shell: Esc / backdrop close, scroll lock, focus on open. */
-export default function Modal({ title, subtitle, onClose, children, footer, width = 880, hideHeader = false, closeOnBackdrop = true }) {
+export default function Modal({ title, subtitle, onClose, children, footer, width = 880, hideHeader = false, closeOnBackdrop = true, className = "", overlayClassName = "" }) {
   const ref = useRef(null);
   const titleId = useId();
 
@@ -19,8 +19,8 @@ export default function Modal({ title, subtitle, onClose, children, footer, widt
   }, [onClose]);
 
   return (
-    <div className="ijp-overlay" onMouseDown={(e) => closeOnBackdrop && e.target === e.currentTarget && onClose?.()}>
-      <div className="ijp-modal" style={{ maxWidth: width }} role="dialog" aria-modal="true" aria-labelledby={hideHeader ? undefined : titleId} tabIndex={-1} ref={ref}>
+    <div className={`ijp-overlay ${overlayClassName}`.trim()} onMouseDown={(e) => closeOnBackdrop && e.target === e.currentTarget && onClose?.()}>
+      <div className={`ijp-modal ${className}`.trim()} style={{ maxWidth: width }} role="dialog" aria-modal="true" aria-labelledby={hideHeader ? undefined : titleId} aria-label={hideHeader ? title : undefined} tabIndex={-1} ref={ref}>
         {!hideHeader && (
           <header className="ijp-modal__header">
             <div>

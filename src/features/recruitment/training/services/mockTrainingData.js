@@ -312,8 +312,8 @@ const API_SCREEN_DETAILS = {
     "The remaining three modules cover collaboration, inclusion, and action planning.",
   programmeTasks: [
     { title: "Send your first GET and POST requests", status: "Completed" },
-    { title: "Validate status codes and response body", status: "In Progress" },
-    { title: "Write automated test scripts", status: "Yet To Start" },
+    { title: "Validate status codes and response body", status: "Completed" },
+    { title: "Write automated test scripts", status: "In Progress" },
   ],
   studyMaterials: [
     { type: "PDF", title: "API Testing Guide", action: "View" },

@@ -2,28 +2,25 @@ import Modal from "../../ijp/components/Modal";
 
 export default function ReferralSuccessModal({ referral, onClose }) {
   return (
-    <Modal
-      title="Referral submitted"
-      subtitle="Your candidate referral has been recorded."
-      onClose={onClose}
-      width={600}
-    >
-      <div className="ijp-success">
+    <Modal hideHeader onClose={onClose} width={790}>
+      <div className="ijp-success referral-success">
         <div className="ijp-success__icon">
           <span aria-hidden="true">✓</span>
         </div>
-        <h2>Thank you for your referral</h2>
-        <p>{referral.candidateName} has been referred for this role.</p>
+        <h2>Referral submitted</h2>
+        <p>Your candidate referral has been submitted to the hiring team.</p>
         <div className="ijp-success__mail">
-          <span>Referral ID</span>
-          <strong>{referral.referralId}</strong>
+          <strong>CONFIRMATION EMAIL SENT</strong>
+          <span>
+            A confirmation email was sent for referral {referral.referralId}.
+          </span>
         </div>
         <button
           type="button"
           className="ijp-btn ijp-btn--primary"
           onClick={onClose}
         >
-          View My Referrals
+          Got it
         </button>
       </div>
     </Modal>

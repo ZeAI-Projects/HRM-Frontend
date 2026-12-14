@@ -101,11 +101,11 @@ describe("Training catalogue mock data", () => {
       },
       {
         title: "Validate status codes and response body",
-        status: "In Progress",
+        status: "Completed",
       },
       {
         title: "Write automated test scripts",
-        status: "Yet To Start",
+        status: "In Progress",
       },
     ]);
     expect(apiProgram.studyMaterials).toEqual([

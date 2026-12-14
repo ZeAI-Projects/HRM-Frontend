@@ -78,6 +78,10 @@ export default function SalarySlipDetailsPage({ slip, onBack }) {
                 <dd>{details.joiningDate}</dd>
               </div>
               <div>
+                <dt>Total days / Paid</dt>
+                <dd>{details.daysPaid}</dd>
+              </div>
+              <div>
                 <dt>Domain</dt>
                 <dd>{details.domain}</dd>
               </div>
@@ -88,10 +92,6 @@ export default function SalarySlipDetailsPage({ slip, onBack }) {
               <div>
                 <dt>Bank Name</dt>
                 <dd>{details.bankName}</dd>
-              </div>
-              <div>
-                <dt>Total days / Paid</dt>
-                <dd>{details.daysPaid}</dd>
               </div>
               <div>
                 <dt>Pay date</dt>

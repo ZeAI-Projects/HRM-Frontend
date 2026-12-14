@@ -31,6 +31,18 @@ export default function ReferralDetailsModal({ referral, job, onClose }) {
             <dt>Relationship</dt>
             <dd>{referral.relationship}</dd>
           </div>
+          {referral.recommendationReason && (
+            <div>
+              <dt>Why they were recommended</dt>
+              <dd>{referral.recommendationReason}</dd>
+            </div>
+          )}
+          {referral.resumeName && (
+            <div>
+              <dt>Resume</dt>
+              <dd>{referral.resumeName}</dd>
+            </div>
+          )}
         </dl>
       </section>
       <section className="ijp-section">
@@ -44,14 +56,13 @@ export default function ReferralDetailsModal({ referral, job, onClose }) {
           )}
         </div>
       </section>
-      {referral.lastUpdated && referral.updateNote && (
-        <div className="ijp-summary ijp-summary--stack">
-          <span className="ijp-label ijp-label--caps">Last updated</span>
-          <p className="ijp-summary__sub">
-            {referral.lastUpdated} · {referral.updateNote}
-          </p>
-        </div>
-      )}
+      <div className="referral-last-update">
+        <strong>Last update</strong>
+        <span>
+          {referral.lastUpdated ?? referral.submittedAt} ·{" "}
+          {referral.updateNote ?? `Status: ${referral.status}`}
+        </span>
+      </div>
     </Modal>
   );
 }

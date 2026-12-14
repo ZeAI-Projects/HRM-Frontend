@@ -3,6 +3,7 @@ import {
   filterPolicies,
   paginatePolicies,
 } from "../../src/features/policies/services/policyListUtils.js";
+import { MOCK_POLICIES } from "../../src/features/policies/services/mockPolicyData.js";
 
 const policies = [
   {
@@ -20,6 +21,10 @@ const policies = [
 ];
 
 describe("policy list helpers", () => {
+  it("provides six policy cards for the first page", () => {
+    expect(paginatePolicies(MOCK_POLICIES, 1, 6)).toHaveLength(6);
+  });
+
   it("searches policy titles, descriptions, and document names case-insensitively", () => {
     expect(filterPolicies(policies, "  LEAVE_POLICY.PDF ")).toEqual([
       policies[1],

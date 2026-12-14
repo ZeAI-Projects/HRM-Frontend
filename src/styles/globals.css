@@ -55,6 +55,19 @@ textarea {
   font-family: inherit;
 }
 
+html body select:not([multiple]):not([size]) {
+  appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M2 5h12l-6 7z' fill='%23171321'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px;
+}
+
+html[data-theme="dark"] body select:not([multiple]):not([size]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M2 5h12l-6 7z' fill='%23d8d0e8'/%3E%3C/svg%3E");
+}
+
 a {
   color: var(--color-primary);
   text-decoration: none;

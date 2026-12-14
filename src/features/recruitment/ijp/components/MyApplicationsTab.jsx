@@ -10,8 +10,8 @@ export function useMyApplicationsList() {
 export default function MyApplicationsTab({ list, onView }) {
   return (
     <ListCard
-      title="My Applications"
-      subtitle={`${list.pageSize} job applications per page · Track my submitted applications.`}
+      title="Available Open Applications"
+      subtitle={`${list.pageSize} job applications per page · Track applications you've submitted for open roles.`}
       list={list}
       columns={POSTING_COLUMNS}
       actionsWidth={160}

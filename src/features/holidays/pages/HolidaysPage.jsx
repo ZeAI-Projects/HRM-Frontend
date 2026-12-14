@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeftIcon, ChevronDownIcon } from "@/assets/icons";
+import { ArrowLeftIcon } from "@/assets/icons";
 import HolidayMonthGroup from "../components/HolidayMonthGroup";
 import {
   HOLIDAY_YEARS,
@@ -38,7 +38,6 @@ export default function HolidaysPage({ onBack }) {
               </option>
             ))}
           </select>
-          <ChevronDownIcon />
         </label>
       </header>
 

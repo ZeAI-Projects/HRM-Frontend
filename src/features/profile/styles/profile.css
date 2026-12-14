@@ -2071,6 +2071,14 @@
   cursor: pointer;
 }
 
+.profile-education-editor__add--certificate {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--profile-border);
+  border-radius: 6px;
+  background: #fff;
+}
+
 .profile-education-editor__add svg {
   width: 12px;
   height: 12px;
@@ -2339,13 +2347,19 @@
 
 .profile-education-editor__attachment-button {
   flex: 0 0 auto;
-  padding: 6px 9px;
-  border-radius: 7px;
-  background: #fff;
+  display: inline-flex;
+  min-width: 100px;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1px solid #e8def7;
+  border-radius: 10px;
+  background: #f8f4ff;
   color: var(--profile-primary);
   cursor: pointer;
-  font-size: 9px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .profile-education-editor__attachment:focus-within
@@ -2914,4 +2928,16 @@
 [data-theme="dark"] .profile-education-editor__certificate-fields label,
 [data-theme="dark"] .profile-education-editor__skill-group {
   color: var(--color-text-muted);
+}
+
+.profile-form-field select,
+.profile-emergency-editor__fields select,
+.profile-experience-editor__fields select,
+.profile-education-editor__fields select {
+  appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%2377718d' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
 }

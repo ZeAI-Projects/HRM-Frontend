@@ -50,4 +50,25 @@ export const MOCK_POLICIES = [
       ),
     ],
   },
+  {
+    id: "workplace-health-and-safety-policy",
+    title: "Workplace Health and Safety Policy",
+    description:
+      "Standards for maintaining a safe workplace and reporting health or safety concerns.",
+    documents: [
+      documentRecord(
+        "workplace-health-and-safety-policy-pdf",
+        "Workplace_Health_and_Safety_Policy.pdf",
+      ),
+    ],
+  },
+  {
+    id: "remote-work-policy",
+    title: "Remote Work Policy",
+    description:
+      "Expectations and guidelines for working remotely and protecting company information.",
+    documents: [
+      documentRecord("remote-work-policy-pdf", "Remote_Work_Policy.pdf"),
+    ],
+  },
 ];

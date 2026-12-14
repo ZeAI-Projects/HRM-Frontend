@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftIcon } from "@/assets/icons";
+import { FirstIcon, LastIcon, NextIcon, PrevIcon } from "../../recruitment/ijp/components/icons";
 import PayrollFilterPopover from "../components/PayrollFilterPopover";
 import PayrollSummaryCard from "../components/PayrollSummaryCard";
 import SalarySlipDetailsPage from "../components/SalarySlipDetailsPage";
@@ -47,6 +48,7 @@ export default function FinancePayrollPage({ onBack }) {
   const [filterOpen, setFilterOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [sort, setSort] = useState({ key: "", direction: "asc" });
+  const filterContainerRef = useRef(null);
 
   const filteredSlips = useMemo(
     () => filterPayrollSlips(MOCK_PAYROLL_SLIPS, { searchTerm, ...filters }),
@@ -67,6 +69,19 @@ export default function FinancePayrollPage({ onBack }) {
   const firstSlip =
     sortedSlips.length === 0 ? 0 : (currentPage - 1) * SLIPS_PER_PAGE + 1;
   const lastSlip = Math.min(currentPage * SLIPS_PER_PAGE, sortedSlips.length);
+
+  useEffect(() => {
+    if (!filterOpen) return undefined;
+
+    function closeOnOutsideClick(event) {
+      if (!filterContainerRef.current?.contains(event.target)) {
+        setFilterOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    return () => document.removeEventListener("mousedown", closeOnOutsideClick);
+  }, [filterOpen]);
 
   function sortBy(key) {
     setSort((current) => ({
@@ -134,9 +149,6 @@ export default function FinancePayrollPage({ onBack }) {
               </option>
             ))}
           </select>
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="m4 6 4 4 4-4" />
-          </svg>
         </label>
       </header>
 
@@ -184,7 +196,7 @@ export default function FinancePayrollPage({ onBack }) {
                 }}
               />
             </label>
-            <div className="payroll-list__filter">
+            <div className="payroll-list__filter" ref={filterContainerRef}>
               <button
                 type="button"
                 className="payroll-filter-button"
@@ -305,18 +317,20 @@ export default function FinancePayrollPage({ onBack }) {
             <button
               type="button"
               aria-label="First page"
+              className="payroll-pagination__icon"
               disabled={currentPage === 1}
               onClick={() => setCurrentPage(1)}
             >
-              «
+              <FirstIcon />
             </button>
             <button
               type="button"
               aria-label="Previous page"
+              className="payroll-pagination__icon"
               disabled={currentPage === 1}
               onClick={() => setCurrentPage((page) => page - 1)}
             >
-              ‹
+              <PrevIcon />
             </button>
             {Array.from({ length: totalPages }, (_, index) => index + 1).map(
               (page) => (
@@ -334,18 +348,20 @@ export default function FinancePayrollPage({ onBack }) {
             <button
               type="button"
               aria-label="Next page"
+              className="payroll-pagination__icon"
               disabled={currentPage === totalPages}
               onClick={() => setCurrentPage((page) => page + 1)}
             >
-              ›
+              <NextIcon />
             </button>
             <button
               type="button"
               aria-label="Last page"
+              className="payroll-pagination__icon"
               disabled={currentPage === totalPages}
               onClick={() => setCurrentPage(totalPages)}
             >
-              »
+              <LastIcon />
             </button>
           </nav>
         </footer>

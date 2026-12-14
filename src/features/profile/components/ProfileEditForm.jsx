@@ -503,7 +503,7 @@ function EducationFields({
           <h3 id="profile-education-certifications-title">Certifications</h3>
           <button
             type="button"
-            className="profile-education-editor__add"
+            className="profile-education-editor__add profile-education-editor__add--certificate"
             onClick={onAddCertification}
           >
             <PlusIcon />

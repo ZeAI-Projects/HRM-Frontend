@@ -6,11 +6,18 @@ export default function TrainingDetailsModal({
   onClose,
   onStart,
   onStartTask,
+  onViewSubmission,
   onViewFeedback,
 }) {
   const isComplete = completed >= program.tasks.length;
+  const programmeStatus = isComplete
+    ? "Completed"
+    : completed > 0
+      ? "In Progress"
+      : "Available";
   return (
     <Modal
+      className="training-modal training-details-modal"
       title={program.title}
       subtitle="Training programme · Programme details"
       onClose={onClose}
@@ -22,30 +29,33 @@ export default function TrainingDetailsModal({
             className="ijp-btn ijp-btn--soft"
             onClick={onClose}
           >
-            Close
+            Cancel
           </button>
           <button
             type="button"
             className="ijp-btn ijp-btn--primary"
             onClick={onStart}
           >
-            {isComplete
-              ? "Review Programme"
-              : completed
-                ? "Continue Programme"
-                : "Start Programme"}
+            {isComplete ? "Review Programme" : "Next Task"}
           </button>
         </>
       }
     >
       <div className="training-summary">
-        <strong>
-          {program.category} · {program.level}
-        </strong>
-        <span>
-          {program.detailTaskCount ?? program.modules.length} hands-on tasks ·{" "}
-          Approximately {program.duration} ·{" "}
-          {program.selfPaced ? "Self-paced" : "Instructor-led"}
+        <div>
+          <strong>
+            {program.category} · {program.level}
+          </strong>
+          <span>
+            {program.detailTaskCount ?? program.modules.length} hands-on tasks ·{" "}
+            Approximately {program.duration} ·{" "}
+            {program.selfPaced ? "Self-paced" : "Instructor-led"}
+          </span>
+        </div>
+        <span
+          className={`training-summary__status training-summary__status--${programmeStatus.toLowerCase().replace(/\s+/g, "-")}`}
+        >
+          {programmeStatus}
         </span>
       </div>
       <section className="ijp-section">
@@ -64,10 +74,14 @@ export default function TrainingDetailsModal({
         {program.studyMaterials && (
           <section className="ijp-section training-materials">
             <h3>Study materials</h3>
+            <p className="training-materials__sub">
+              Resources for this programme
+            </p>
             {program.studyMaterials.map((material) => (
               <div className="training-material" key={material.title}>
-                <span className="training-material__type">{material.type}</span>
-                <strong>{material.title}</strong>
+                <strong>
+                  {material.type} · {material.title}
+                </strong>
                 <span className="training-material__action">
                   {material.action} ↗
                 </span>
@@ -83,7 +97,7 @@ export default function TrainingDetailsModal({
             program.programmeTasks ??
             program.modules.map((title) => ({ title }))
           ).map((task, index) => {
-            const status =
+            const rawStatus =
               (completed > 0
                 ? index < completed
                   ? "Completed"
@@ -92,34 +106,44 @@ export default function TrainingDetailsModal({
                     : "Yet To Start"
                 : task.status) ??
               (index === completed ? "In Progress" : "Yet To Start");
+            const status =
+              rawStatus === "Available" ? "Yet To Start" : rawStatus;
+            const isCompleted = status === "Completed";
             return (
               <li className="training-module-list__item" key={task.title}>
-                <span>{String(index + 1).padStart(2, "0")}</span>
-                <strong>{task.title}</strong>
+                <span className="training-module-list__num">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                {isCompleted ? (
+                  <button
+                    type="button"
+                    className="training-module-list__title"
+                    onClick={() => onViewSubmission(index)}
+                    aria-label={`View submitted task: ${task.title}`}
+                  >
+                    {task.title}
+                  </button>
+                ) : (
+                  <strong>{task.title}</strong>
+                )}
                 <em
                   className={`training-task-status training-task-status--${status.toLowerCase().replace(/\s+/g, "-")}`}
                 >
                   {status}
                 </em>
-                {status === "Completed" ? (
-                  program.tasks[index]?.feedback && (
-                    <button
-                      type="button"
-                      className="training-feedback-button"
-                      onClick={() => onViewFeedback(index)}
-                    >
-                      View Feedback
-                    </button>
-                  )
-                ) : (
-                  <button
-                    type="button"
-                    className="training-feedback-button"
-                    onClick={() => onStartTask(index)}
-                  >
-                    {status === "In Progress" ? "Next Task" : "Start Task"}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="training-feedback-button"
+                  onClick={() => onViewFeedback(index)}
+                  disabled={!isCompleted}
+                  aria-label={
+                    isCompleted
+                      ? `View feedback for ${task.title}`
+                      : `Feedback unlocks once ${task.title} is completed`
+                  }
+                >
+                  View Feedback
+                </button>
               </li>
             );
           })}
