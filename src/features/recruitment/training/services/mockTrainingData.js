@@ -325,7 +325,7 @@ const API_SCREEN_DETAILS = {
   ],
 };
 
-export const MOCK_TRAINING_PROGRAMS = [
+const RAW_TRAINING_PROGRAMS = [
   {
     ...API_DETAILS,
     ...API_SCREEN_DETAILS,
@@ -428,3 +428,33 @@ export const MOCK_TRAINING_PROGRAMS = [
     itemUnit: "lessons",
   },
 ];
+
+// Every task uses the written-response view (question, description, expected
+// outcome, your understanding, supporting link). Tasks that were authored as
+// multiple choice are converted here; fields already set on a task are kept.
+function toWrittenTask(task) {
+  if (task.type === "written") return task;
+  const { options, answer, explanation, ...rest } = task;
+  return {
+    ...rest,
+    type: "written",
+    question: `${task.question} Explain your answer with a short example.`,
+    description:
+      "Write a short response in your own words. Support it with an example from your work or a relevant document or link.",
+    expectedOutcomes: [
+      explanation,
+      "Give a short example showing how you would apply it.",
+      "Attach a supporting document or link, if relevant.",
+    ],
+    responsePlaceholder: "Describe your answer and reasoning...",
+    supportingDocumentPlaceholder:
+      "Paste your document link or upload supporting file...",
+    sampleResponse: `${explanation} I would apply this by checking it against a real example from my work before moving on.`,
+    sampleSupportingDocument: "",
+  };
+}
+
+export const MOCK_TRAINING_PROGRAMS = RAW_TRAINING_PROGRAMS.map((program) => ({
+  ...program,
+  tasks: program.tasks.map(toWrittenTask),
+}));

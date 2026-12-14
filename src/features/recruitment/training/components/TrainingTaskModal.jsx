@@ -4,54 +4,38 @@ import Modal from "../../ijp/components/Modal";
 export default function TrainingTaskModal({
   program,
   taskIndex,
-  selectedAnswer,
-  submitted,
   submission,
-  onAnswer,
   onSubmit,
   onSaveSubmission,
-  onContinue,
   onClose,
   onBack,
-  startEditing = false,
 }) {
   const task = program.tasks[taskIndex];
-  const isWrittenResponse = task.type === "written";
   const [response, setResponse] = useState(submission?.response ?? "");
   const [supportingDocument, setSupportingDocument] = useState(
     submission?.supportingDocument ?? "",
   );
   const [editingSavedSubmission, setEditingSavedSubmission] =
-    useState(!submission || startEditing);
+    useState(!submission);
   const fileInputRef = useRef(null);
   const taskCount = program.detailTaskCount ?? program.tasks.length;
   const progress = Math.round(((taskIndex + 1) / taskCount) * 100);
-  const isCorrect = Number(selectedAnswer) === task.answer;
   const isReadOnly = Boolean(submission) && !editingSavedSubmission;
 
   function handleSubmit(event) {
     if (submission) {
       event.preventDefault();
-      onSaveSubmission(taskIndex, {
-        response,
-        supportingDocument,
-        selectedAnswer,
-      });
+      onSaveSubmission(taskIndex, { response, supportingDocument });
       setEditingSavedSubmission(false);
       return;
     }
 
-    if (isWrittenResponse) {
-      onSubmit(event, { response, supportingDocument });
-    } else {
-      onSubmit(event);
-    }
+    onSubmit(event, { response, supportingDocument });
   }
 
   function cancelSavedEdit() {
     setResponse(submission?.response ?? "");
     setSupportingDocument(submission?.supportingDocument ?? "");
-    onAnswer(submission?.selectedAnswer ?? "");
     setEditingSavedSubmission(false);
   }
 
@@ -69,9 +53,7 @@ export default function TrainingTaskModal({
           type="submit"
           form="training-task-form"
           className="ijp-btn ijp-btn--primary"
-          disabled={
-            isWrittenResponse ? !response.trim() : selectedAnswer === ""
-          }
+          disabled={!response.trim()}
         >
           Save Changes
         </button>
@@ -90,28 +72,14 @@ export default function TrainingTaskModal({
       <button type="button" className="ijp-btn ijp-btn--soft" onClick={onBack}>
         Cancel
       </button>
-      {!submitted ? (
-        <button
-          type="submit"
-          form="training-task-form"
-          className="ijp-btn ijp-btn--primary"
-          disabled={
-            isWrittenResponse ? !response.trim() : selectedAnswer === ""
-          }
-        >
-          {isWrittenResponse ? "Submit" : "Submit Answer"}
-        </button>
-      ) : (
-        <button
-          type="button"
-          className="ijp-btn ijp-btn--primary"
-          onClick={onContinue}
-        >
-          {taskIndex === program.tasks.length - 1
-            ? "Complete Programme"
-            : "Next Task"}
-        </button>
-      )}
+      <button
+        type="submit"
+        form="training-task-form"
+        className="ijp-btn ijp-btn--primary"
+        disabled={!response.trim()}
+      >
+        Submit
+      </button>
     </>
   );
 
@@ -153,8 +121,7 @@ export default function TrainingTaskModal({
               <strong>Task Question</strong>
               <p>{task.question}</p>
             </div>
-            {isWrittenResponse ? (
-              <>
+            <>
                 <section className="training-task-description">
                   <h4>Description</h4>
                   <p>{task.description}</p>
@@ -231,40 +198,7 @@ export default function TrainingTaskModal({
                     />
                   </div>
                 </div>
-              </>
-            ) : (
-              <fieldset className="training-answer-options">
-                <legend>Select one answer</legend>
-                {task.options.map((option, index) => (
-                  <label
-                    className={`training-answer-option${Number(selectedAnswer) === index ? " is-selected" : ""}`}
-                    key={option}
-                  >
-                    <input
-                      type="radio"
-                      name="training-answer"
-                      value={index}
-                      checked={
-                        selectedAnswer !== "" &&
-                        Number(selectedAnswer) === index
-                      }
-                      onChange={(event) => onAnswer(event.target.value)}
-                      disabled={isReadOnly || (submitted && !submission)}
-                    />
-                    <span>{option}</span>
-                  </label>
-                ))}
-              </fieldset>
-            )}
-            {submitted && !submission && (
-              <div
-                className={`training-answer-feedback${isCorrect ? " is-correct" : " is-incorrect"}`}
-                role="status"
-              >
-                <strong>{isCorrect ? "Correct answer" : "Not quite"}</strong>
-                <p>{task.explanation}</p>
-              </div>
-            )}
+            </>
           </form>
         </div>
         <div className="training-task-card__footer">{footer}</div>

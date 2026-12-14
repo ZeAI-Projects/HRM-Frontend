@@ -12,7 +12,11 @@ const PROGRAMS_PER_PAGE = 10;
 const INITIAL_COMPLETED_TASKS = { "api-testing": 2 };
 const INITIAL_TASK_SUBMISSIONS = {
   "api-testing": {
-    0: { selectedAnswer: String(MOCK_TRAINING_PROGRAMS[0].tasks[0].answer) },
+    0: {
+      response: MOCK_TRAINING_PROGRAMS[0].tasks[0].sampleResponse,
+      supportingDocument:
+        MOCK_TRAINING_PROGRAMS[0].tasks[0].sampleSupportingDocument ?? "",
+    },
     1: {
       response: MOCK_TRAINING_PROGRAMS[0].tasks[1].sampleResponse,
       supportingDocument:
@@ -31,8 +35,6 @@ export default function TrainingPage({ onBack }) {
     INITIAL_TASK_SUBMISSIONS,
   );
   const [taskIndex, setTaskIndex] = useState(0);
-  const [selectedAnswer, setSelectedAnswer] = useState("");
-  const [submitted, setSubmitted] = useState(false);
   const totalPages = Math.max(
     1,
     Math.ceil(MOCK_TRAINING_PROGRAMS.length / PROGRAMS_PER_PAGE),
@@ -45,25 +47,18 @@ export default function TrainingPage({ onBack }) {
   function startTask(program, index) {
     if (index > (completedTasks[program.id] ?? 0)) return;
     setTaskIndex(index);
-    setSelectedAnswer("");
-    setSubmitted(false);
     setDialog({ type: "task", program });
   }
 
   function viewTaskSubmission(program, index) {
     if (index >= (completedTasks[program.id] ?? 0)) return;
     const task = program.tasks[index];
-    const submission = taskSubmissions[program.id]?.[index] ??
-      (task.type === "written"
-        ? {
-            response: task.sampleResponse ?? "",
-            supportingDocument: task.sampleSupportingDocument ?? "",
-          }
-        : { selectedAnswer: String(task.answer) });
+    const submission = taskSubmissions[program.id]?.[index] ?? {
+      response: task.sampleResponse ?? "",
+      supportingDocument: task.sampleSupportingDocument ?? "",
+    };
     setTaskIndex(index);
-    setSelectedAnswer(submission.selectedAnswer ?? "");
-    setSubmitted(Boolean(submission.selectedAnswer));
-    setDialog({ type: "task", program, submission, editing: true });
+    setDialog({ type: "task", program, submission });
   }
 
   function startProgram(program) {
@@ -82,61 +77,30 @@ export default function TrainingPage({ onBack }) {
 
   function viewTaskFeedback(program, index) {
     const task = program.tasks[index];
-    if (!task.feedback) return;
     setDialog({ type: "feedback", program, task });
   }
 
   function submitAnswer(event, responseSubmission) {
     event.preventDefault();
-    if (responseSubmission) {
-      if (!responseSubmission.response.trim()) return;
-      const program = dialog.program;
-      const nextTask = taskIndex + 1;
-      setTaskSubmissions((current) => ({
-        ...current,
-        [program.id]: {
-          ...current[program.id],
-          [taskIndex]: responseSubmission,
-        },
-      }));
-      setCompletedTasks((current) => ({
-        ...current,
-        [program.id]: Math.max(current[program.id] ?? 0, nextTask),
-      }));
-      setDialog(
-        taskSubmissions[program.id]?.[taskIndex] || !program.tasks[taskIndex].feedback
-          ? { type: "complete", program }
-          : { type: "feedback", program, task: program.tasks[taskIndex] },
-      );
-      return;
-    }
-    if (selectedAnswer === "") return;
-    setSubmitted(true);
-  }
-
-  function continueTraining() {
+    if (!responseSubmission?.response.trim()) return;
     const program = dialog.program;
     const nextTask = taskIndex + 1;
     setTaskSubmissions((current) => ({
       ...current,
       [program.id]: {
         ...current[program.id],
-        [taskIndex]: { selectedAnswer },
+        [taskIndex]: responseSubmission,
       },
     }));
     setCompletedTasks((current) => ({
       ...current,
       [program.id]: Math.max(current[program.id] ?? 0, nextTask),
     }));
-
-    if (nextTask >= program.tasks.length) {
-      setDialog({ type: "complete", program });
-      return;
-    }
-
-    setTaskIndex(nextTask);
-    setSelectedAnswer("");
-    setSubmitted(false);
+    setDialog(
+      taskSubmissions[program.id]?.[taskIndex] || !program.tasks[taskIndex].feedback
+        ? { type: "complete", program }
+        : { type: "feedback", program, task: program.tasks[taskIndex] },
+    );
   }
 
   function saveTaskSubmission(index, submission) {
@@ -148,7 +112,7 @@ export default function TrainingPage({ onBack }) {
         [index]: submission,
       },
     }));
-    setSelectedAnswer(submission.selectedAnswer ?? "");
+    setDialog((current) => ({ ...current, submission }));
   }
 
   return (
@@ -245,14 +209,9 @@ export default function TrainingPage({ onBack }) {
           key={`${dialog.program.id}-${taskIndex}`}
           program={dialog.program}
           taskIndex={taskIndex}
-          selectedAnswer={selectedAnswer}
-          submitted={submitted}
           submission={dialog.submission}
-          startEditing={dialog.editing}
-          onAnswer={setSelectedAnswer}
           onSubmit={submitAnswer}
           onSaveSubmission={saveTaskSubmission}
-          onContinue={continueTraining}
           onClose={() => setDialog(null)}
           onBack={() => setDialog({ type: "details", program: dialog.program })}
         />
