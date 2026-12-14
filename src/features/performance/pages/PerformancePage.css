@@ -1,7 +1,9 @@
-.performance-page { display:flex; flex-direction:column; gap:20px; }
-.performance-heading { display:grid; grid-template-columns:48px 1fr auto; align-items:center; gap:18px; min-height:78px; }
-.performance-heading h1 { margin:0 0 4px; color:var(--color-heading); font-size:38px; line-height:1.12; letter-spacing:-.035em; }
-.performance-heading p { margin:0; color:var(--color-text-muted); font-size:15px; }
+.performance-page { display:flex; flex-direction:column; gap:20px; width:calc(100% - 28px); margin:6px auto 0; }
+.performance-heading { display:grid; grid-template-columns:46px 1fr auto; align-items:center; gap:20px; min-height:0; margin-bottom:8px; }
+.performance-heading .page-back-button { width:46px; height:46px; flex-basis:46px; margin-left:2px; }
+.performance-heading .page-back-button svg { width:20px; height:20px; }
+.performance-heading h1 { margin:0; color:var(--color-heading); font-size:clamp(28px,3vw,38px); line-height:1.12; letter-spacing:-.035em; }
+.performance-heading p { margin:5px 0 0; color:var(--color-text-muted); font-size:15px; line-height:1.2; }
 .performance-kpi-grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; }
 .performance-range-actions { display:flex; align-items:center; gap:8px; }
 .performance-range-actions button { height:38px; padding:0 16px; border:0; border-radius:18px; background:var(--color-pill-bg); color:var(--color-text-muted); cursor:pointer; font-size:12px; font-weight:700; }
@@ -129,25 +131,26 @@
 .feedback-flow__label { box-sizing:border-box; height:auto; min-height:20px; margin:0; padding:3px 8px; border-radius:12px; font-size:9px; font-weight:600; line-height:1.2; white-space:nowrap; }
 .feedback-flow__label::before { width:6px; height:6px; }
 .feedback-flow__message { margin:10px 0 0; padding-top:9px; border-top:1px solid #e8e2f1; color:var(--color-text-muted); font-size:10px; line-height:1.4; text-align:center; }
-.appraisal-table th:nth-child(1),.appraisal-table td:nth-child(1) { width:24%; }
-.appraisal-table th:nth-child(2),.appraisal-table td:nth-child(2) { width:24%; }
-.appraisal-table th:nth-child(3),.appraisal-table td:nth-child(3) { width:26%; }
-.appraisal-table th:nth-child(4),.appraisal-table td:nth-child(4) { width:26%; }
+.appraisal-table th:nth-child(1),.appraisal-table td:nth-child(1) { width:20%; }
+.appraisal-table th:nth-child(2),.appraisal-table td:nth-child(2) { width:20%; }
+.appraisal-table th:nth-child(3),.appraisal-table td:nth-child(3) { width:20%; }
+.appraisal-table th:nth-child(4),.appraisal-table td:nth-child(4) { width:25%; }
+.appraisal-table th:nth-child(5),.appraisal-table td:nth-child(5) { width:15%; }
+.appraisal-table th,.appraisal-table td { height:42px; padding-right:12px; padding-left:12px; font-size:12px; }
+.appraisal-table th { height:40px; }
+.appraisal-table th:last-child,.appraisal-table td:last-child { text-align:center; }
+.performance-table .performance-view-details { height:28px; min-height:28px; padding:0 12px; border:1px solid #e7dcfa; border-radius:999px; background:#f1eaff; color:#7038df; font-size:10px; font-weight:600; white-space:nowrap; box-shadow:none; }
+.performance-table .performance-view-details:hover { border-color:#d8c7f5; background:#e9defb; color:#7038df; }
 .performance-pagination { min-height:64px; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 22px; color:var(--color-text-muted); font-size:11px; }
-.performance-pagination > div { display:flex; align-items:center; gap:8px; }
-.performance-pagination__controls { display:flex; align-items:center; gap:8px; }
-.performance-pagination__controls .pagination-edge { min-width:32px; padding:0 !important; }
-.performance-pagination__controls .pagination-number { min-width:32px; height:32px; padding:0 8px; background:var(--color-surface); }
-.performance-pagination__controls .pagination-number.is-active { background:var(--color-primary); color:#fff; border-color:var(--color-primary); }
-.performance-pagination__ellipsis { min-width:20px; text-align:center; color:var(--color-text-muted); }
-.performance-pagination .btn-secondary { height:32px; padding:0 10px; font-size:11px; }
-@media(max-width:900px){ .performance-kpi-grid,.performance-six-grid,.latest-feedback-grid { grid-template-columns:1fr; } .performance-heading h1 { font-size:30px; } .performance-grid-card__head { align-items:flex-start; } .performance-search { width:180px; } }
+@media(max-width:900px){ .performance-kpi-grid,.performance-six-grid,.latest-feedback-grid { grid-template-columns:1fr; } .performance-heading h1 { font-size:clamp(28px,3vw,38px); } .performance-grid-card__head { align-items:flex-start; } .performance-search { width:180px; } }
 
-.performance-dashboard { --performance-chart-hover:#7038df; gap:16px; margin-top:29px; margin-left:8px; margin-right:-8px; }
-.performance-dashboard__heading { display:grid; grid-template-columns:48px minmax(0,1fr) auto; align-items:center; gap:12px; min-height:54px; }
+.performance-dashboard { --performance-chart-hover:#7038df; gap:16px; margin:6px auto 0; }
+.performance-dashboard__heading { display:grid; grid-template-columns:46px minmax(0,1fr) auto; align-items:center; gap:20px; min-height:0; margin-bottom:12px; }
+.performance-dashboard__heading .page-back-button { width:46px; height:46px; flex-basis:46px; margin-left:2px; }
+.performance-dashboard__heading .page-back-button svg { width:20px; height:20px; }
 .performance-dashboard__section-icon { display:grid; place-items:center; flex:none; border-radius:50%; background:var(--color-pill-bg); color:var(--color-primary); }
-.performance-dashboard__heading h1 { margin:0 0 3px; color:var(--color-heading); font-size:27px; line-height:1.15; letter-spacing:-.03em; }
-.performance-dashboard__heading p { margin:0; color:var(--color-text-muted); font-size:12px; }
+.performance-dashboard__heading h1 { margin:0; color:var(--color-heading); font-size:clamp(28px,3vw,38px); line-height:1.12; letter-spacing:-.035em; }
+.performance-dashboard__heading p { margin:5px 0 0; color:var(--color-text-muted); font-size:15px; line-height:1.2; }
 .performance-dashboard__periods { display:flex; align-items:center; justify-content:flex-end; gap:7px; }
 .performance-dashboard__periods button { min-height:32px; padding:0 13px; border:1px solid var(--color-border-input); border-radius:18px; background:var(--color-surface); color:var(--color-text-muted); cursor:pointer; font-size:10px; font-weight:700; white-space:nowrap; }
 .performance-dashboard__periods button.is-active { border-color:var(--color-primary); background:var(--color-primary); color:#fff; }
@@ -236,10 +239,10 @@
   .performance-grid-card__head { flex-wrap:wrap; gap:12px; }
   .performance-grid-actions { width:100%; }
   .performance-search { flex:1; min-width:0; width:auto; }
-  .performance-dashboard { gap:12px; margin:12px 0 0; }
-  .performance-dashboard__heading { grid-template-columns:48px minmax(0,1fr); gap:9px; }
-  .performance-dashboard__heading h1 { font-size:22px; }
-  .performance-dashboard__heading p { font-size:10px; }
+  .performance-dashboard { gap:12px; margin:6px auto 0; }
+  .performance-dashboard__heading { grid-template-columns:46px minmax(0,1fr); gap:20px; }
+  .performance-dashboard__heading h1 { font-size:clamp(28px,3vw,38px); }
+  .performance-dashboard__heading p { font-size:15px; }
   .performance-dashboard__periods { grid-column:1/-1; justify-content:flex-start; overflow-x:auto; padding:2px 1px 5px; }
   .performance-dashboard__periods button { min-height:30px; padding:0 11px; }
   .performance-dashboard__kpis,.performance-dashboard__breakdowns { grid-template-columns:minmax(0,1fr); }

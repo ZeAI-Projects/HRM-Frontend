@@ -5,9 +5,11 @@ import { SortableTableHeader } from "@/components/common/SortableTableHeader";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { PageBackButton } from "@/components/common/PageBackButton";
 import { DateFilterInput } from "@/components/common/DateFilterInput";
+import { PaginationControls } from "@/components/common/PaginationControls";
 import { DEFAULT_EMPLOYEE } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
 import { requestService } from "@/features/requests/services/requestService";
+import { formatRequestTime } from "@/features/requests/utils/formatRequestTime";
 import type {
   ApprovalState,
   EmployeeRequest,
@@ -250,18 +252,6 @@ function RequestActions({
       </button>
     </div>
   );
-}
-
-function getRequestPaginationItems(
-  page: number,
-  pageCount: number,
-): Array<number | "ellipsis"> {
-  if (pageCount <= 5)
-    return Array.from({ length: pageCount }, (_, index) => index + 1);
-  if (page <= 3) return [1, 2, 3, "ellipsis", pageCount - 1, pageCount];
-  if (page >= pageCount - 2)
-    return [1, 2, "ellipsis", pageCount - 2, pageCount - 1, pageCount];
-  return [1, "ellipsis", page - 1, page, page + 1, "ellipsis", pageCount];
 }
 
 function formatDate(date: string): string {
@@ -881,8 +871,8 @@ export function RequestsPage({ kind }: RequestsPageProps) {
                       )}
                       {kind === "permission" && (
                         <>
-                          <td>{request.startTime}</td>
-                          <td>{request.endTime}</td>
+                          <td>{formatRequestTime(request.startTime)}</td>
+                          <td>{formatRequestTime(request.endTime)}</td>
                           <td>{request.hours ?? "—"} h</td>
                           <td>
                             <ApprovalPill state={request.teamLeadApproval} />
@@ -934,67 +924,11 @@ export function RequestsPage({ kind }: RequestsPageProps) {
                 {filteredRequests.length}
                 {kind === "leave" ? " requests" : ""}
               </span>
-              <div>
-                <button
-                  type="button"
-                  className="btn-secondary pagination-edge"
-                  disabled={page === 1}
-                  onClick={() => setPage(1)}
-                  aria-label="First page"
-                >
-                  «
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary pagination-edge"
-                  disabled={page === 1}
-                  onClick={() => setPage((current) => Math.max(1, current - 1))}
-                  aria-label="Previous page"
-                >
-                  ‹
-                </button>
-                {getRequestPaginationItems(page, pageCount).map(
-                  (item, index) =>
-                    item === "ellipsis" ? (
-                      <span
-                        className="pagination-ellipsis"
-                        key={`ellipsis-${index}`}
-                      >
-                        …
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        className={`btn-secondary pagination-number ${item === page ? "is-active" : ""}`}
-                        key={item}
-                        onClick={() => setPage(item)}
-                        aria-current={item === page ? "page" : undefined}
-                      >
-                        {item}
-                      </button>
-                    ),
-                )}
-                <button
-                  type="button"
-                  className="btn-secondary pagination-edge"
-                  disabled={page === pageCount}
-                  onClick={() =>
-                    setPage((current) => Math.min(pageCount, current + 1))
-                  }
-                  aria-label="Next page"
-                >
-                  ›
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary pagination-edge"
-                  disabled={page === pageCount}
-                  onClick={() => setPage(pageCount)}
-                  aria-label="Last page"
-                >
-                  »
-                </button>
-              </div>
+              <PaginationControls
+                page={page}
+                pageCount={pageCount}
+                onPageChange={setPage}
+              />
             </div>
           </>
         )}

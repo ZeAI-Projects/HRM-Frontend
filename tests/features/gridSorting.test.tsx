@@ -151,6 +151,16 @@ describe("sortable request and performance grids", () => {
     });
   }
 
+  function renderAppraisals() {
+    act(() => {
+      root.render(
+        <MemoryRouter>
+          <PerformancePage view="appraisals" />
+        </MemoryRouter>,
+      );
+    });
+  }
+
   function clickSort(label: string) {
     const button = Array.from(
       container.querySelectorAll<HTMLButtonElement>(
@@ -226,6 +236,16 @@ describe("sortable request and performance grids", () => {
 
   it("sorts permission dates, times, durations, and statuses by their values", async () => {
     await renderRequests("permission");
+    expect(columnText(".requests-table", 3)).toEqual([
+      "02:00 PM",
+      "09:30 AM",
+      "10:00 AM",
+    ]);
+    expect(columnText(".requests-table", 4)).toEqual([
+      "04:00 PM",
+      "04:00 PM",
+      "04:00 PM",
+    ]);
 
     clickSort("Date");
     expect(requestTitles()).toEqual(["alpha", "Mike", "Zulu"]);
@@ -319,5 +339,50 @@ describe("sortable request and performance grids", () => {
 
     clickSort("HR Feedback");
     expect(columnText(".performance-table", 5)[0]).toBe("Not sent");
+  });
+
+  it("sorts the four Appraisals columns in both directions", () => {
+    renderAppraisals();
+
+    expect(
+      Array.from(container.querySelectorAll(".appraisal-table thead th")).map(
+        (header) =>
+          header.querySelector("button")?.textContent?.trim() ??
+          header.textContent?.trim(),
+      ),
+    ).toEqual([
+      "Appraisal Type",
+      "Appraisal",
+      "Appraised By",
+      "Created At",
+      "Action",
+    ]);
+    expect(
+      container.querySelectorAll(
+        ".appraisal-table thead .sortable-table-header__button",
+      ),
+    ).toHaveLength(4);
+
+    clickSort("Appraisal Type");
+    expect(columnText(".appraisal-table", 0)[0]).toBe("Promotion");
+    expect(sortedHeader("Appraisal Type").getAttribute("aria-sort")).toBe(
+      "ascending",
+    );
+
+    clickSort("Appraisal Type");
+    expect(columnText(".appraisal-table", 0)[0]).toBe("Salary Revision");
+    expect(sortedHeader("Appraisal Type").getAttribute("aria-sort")).toBe(
+      "descending",
+    );
+
+    clickSort("Created At");
+    expect(columnText(".appraisal-table", 3)[0]).toBe("05 Jan 2026");
+    clickSort("Created At");
+    expect(columnText(".appraisal-table", 3)[0]).toBe("15 Dec 2026");
+
+    clickSort("Appraised By");
+    expect(sortedHeader("Appraised By").getAttribute("aria-sort")).toBe(
+      "ascending",
+    );
   });
 });

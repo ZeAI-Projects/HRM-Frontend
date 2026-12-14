@@ -29,7 +29,7 @@ export function AttendanceStatusCard({
       <section className="checkin-card card" aria-label="Attendance clock-in status">
         <div className="checkin-cols">
           <div className="checkin-col">
-            <div className="checkin-status-label checkin-status-label--amber">
+            <div className="checkin-status-label checkin-status-label--muted">
               <span className="status-dot status-dot--amber" aria-hidden="true" />
               <span>CHECK-IN STATUS</span>
             </div>

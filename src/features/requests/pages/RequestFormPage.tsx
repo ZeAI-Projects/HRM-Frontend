@@ -6,6 +6,7 @@ import {
   ChevronDownIcon,
   CheckIcon,
   ClockIcon,
+  ListMenuIcon,
   PlusIcon,
   UserIcon,
 } from "@/assets/icons";
@@ -484,15 +485,7 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
             : "request-form-page--wfh"
       }`}
     >
-      <header
-        className={`request-form-heading ${
-          kind === "leave"
-            ? "request-form-heading--leave"
-            : kind === "permission"
-              ? "request-form-heading--permission"
-              : ""
-        }`}
-      >
+      <header className="request-form-heading">
         <PageBackButton
           onClick={requestLeaveNavigation}
           ariaLabel={`Back to ${FORM_DETAILS[kind].title.replace("Request ", "")}`}
@@ -973,10 +966,10 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                     }
                     required
                   />
+                  <span className="request-character-count">
+                    {draft.description.length} / 500
+                  </span>
                 </div>
-                <span className="request-character-count">
-                  {draft.description.length} / 500
-                </span>
                 <FieldError
                   id="description-error"
                   message={fieldErrors.description}
@@ -1039,7 +1032,7 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                         className="permission-balance-section__icon"
                         aria-hidden="true"
                       >
-                        <ClockIcon />
+                        <ListMenuIcon />
                       </span>
                       <div>
                         <strong>Available hours</strong>
@@ -1055,7 +1048,7 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                         className="permission-balance-section__icon"
                         aria-hidden="true"
                       >
-                        <CalendarIcon />
+                        <PlusIcon />
                       </span>
                       <div>
                         <strong>Consumed hours</strong>
@@ -1081,7 +1074,14 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                       className="request-wfh-consumed__icon"
                       aria-hidden="true"
                     >
-                      <PlusIcon />
+                      <svg viewBox="0 0 22 22" fill="none">
+                        <path
+                          d="M11 5v12M5 11h12"
+                          stroke="currentColor"
+                          strokeWidth="1.3"
+                          strokeLinecap="round"
+                        />
+                      </svg>
                     </span>
                     <span className="request-wfh-consumed__details">
                       <strong>Consumed WFH</strong>
@@ -1124,24 +1124,19 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
               >
                 {kind === "wfh" ? (
                   <>
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <circle
-                        cx="12"
-                        cy="12"
-                        r="9"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                      />
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <circle cx="10" cy="10" r="10" fill="#EFE7FF" />
                       <path
-                        d="M12 11v5m0-8h.01"
-                        stroke="currentColor"
-                        strokeWidth="2"
+                        d="M10 4v6l4 3"
+                        stroke="#7038DF"
+                        strokeWidth="1.3"
                         strokeLinecap="round"
+                        strokeLinejoin="round"
                       />
                     </svg>
                     <span>
-                      Please review your dates and WFH title before submitting
-                      the request.
+                      <strong>Please review your dates and WFH title</strong>
+                      <small>before submitting the request.</small>
                     </span>
                   </>
                 ) : (

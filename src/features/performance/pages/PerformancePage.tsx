@@ -9,6 +9,7 @@ import {
 import { createPortal } from "react-dom";
 import { DateFilterInput } from "@/components/common/DateFilterInput";
 import { PageBackButton } from "@/components/common/PageBackButton";
+import { PaginationControls } from "@/components/common/PaginationControls";
 import { SortableTableHeader } from "@/components/common/SortableTableHeader";
 import { ROUTES } from "@/constants/routes";
 import { PERFORMANCE_FEEDBACK_RECORDS } from "@/features/performance/data/performanceFeedback.data";
@@ -25,6 +26,8 @@ import type {
 } from "@/features/performance/types/performanceFeedback.types";
 import {
   compareNumberValues,
+  compareTextValues,
+  dateSortValue,
   numberSortValue,
   prioritySortValue,
   sortRows,
@@ -37,13 +40,6 @@ export type PerformanceView = "dashboard" | "performance" | "appraisals";
 
 interface PerformancePageProps {
   view: PerformanceView;
-}
-
-function getPaginationItems(page: number, pageCount: number): Array<number | "ellipsis"> {
-  if (pageCount <= 5) return Array.from({ length: pageCount }, (_, index) => index + 1);
-  if (page <= 3) return [1, 2, 3, "ellipsis", pageCount - 1, pageCount];
-  if (page >= pageCount - 2) return [1, 2, "ellipsis", pageCount - 2, pageCount - 1, pageCount];
-  return [1, "ellipsis", page - 1, page, page + 1, "ellipsis", pageCount];
 }
 
 const APPRAISALS = [
@@ -70,26 +66,28 @@ for (let index = 11; index <= 90; index += 1) {
   });
 }
 
-function PaginationControls({ page, pageCount, onPageChange }: {
-  page: number;
-  pageCount: number;
-  onPageChange: (page: number) => void;
-}) {
-  return (
-    <div className="performance-pagination__controls">
-      <button type="button" className="btn-secondary pagination-edge" disabled={page === 1} onClick={() => onPageChange(1)} aria-label="First page">«</button>
-      <button type="button" className="btn-secondary pagination-edge" disabled={page === 1} onClick={() => onPageChange(page - 1)} aria-label="Previous page">‹</button>
-      {getPaginationItems(page, pageCount).map((item, index) =>
-        item === "ellipsis" ? (
-          <span className="performance-pagination__ellipsis" key={`ellipsis-${index}`}>…</span>
-        ) : (
-          <button type="button" className={`btn-secondary pagination-number ${item === page ? "is-active" : ""}`} key={item} onClick={() => onPageChange(item)} aria-current={item === page ? "page" : undefined}>{item}</button>
-        ),
-      )}
-      <button type="button" className="btn-secondary pagination-edge" disabled={page === pageCount} onClick={() => onPageChange(page + 1)} aria-label="Next page">›</button>
-      <button type="button" className="btn-secondary pagination-edge" disabled={page === pageCount} onClick={() => onPageChange(pageCount)} aria-label="Last page">»</button>
-    </div>
-  );
+type AppraisalRecord = (typeof ALL_APPRAISALS)[number];
+type AppraisalSortKey = "type" | "appraisal" | "by" | "created";
+
+interface AppraisalSort {
+  key: AppraisalSortKey;
+  direction: Exclude<SortDirection, null>;
+}
+
+function appraisalSortValue(
+  row: AppraisalRecord,
+  key: AppraisalSortKey,
+): SortValue {
+  switch (key) {
+    case "type":
+      return row.type;
+    case "appraisal":
+      return row.appraisal;
+    case "by":
+      return row.by;
+    case "created":
+      return dateSortValue(row.created);
+  }
 }
 
 function GridFilterPopover({
@@ -1260,7 +1258,7 @@ function FeedbackGrid() {
                   <td>{row.month}</td><td>{row.attendance}</td><td>{row.paceScore}</td><td>{row.percentage}</td>
                   <td><FeedbackStatusBadge status={row.teamLead.status} /></td>
                   <td><FeedbackStatusBadge status={row.hr.status} /></td>
-                  <td><button type="button" className="btn-secondary" onClick={(event) => { event.stopPropagation(); setSelected(row); }}>View Details</button></td>
+                  <td><button type="button" className="btn-secondary performance-view-details" onClick={(event) => { event.stopPropagation(); setSelected(row); }}>View Details</button></td>
                 </tr>
               ))}
             </tbody>
@@ -1503,7 +1501,8 @@ function AppraisalsGrid() {
   const [appliedFilters, setAppliedFilters] = useState(defaultFilters);
   const [draftFilters, setDraftFilters] = useState(defaultFilters);
   const [page, setPage] = useState(1);
-  const [selectedAppraisal, setSelectedAppraisal] = useState<(typeof ALL_APPRAISALS)[number] | null>(null);
+  const [sort, setSort] = useState<AppraisalSort | null>(null);
+  const [selectedAppraisal, setSelectedAppraisal] = useState<AppraisalRecord | null>(null);
   const filtered = ALL_APPRAISALS.filter((row) => {
     const createdDate = toDateInputValue(row.created);
     return (
@@ -1520,8 +1519,36 @@ function AppraisalsGrid() {
         (createdDate !== "" && createdDate <= appliedFilters.endDate))
     );
   });
-  const pageCount = Math.max(1, Math.ceil(filtered.length / 10));
-  const rows = filtered.slice((page - 1) * 10, page * 10);
+  function toggleSort(key: AppraisalSortKey) {
+    setPage(1);
+    setSort((current) => ({
+      key,
+      direction:
+        current?.key === key && current.direction === "ascending"
+          ? "descending"
+          : "ascending",
+    }));
+  }
+
+  const sorted = useMemo(
+    () =>
+      sortRows(
+        filtered,
+        sort?.direction ?? null,
+        (row) => (sort ? appraisalSortValue(row, sort.key) : null),
+        sort?.key === "created" ? compareNumberValues : compareTextValues,
+      ),
+    [filtered, sort],
+  );
+  const pageCount = Math.max(1, Math.ceil(sorted.length / 10));
+  const rows = sorted.slice((page - 1) * 10, page * 10);
+  const renderSortHeader = (label: string, key: AppraisalSortKey) => (
+    <SortableTableHeader
+      label={label}
+      direction={sort?.key === key ? sort.direction : null}
+      onSort={() => toggleSort(key)}
+    />
+  );
   return (
     <div className="performance-page">
       <header className="performance-heading">
@@ -1535,7 +1562,7 @@ function AppraisalsGrid() {
         <div className="performance-grid-card__head">
           <div><h2>My Appraisals</h2><p>10 records per page · Historical appraisal records</p></div>
           <div className="performance-grid-actions">
-            <label className="performance-search"><span aria-hidden="true">⌕</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search" /></label>
+            <label className="performance-search"><span aria-hidden="true">⌕</span><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search" /></label>
             <GridFilterPopover
               label="Appraisals"
               open={filterOpen}
@@ -1603,8 +1630,8 @@ function AppraisalsGrid() {
         </div>
         <div className="performance-table-wrap">
           <table className="performance-table appraisal-table">
-            <thead><tr><th>Appraisal Type</th><th>Appraisal</th><th>Appraised By</th><th>Created At</th><th>Action</th></tr></thead>
-            <tbody>{rows.map((row) => <tr key={`${row.type}-${row.created}-${row.appraisal}`}><td>{row.type}</td><td>{row.appraisal}</td><td>{row.by}</td><td>{row.created}</td><td><button type="button" className="btn-secondary" onClick={() => setSelectedAppraisal(row)}>View Details</button></td></tr>)}</tbody>
+            <thead><tr>{renderSortHeader("Appraisal Type", "type")}{renderSortHeader("Appraisal", "appraisal")}{renderSortHeader("Appraised By", "by")}{renderSortHeader("Created At", "created")}<SortableTableHeader label="Action" sortable={false} /></tr></thead>
+            <tbody>{rows.map((row) => <tr key={`${row.type}-${row.created}-${row.appraisal}`}><td>{row.type}</td><td>{row.appraisal}</td><td>{row.by}</td><td>{row.created}</td><td><button type="button" className="btn-secondary performance-view-details" onClick={() => setSelectedAppraisal(row)}>View Details</button></td></tr>)}</tbody>
           </table>
         </div>
         <div className="performance-pagination">

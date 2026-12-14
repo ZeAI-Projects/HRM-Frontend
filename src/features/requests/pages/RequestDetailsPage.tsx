@@ -4,6 +4,7 @@ import { CheckIcon, CloseIcon, ListMenuIcon } from "@/assets/icons";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { ROUTES } from "@/constants/routes";
 import { requestService } from "@/features/requests/services/requestService";
+import { formatRequestTime } from "@/features/requests/utils/formatRequestTime";
 import type {
   ApprovalState,
   EmployeeRequest,
@@ -27,16 +28,6 @@ function formatDate(date: string): string {
     day: "2-digit",
     month: "short",
     year: "numeric",
-  });
-}
-
-function formatTime(time?: string): string {
-  if (!time) return "—";
-  const [hours, minutes] = time.split(":").map(Number);
-  if (Number.isNaN(hours) || Number.isNaN(minutes)) return time;
-  return new Date(2000, 0, 1, hours, minutes).toLocaleTimeString("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
   });
 }
 
@@ -360,11 +351,11 @@ export function RequestDetailsPage({ kind }: RequestDetailsPageProps) {
               <SummaryField label="Employee ID" value={request.employeeId} />
               <SummaryField
                 label="Start Time"
-                value={formatTime(request.startTime)}
+                value={formatRequestTime(request.startTime)}
               />
               <SummaryField
                 label="End Time"
-                value={formatTime(request.endTime)}
+                value={formatRequestTime(request.endTime)}
               />
               <SummaryField
                 label="Permission Date"
@@ -459,7 +450,7 @@ export function RequestDetailsPage({ kind }: RequestDetailsPageProps) {
                     <strong>{stage.label}</strong>
                     <span className="request-detail-approval__state">
                       {stage.requested
-                        ? `${formatShortDate(request.requestedOn)}${request.requestedTime ? ` · ${formatTime(request.requestedTime)}` : ""}`
+                        ? `${formatShortDate(request.requestedOn)}${request.requestedTime ? ` · ${formatRequestTime(request.requestedTime)}` : ""}`
                         : approvalStageText(stage.state, stage.reviewedOn)}
                     </span>
                   </div>

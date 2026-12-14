@@ -2,6 +2,8 @@
   display: flex;
   flex-direction: column;
   gap: 22px;
+  width: calc(100% - 28px);
+  margin: 6px auto 0;
 }
 
 .lop-marker {
@@ -28,12 +30,26 @@
   justify-content: space-between;
   align-items: flex-end;
   gap: 18px;
+  margin-bottom: 6px;
 }
 
 .requests-page__title {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 20px;
+}
+
+.requests-page__heading .page-back-button {
+  width: 46px;
+  height: 46px;
+  flex-basis: 46px;
+  margin-left: 2px;
+  margin-right: -2px;
+}
+
+.requests-page__heading .page-back-button svg {
+  width: 20px;
+  height: 20px;
 }
 
 .requests-page__heading h1,
@@ -41,6 +57,7 @@
   margin: 0;
   color: var(--color-heading);
   font-size: clamp(28px, 3vw, 38px);
+  line-height: 1.12;
   letter-spacing: -0.035em;
 }
 
@@ -49,6 +66,7 @@
   margin: 5px 0 0;
   color: var(--color-text-muted);
   font-size: 15px;
+  line-height: 1.2;
 }
 
 .requests-page__eyebrow {
@@ -301,15 +319,8 @@
   gap: 18px;
 }
 
-.requests-page--wfh .requests-page__heading h1 {
-  font-size: 36px;
-  line-height: 1.08;
-}
-
-.requests-page--wfh .requests-page__heading p {
-  margin-top: 7px;
-  color: #9a9ab2;
-  font-size: 14px;
+.requests-page--wfh .requests-page__heading {
+  margin-bottom: 10px;
 }
 
 .requests-page--wfh .btn-primary {
@@ -633,42 +644,6 @@
   font-size: 11px;
 }
 
-.requests-pagination > div {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.requests-pagination .btn-secondary {
-  height: 32px;
-  padding: 0 11px;
-  font-size: 11px;
-}
-
-.pagination-edge {
-  min-width: 32px;
-  padding: 0 !important;
-}
-
-.pagination-number {
-  min-width: 32px;
-  height: 32px;
-  padding: 0 8px;
-  background: var(--color-surface);
-}
-
-.pagination-number.is-active {
-  background: var(--color-primary);
-  color: #fff;
-  border-color: var(--color-primary);
-}
-
-.pagination-ellipsis {
-  min-width: 20px;
-  text-align: center;
-  color: var(--color-text-muted);
-}
-
 .request-action-icons {
   display: flex;
   align-items: center;
@@ -943,8 +918,8 @@
     flex-direction: column;
   }
 
-  .requests-pagination > div {
+  .requests-pagination .pagination-controls {
     width: 100%;
-    justify-content: space-between;
+    justify-content: center;
   }
 }

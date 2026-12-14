@@ -149,7 +149,7 @@ describe("performance feedback details modal", () => {
   it("shows a completed TL with an unsent HR review as incomplete", () => {
     const secondPageButton = Array.from(
       container.querySelectorAll<HTMLButtonElement>(
-        ".performance-pagination__controls button",
+        ".pagination-controls button",
       ),
     ).find((button) => button.textContent?.trim() === "2");
     expect(secondPageButton).not.toBeUndefined();
