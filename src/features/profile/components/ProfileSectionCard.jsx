@@ -248,7 +248,12 @@ function DocumentsContent({ values }) {
   );
 }
 
-export default function ProfileSectionCard({ section, values, onEdit }) {
+export default function ProfileSectionCard({
+  section,
+  values,
+  onEdit,
+  readOnly = false,
+}) {
   const [expanded, setExpanded] = useState(true);
 
   function renderContent() {
@@ -272,15 +277,17 @@ export default function ProfileSectionCard({ section, values, onEdit }) {
           <p>{section.subtitle}</p>
         </div>
         <div className="profile-section-card__actions">
-          <button
-            className="profile-edit-button"
-            type="button"
-            onClick={onEdit}
-            aria-label={`Edit ${section.title}`}
-          >
-            <EditIcon />
-            <span>Edit</span>
-          </button>
+          {!readOnly && (
+            <button
+              className="profile-edit-button"
+              type="button"
+              onClick={onEdit}
+              aria-label={`Edit ${section.title}`}
+            >
+              <EditIcon />
+              <span>Edit</span>
+            </button>
+          )}
           <button
             className="profile-section-card__toggle"
             type="button"

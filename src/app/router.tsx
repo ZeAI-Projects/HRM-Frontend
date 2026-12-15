@@ -9,6 +9,9 @@ import {
 } from "@/features/authentication/roles";
 import { DashboardPage } from "@/features/dashboard/pages/DashboardPage";
 import { RoleDashboardPage } from "@/features/dashboard/pages/RoleDashboardPage";
+import { ResourceProfilePage } from "@/features/teamLead/pages/ResourceProfilePage";
+import { TeamDirectoryPage } from "@/features/teamLead/pages/TeamDirectoryPage";
+import { TeamLeadDashboardPage } from "@/features/teamLead/pages/TeamLeadDashboardPage";
 import { InternalJobPostingPage } from "@/features/recruitment/ijp";
 import { JobReferralsPage } from "@/features/recruitment/referrals";
 import { TrainingPage } from "@/features/recruitment/training";
@@ -192,7 +195,23 @@ function AppRoutes() {
             path={ROUTES.TEAM_LEAD_DASHBOARD}
             element={
               <RequireRole role="team-lead">
-                <RoleDashboardPage roleId="team-lead" />
+                <TeamLeadDashboardPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path={ROUTES.TEAM_LEAD_DIRECTORY}
+            element={
+              <RequireRole role="team-lead">
+                <TeamDirectoryPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path={ROUTES.TEAM_LEAD_RESOURCE_PROFILE}
+            element={
+              <RequireRole role="team-lead">
+                <ResourceProfilePage />
               </RequireRole>
             }
           />

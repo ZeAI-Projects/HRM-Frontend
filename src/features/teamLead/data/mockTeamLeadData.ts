@@ -1,0 +1,946 @@
+import { ROUTES } from "@/constants/routes";
+import { getDemoRoleConfig } from "@/features/authentication/roles";
+import type {
+  AttendanceRangeKey,
+  AttendanceRangeStats,
+  AttendanceSessionState,
+  DashboardSnapshot,
+  NotificationItem,
+} from "@/features/dashboard/types/dashboard.types";
+import type {
+  ClockedInStatus,
+  FeedbackStatus,
+  TeamAttendanceSeries,
+  TeamAvailabilityDay,
+  TeamMemberProfile,
+  TeamMemberRecord,
+  TeamUpdateItem,
+} from "@/features/teamLead/types/teamLead.types";
+
+export const TEAM_PROJECTS = [
+  "LabX",
+  "ZeKA HRM",
+  "RevClass",
+  "Project alpha",
+] as const;
+
+export const INITIAL_TL_ATTENDANCE: AttendanceSessionState = {
+  status: "before",
+  clockInTime: null,
+  clockOutTime: null,
+  breakMinutes: 0,
+  todayMinutes: 0,
+  weeklyMinutesBase: 1890, // 31h 30m before check-in (5_TL)
+  dailyAvgMinutesBase: 473, // 7h 53m
+};
+
+const TL_PERSONAL_RANGE_STATS: Record<AttendanceRangeKey, AttendanceRangeStats> = {
+  "5d": {
+    label: "Last 5 days",
+    bars: [
+      { label: "Mon, 02", hours: 7.7 },
+      { label: "Tue, 03", hours: 7.8 },
+      { label: "Wed, 04", hours: 8.2 },
+      { label: "Thu, 05", hours: 7.8 },
+      { label: "Fri, 06", hours: 0 },
+    ],
+    presentDays: 4,
+    onLeaveDays: 0,
+    absentDays: 0,
+    totalWorkdays: 4,
+    onTimeClockIns: 3,
+    onTimeTotal: 4,
+    summaryNote: "Four workdays completed; today's clock-in is pending.",
+  },
+  "3m": {
+    label: "Last 3 months",
+    bars: [
+      { label: "Aug", hours: 7.9 },
+      { label: "Sep", hours: 8.1 },
+      { label: "Oct", hours: 8.0 },
+      { label: "Nov W1", hours: 7.8 },
+      { label: "Nov W2", hours: 7.7 },
+    ],
+    presentDays: 58,
+    onLeaveDays: 2,
+    absentDays: 0,
+    totalWorkdays: 60,
+    onTimeClockIns: 56,
+    onTimeTotal: 60,
+    summaryNote: "Consistent 96.7% attendance across the last 3 months.",
+  },
+  "12m": {
+    label: "Last 12 months",
+    bars: [
+      { label: "Q1", hours: 8.0 },
+      { label: "Q2", hours: 7.8 },
+      { label: "Q3", hours: 8.1 },
+      { label: "Oct", hours: 7.9 },
+      { label: "Nov", hours: 7.7 },
+    ],
+    presentDays: 229,
+    onLeaveDays: 9,
+    absentDays: 2,
+    totalWorkdays: 240,
+    onTimeClockIns: 222,
+    onTimeTotal: 240,
+    summaryNote: "Annual attendance rate stands at 95.4%.",
+  },
+};
+
+export const INITIAL_TL_NOTIFICATIONS: NotificationItem[] = [
+  {
+    id: "tl-n1",
+    title: "Leave Request Approved",
+    description: "Your leave request has been approved.",
+    time: "10 min ago",
+    read: false,
+    route: ROUTES.LEAVES,
+  },
+  {
+    id: "tl-n2",
+    title: "Attendance Correction",
+    description: "Your attendance correction is pending.",
+    time: "30 min ago",
+    read: false,
+    route: ROUTES.TEAM_LEAD_DASHBOARD,
+  },
+  {
+    id: "tl-n3",
+    title: "New Policy Published",
+    description: "A new company policy is available.",
+    time: "1 hour ago",
+    read: false,
+    route: ROUTES.POLICIES,
+  },
+  {
+    id: "tl-n4",
+    title: "Team Announcement",
+    description: "A new announcement was shared.",
+    time: "2 hours ago",
+    read: false,
+    route: ROUTES.ANNOUNCEMENTS,
+  },
+  {
+    id: "tl-n5",
+    title: "Payslip Available",
+    description: "Your latest payslip is ready.",
+    time: "Yesterday",
+    read: false,
+    route: ROUTES.PAYROLL,
+  },
+  {
+    id: "tl-n6",
+    title: "Permission Requests Pending",
+    description: "4 team permission requests await review.",
+    time: "Yesterday",
+    read: false,
+    route: ROUTES.PERMISSIONS,
+  },
+  {
+    id: "tl-n7",
+    title: "Feedback Cycle Reminder",
+    description: "5 team feedback entries awaiting completion.",
+    time: "2 days ago",
+    read: false,
+    route: ROUTES.PERFORMANCE,
+  },
+  {
+    id: "tl-n8",
+    title: "WFH Request Update",
+    description: "2 work from home requests submitted by your team.",
+    time: "3 days ago",
+    read: false,
+    route: ROUTES.WFH,
+  },
+  {
+    id: "tl-n9",
+    title: "Sprint Capacity Plan",
+    description: "Updated sprint allocation sheet uploaded.",
+    time: "4 days ago",
+    read: false,
+    route: ROUTES.TEAM_LEAD_DIRECTORY,
+  },
+  {
+    id: "tl-n10",
+    title: "Monthly Town Hall",
+    description: "Join the company update on Friday, 13 Nov at 3:00 PM.",
+    time: "5 days ago",
+    read: false,
+    route: ROUTES.ANNOUNCEMENTS,
+  },
+];
+
+export function buildTlPersonalRanges(
+  attendance: AttendanceSessionState,
+): Record<AttendanceRangeKey, AttendanceRangeStats> {
+  const todayHours = Number((attendance.todayMinutes / 60).toFixed(1));
+  const fiveDay = TL_PERSONAL_RANGE_STATS["5d"];
+  const isDone =
+    attendance.status === "checked-out" ||
+    attendance.status === "checked-in" ||
+    attendance.status === "on-break";
+
+  return {
+    ...TL_PERSONAL_RANGE_STATS,
+    "5d": {
+      ...fiveDay,
+      bars: fiveDay.bars.map((bar, idx) =>
+        idx === fiveDay.bars.length - 1 ? { ...bar, hours: todayHours } : bar,
+      ),
+      presentDays: isDone ? 5 : 4,
+      totalWorkdays: isDone ? 5 : 4,
+      onTimeClockIns: isDone ? 4 : 3,
+      onTimeTotal: isDone ? 5 : 4,
+      summaryNote: isDone
+        ? "All five workdays logged for the week."
+        : fiveDay.summaryNote,
+    },
+  };
+}
+
+export function buildTlPersonalSnapshot(
+  attendance: AttendanceSessionState,
+  notifications: NotificationItem[],
+): DashboardSnapshot {
+  const tlConfig = getDemoRoleConfig("team-lead");
+  return {
+    employee: {
+      id: tlConfig.user.id,
+      name: tlConfig.user.name,
+      initials: tlConfig.user.initials,
+      email: tlConfig.user.email,
+      role: tlConfig.user.role,
+      scheduledShift: "09:00 AM",
+      shiftLabel: "Standard workday",
+    },
+    snapshotDateLabel:
+      "Here's your work snapshot for Friday, 06 November 2026.",
+    attendance,
+    kpis: {
+      workingDaysLeft: 16,
+      workingDaysNote: "Total days left in November",
+      leavesAvailable: 6,
+      leavesNote: "Total available leaves for this year",
+      permissionHoursLeft: 3.5,
+      permissionNote: "Total left from the monthly allowance",
+      hoursClockedNote: "Total so far this month",
+    },
+    ranges: buildTlPersonalRanges(attendance),
+    announcements: [
+      {
+        id: "tl-ann-1",
+        title: "2027 benefits enrollment opens soon · HR Manager",
+        summary: "Review plan options and update your selections starting 10 Nov...",
+        date: "05 Nov 2026",
+      },
+      {
+        id: "tl-ann-2",
+        title: "Monthly town hall - November · HR Manager",
+        summary: "Join the company update on Friday, 13 Nov at 3:00 PM...",
+        date: "04 Nov 2026",
+      },
+    ],
+    upcomingHolidays: [
+      {
+        id: "tl-hol-1",
+        month: "DEC",
+        day: "25",
+        name: "Christmas",
+        weekday: "Friday",
+        type: "Public",
+      },
+      {
+        id: "tl-hol-2",
+        month: "JAN",
+        day: "1",
+        name: "New Year",
+        weekday: "Saturday",
+        type: "Public",
+      },
+    ],
+    teamBirthdays: [
+      {
+        id: "tl-bday-1",
+        name: "Rahul Kumar",
+        initials: "RK",
+        roleDept: "Finance Associate · Finance",
+        message: "Happy Birthday, Rahul!",
+        subMessage: "Have a wonderful birthday and a great year ahead.",
+        dateLabel: "TODAY · DEC 15",
+      },
+      {
+        id: "tl-bday-2",
+        name: "Ananya Iyer",
+        initials: "AI",
+        roleDept: "Product Designer · Design",
+        message: "Happy Birthday, Ananya!",
+        subMessage: "Wishing you creativity and success all year!",
+        dateLabel: "DEC 18",
+      },
+      {
+        id: "tl-bday-3",
+        name: "Vikram Seth",
+        initials: "VS",
+        roleDept: "Senior Engineer · Platform",
+        message: "Happy Birthday, Vikram!",
+        subMessage: "Cheers to another great milestone ahead!",
+        dateLabel: "DEC 21",
+      },
+    ],
+    notifications,
+  };
+}
+
+export const TEAM_ATTENDANCE_RANGES: Record<
+  AttendanceRangeKey,
+  TeamAttendanceSeries
+> = {
+  "5d": {
+    label: "Last 5 days",
+    xAxisLabel: "Day of week",
+    maxValue: 12,
+    bars: [
+      { label: "Mon", presentCount: 8 },
+      { label: "Tue", presentCount: 10 },
+      { label: "Wed", presentCount: 7 },
+      { label: "Thu", presentCount: 11 },
+      { label: "Fri", presentCount: 9 },
+    ],
+  },
+  "3m": {
+    label: "Last 3 months",
+    xAxisLabel: "Month",
+    maxValue: 12,
+    bars: [
+      { label: "Jul", presentCount: 10 },
+      { label: "Aug", presentCount: 11 },
+      { label: "Sep", presentCount: 9 },
+      { label: "Oct", presentCount: 11 },
+      { label: "Nov", presentCount: 10 },
+    ],
+  },
+  "12m": {
+    label: "Last 12 months",
+    xAxisLabel: "Period",
+    maxValue: 12,
+    bars: [
+      { label: "Q1", presentCount: 11 },
+      { label: "Q2", presentCount: 10 },
+      { label: "Q3", presentCount: 9 },
+      { label: "Oct", presentCount: 11 },
+      { label: "Nov", presentCount: 10 },
+    ],
+  },
+};
+
+export const TEAM_AVAILABILITY_DAYS: TeamAvailabilityDay[] = [
+  {
+    id: "2026-11-06",
+    label: "Friday, 06 November 2026",
+    clockedIn: 9,
+    notClockedIn: 1,
+    onLeave: 2,
+  },
+  {
+    id: "2026-11-05",
+    label: "Thursday, 05 November 2026",
+    clockedIn: 11,
+    notClockedIn: 0,
+    onLeave: 1,
+  },
+  {
+    id: "2026-11-04",
+    label: "Wednesday, 04 November 2026",
+    clockedIn: 7,
+    notClockedIn: 2,
+    onLeave: 3,
+  },
+];
+
+export const INITIAL_TEAM_UPDATES: TeamUpdateItem[] = [
+  {
+    id: "upd-leave",
+    title: "Leave Approval Pending",
+    description: "Leave requests awaiting approval.",
+    count: 4,
+    icon: "calendar",
+    route: ROUTES.LEAVES,
+  },
+  {
+    id: "upd-perm",
+    title: "Permission Approval Pending",
+    description: "Permission requests awaiting approval.",
+    count: 4,
+    icon: "clock",
+    route: ROUTES.PERMISSIONS,
+  },
+  {
+    id: "upd-wfh",
+    title: "Work From Home Approval Pending",
+    description: "WFH requests awaiting approval.",
+    count: 2,
+    icon: "home",
+    route: ROUTES.WFH,
+  },
+  {
+    id: "upd-feedback",
+    title: "Feedback Pending",
+    description: "Employee feedback awaiting completion.",
+    count: 5,
+    icon: "chat",
+    route: ROUTES.PERFORMANCE,
+  },
+];
+
+interface MemberSeed {
+  name: string;
+  designation: string;
+  department: string;
+  domain: string;
+  location: string;
+  projects: string[];
+  casualLeavesDays: number;
+  sickLeavesDays: number;
+  permissionHours: number;
+  clockedStatus: ClockedInStatus;
+  feedbackStatus: FeedbackStatus;
+  isAssigned: boolean;
+}
+
+const ASSIGNED_TEAM_SEEDS: MemberSeed[] = [
+  {
+    name: "Arjun Nair",
+    designation: "Frontend Developer",
+    department: "Engineering",
+    domain: "Product Engineering",
+    location: "Chennai, India",
+    projects: ["ZeKA HRM", "LabX", "RevClass"],
+    casualLeavesDays: 2,
+    sickLeavesDays: 2,
+    permissionHours: 2.5,
+    clockedStatus: "Not Yet",
+    feedbackStatus: "Pending",
+    isAssigned: true,
+  },
+  {
+    name: "Sneha Kulkarni",
+    designation: "UI/UX Designer",
+    department: "Design",
+    domain: "Product Design",
+    location: "Bengaluru, India",
+    projects: ["ZeKA HRM", "LabX", "RevClass", "Project alpha"],
+    casualLeavesDays: 1,
+    sickLeavesDays: 2,
+    permissionHours: 2,
+    clockedStatus: "Clocked",
+    feedbackStatus: "Completed",
+    isAssigned: true,
+  },
+  {
+    name: "Neha Kapoor",
+    designation: "QA Engineer",
+    department: "Quality Assurance",
+    domain: "Platform Quality",
+    location: "Pune, India",
+    projects: ["ZeKA HRM", "LabX", "Project alpha"],
+    casualLeavesDays: 5,
+    sickLeavesDays: 2,
+    permissionHours: 2.5,
+    clockedStatus: "Clocked",
+    feedbackStatus: "Completed",
+    isAssigned: true,
+  },
+  {
+    name: "Rohan Deshmukh",
+    designation: "Software Engineer",
+    department: "Engineering",
+    domain: "Backend Services",
+    location: "Hyderabad, India",
+    projects: ["ZeKA HRM"],
+    casualLeavesDays: 2,
+    sickLeavesDays: 2,
+    permissionHours: 3,
+    clockedStatus: "Leave",
+    feedbackStatus: "Completed",
+    isAssigned: true,
+  },
+  {
+    name: "Kavya Subramanian",
+    designation: "Product Analyst",
+    department: "Product",
+    domain: "Core HR Suite",
+    location: "Chennai, India",
+    projects: ["ZeKA HRM", "RevClass"],
+    casualLeavesDays: 0,
+    sickLeavesDays: 2,
+    permissionHours: 1,
+    clockedStatus: "Clocked",
+    feedbackStatus: "Completed",
+    isAssigned: true,
+  },
+  {
+    name: "Siddharth Rao",
+    designation: "DevOps Engineer",
+    department: "Infrastructure",
+    domain: "Cloud Platform",
+    location: "Bengaluru, India",
+    projects: ["ZeKA HRM", "LabX", "RevClass"],
+    casualLeavesDays: 2,
+    sickLeavesDays: 2,
+    permissionHours: 5,
+    clockedStatus: "Clocked",
+    feedbackStatus: "Pending",
+    isAssigned: true,
+  },
+  {
+    name: "Meera Krishnan",
+    designation: "Business Analyst",
+    department: "Operations",
+    domain: "Enterprise Delivery",
+    location: "Kochi, India",
+    projects: ["ZeKA HRM"],
+    casualLeavesDays: 1,
+    sickLeavesDays: 2,
+    permissionHours: 2,
+    clockedStatus: "Leave",
+    feedbackStatus: "Completed",
+    isAssigned: true,
+  },
+  {
+    name: "Devansh Mehta",
+    designation: "Senior React Developer",
+    department: "Engineering",
+    domain: "Frontend Architecture",
+    location: "Mumbai, India",
+    projects: ["ZeKA HRM", "LabX"],
+    casualLeavesDays: 2,
+    sickLeavesDays: 2,
+    permissionHours: 1.5,
+    clockedStatus: "Clocked",
+    feedbackStatus: "Completed",
+    isAssigned: true,
+  },
+  {
+    name: "Ishita Chatterjee",
+    designation: "Full Stack Developer",
+    department: "Engineering",
+    domain: "Product Engineering",
+    location: "Kolkata, India",
+    projects: ["LabX", "RevClass"],
+    casualLeavesDays: 4,
+    sickLeavesDays: 2,
+    permissionHours: 0,
+    clockedStatus: "Clocked",
+    feedbackStatus: "Completed",
+    isAssigned: true,
+  },
+  {
+    name: "Pranav Joshi",
+    designation: "Automation Test Lead",
+    department: "Quality Assurance",
+    domain: "Release Engineering",
+    location: "Pune, India",
+    projects: ["RevClass", "Project alpha"],
+    casualLeavesDays: 3,
+    sickLeavesDays: 2,
+    permissionHours: 2,
+    clockedStatus: "Clocked",
+    feedbackStatus: "Completed",
+    isAssigned: true,
+  },
+  {
+    name: "Nandini Pillai",
+    designation: "Technical Writer",
+    department: "Product",
+    domain: "Documentation & Enablement",
+    location: "Chennai, India",
+    projects: ["ZeKA HRM", "Project alpha"],
+    casualLeavesDays: 2,
+    sickLeavesDays: 1,
+    permissionHours: 1.5,
+    clockedStatus: "Clocked",
+    feedbackStatus: "Completed",
+    isAssigned: true,
+  },
+  {
+    name: "Varun Malhotra",
+    designation: "API Integration Specialist",
+    department: "Engineering",
+    domain: "Integrations",
+    location: "Gurugram, India",
+    projects: ["LabX", "Project alpha"],
+    casualLeavesDays: 3,
+    sickLeavesDays: 2,
+    permissionHours: 1,
+    clockedStatus: "Clocked",
+    feedbackStatus: "Completed",
+    isAssigned: true,
+  },
+];
+
+const FIRST_NAMES = [
+  "Aarav",
+  "Diya",
+  "Kabir",
+  "Tanya",
+  "Vikram",
+  "Shruti",
+  "Aditya",
+  "Pooja",
+  "Nikhil",
+  "Ritu",
+  "Harsh",
+  "Lavanya",
+  "Gaurav",
+  "Swati",
+  "Kunal",
+  "Pallavi",
+  "Manish",
+  "Rhea",
+  "Deepak",
+  "Sonal",
+];
+
+const LAST_NAMES = [
+  "Verma",
+  "Iyer",
+  "Patel",
+  "Sharma",
+  "Menon",
+  "Bhatt",
+  "Saxena",
+  "Agarwal",
+  "Kulkarni",
+  "Rao",
+  "Seth",
+  "Choudhary",
+  "Bansal",
+  "Mishra",
+  "Sinha",
+  "Trivedi",
+  "Jain",
+  "Kapoor",
+  "Srinivasan",
+  "Sen",
+];
+
+const DESIGNATIONS = [
+  "Software Engineer",
+  "Frontend Developer",
+  "Backend Developer",
+  "QA Analyst",
+  "Product Designer",
+  "Data Analyst",
+  "Systems Engineer",
+  "Associate Consultant",
+];
+
+const DEPARTMENTS = [
+  "Engineering",
+  "Product",
+  "Quality Assurance",
+  "Design",
+  "Operations",
+];
+
+const LOCATIONS = [
+  "Chennai, India",
+  "Bengaluru, India",
+  "Hyderabad, India",
+  "Pune, India",
+  "Mumbai, India",
+];
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function formatEmpId(index: number): string {
+  return `ZeAI${String(index + 5).padStart(3, "0")}`;
+}
+
+function buildMemberProfile(
+  id: string,
+  seed: MemberSeed,
+  index: number,
+): TeamMemberProfile {
+  const slug = seed.name.toLowerCase().replace(/[^a-z0-9]+/g, ".");
+  const workEmail = `${slug}@zeaisoft.com`;
+  const personalEmail = `${slug}@email.com`;
+  const phoneSuffix = String(41000 + index * 137).slice(-5);
+  const phone = `+91 98765 ${phoneSuffix}`;
+  const emergencyName = `${seed.name.split(" ")[0]} Family`;
+  const bloodGroups = ["O+", "A+", "B+", "AB+", "O-"];
+  const joinedMonths = ["18 Feb 2022", "11 Jul 2023", "04 Mar 2024", "19 Sep 2021"];
+  const degrees = [
+    {
+      qualification: "Bachelor of Technology (B.Tech)",
+      institution: "Anna University, Chennai",
+      specialization: "Computer Science & Engineering",
+      year: "2020",
+    },
+    {
+      qualification: "Master of Science (M.Sc)",
+      institution: "University of Pune",
+      specialization: "Software Systems",
+      year: "2021",
+    },
+    {
+      qualification: "Master of Business Administration (MBA)",
+      institution: "Christ University, Bengaluru",
+      specialization: "Human Resource & Operations",
+      year: "2019",
+    },
+  ];
+  const degree = degrees[index % degrees.length];
+
+  return {
+    lastUpdated: "12 Jun 2025",
+    identity: {
+      name: seed.name,
+      employeeId: id,
+      email: workEmail,
+      designation: seed.designation,
+      status: seed.clockedStatus === "Leave" ? "On Leave" : "Active",
+      phone,
+      location: seed.location,
+      domain: seed.domain,
+      joinedDate: joinedMonths[index % joinedMonths.length],
+      department: seed.department,
+      manager: "Maya Chen",
+      tenure: index % 2 === 0 ? "3 years 4 mos" : "2 years 7 mos",
+      completion: 88 + (index % 10),
+      employmentType: "Full-time",
+    },
+    performanceKpis: {
+      productivity: 86 + (index % 11),
+      quality: 90 + (index % 8),
+      attendance: 91 + (index % 8),
+      results: 88 + (index % 10),
+    },
+    leaveSummary: {
+      casualLeaveDays: seed.casualLeavesDays,
+      sickLeaveDays: seed.sickLeavesDays,
+    },
+    personal: {
+      fullName: seed.name,
+      employeeId: id,
+      workEmail,
+      personalEmailDisplay: personalEmail,
+      phone,
+      dateOfBirth: "1996-05-18",
+      gender: index % 2 === 0 ? "Male" : "Female",
+      bloodGroup: bloodGroups[index % bloodGroups.length],
+      maritalStatus: index % 3 === 0 ? "Married" : "Single",
+      residentialAddress: `24, Lake View Road, Adyar, ${seed.location}`,
+      permanentAddress: `24, Lake View Road, Adyar, ${seed.location}`,
+      emergencyContacts: [
+        {
+          name: emergencyName,
+          relationship: "Spouse",
+          phone: `+91 98401 ${phoneSuffix}`,
+          email: `emergency.${slug}@email.com`,
+        },
+      ],
+    },
+    education: {
+      records: [
+        {
+          ...degree,
+          status: "Completed",
+        },
+        {
+          qualification: "Higher Secondary School",
+          institution: "National Public School",
+          specialization: "Mathematics & Computer Science",
+          year: "2015",
+          status: "Completed",
+        },
+      ],
+      skillsByCategory: [
+        {
+          category: "Technical",
+          skills: ["React", "TypeScript", "REST APIs"],
+        },
+        {
+          category: "Soft Skills",
+          skills: ["Communication", "Sprint Collaboration"],
+        },
+        {
+          category: "Other",
+          skills: seed.projects.slice(0, 2),
+        },
+      ],
+      certificationRecords: [
+        {
+          name: "Agile Delivery Practitioner",
+          issuer: "Scrum Alliance",
+          issued: "Mar 2024",
+          expires: "Expires Mar 2027",
+        },
+        {
+          name: "Enterprise Security Fundamentals",
+          issuer: "Coursera",
+          issued: "Nov 2023",
+          expires: "No expiry",
+        },
+      ],
+    },
+    professional: {
+      previousExperience: "4 years 2 months",
+      experience: [
+        {
+          company: "BrightCore Systems Pvt. Ltd.",
+          title: seed.designation,
+          employmentType: "Full-time",
+          description: `Delivered production features across ${seed.projects.join(", ")} modules with cross-functional engineering squads.`,
+          period: "10 Jan 2021 - 11 Feb 2023",
+          duration: "2 years 1 month",
+        },
+        {
+          company: "Nexa Digital Labs",
+          title: "Associate Engineer",
+          employmentType: "Full-time",
+          description:
+            "Built reusable interface modules, automated regression checks, and collaborated on sprint releases.",
+          period: "01 Jun 2019 - 31 Dec 2020",
+          duration: "1 year 7 months",
+        },
+      ],
+    },
+    documents: {
+      items: [
+        {
+          name: "Resume",
+          format: "PDF",
+          size: "1.8 MB",
+          uploaded: "12 Jun 2025",
+          color: "red",
+        },
+        {
+          name: "Aadhar Card",
+          format: "PDF",
+          size: "2.4 MB",
+          uploaded: "04 Apr 2022",
+          color: "blue",
+        },
+        {
+          name: "PAN",
+          format: "PDF",
+          size: "820 KB",
+          uploaded: "04 Apr 2022",
+          color: "green",
+        },
+        {
+          name: "Passport",
+          format: "JPG",
+          size: "1.1 MB",
+          uploaded: "18 Feb 2022",
+          color: "orange",
+        },
+        {
+          name: "10th Mark Sheet",
+          format: "PDF",
+          size: "640 KB",
+          uploaded: "18 Feb 2022",
+          color: "purple",
+        },
+        {
+          name: "12th Mark Sheet",
+          format: "PDF",
+          size: "740 KB",
+          uploaded: "18 Feb 2022",
+          color: "purple",
+        },
+      ],
+    },
+  };
+}
+
+function generateDirectoryMembers(): TeamMemberRecord[] {
+  const totalEmployees = 90;
+  const records: TeamMemberRecord[] = [];
+  const usedNames = new Set<string>();
+
+  for (let i = 0; i < ASSIGNED_TEAM_SEEDS.length; i += 1) {
+    const seed = ASSIGNED_TEAM_SEEDS[i];
+    usedNames.add(seed.name);
+    const id = formatEmpId(i);
+    records.push({
+      id,
+      name: seed.name,
+      initials: getInitials(seed.name),
+      designation: seed.designation,
+      department: seed.department,
+      projects: seed.projects,
+      casualLeavesDays: seed.casualLeavesDays,
+      sickLeavesDays: seed.sickLeavesDays,
+      permissionHours: seed.permissionHours,
+      clockedStatus: seed.clockedStatus,
+      feedbackStatus: seed.feedbackStatus,
+      isAssignedTeamMember: true,
+      profile: buildMemberProfile(id, seed, i),
+    });
+  }
+
+  for (let i = ASSIGNED_TEAM_SEEDS.length; i < totalEmployees; i += 1) {
+    const first = FIRST_NAMES[i % FIRST_NAMES.length];
+    const last = LAST_NAMES[(i * 3 + Math.floor(i / FIRST_NAMES.length)) % LAST_NAMES.length];
+    let name = `${first} ${last}`;
+    if (usedNames.has(name)) {
+      name = `${first} ${last} ${String.fromCharCode(65 + (i % 6))}`;
+    }
+    usedNames.add(name);
+
+    const projectSetCount = (i % 3) + 1;
+    const baseProject = TEAM_PROJECTS[i % TEAM_PROJECTS.length];
+    const extraProjects = TEAM_PROJECTS.filter((p) => p !== baseProject).slice(
+      0,
+      projectSetCount - 1,
+    );
+    const clockedPool: ClockedInStatus[] = [
+      "Clocked",
+      "Clocked",
+      "Clocked",
+      "Not Yet",
+      "Leave",
+    ];
+    const seed: MemberSeed = {
+      name,
+      designation: DESIGNATIONS[i % DESIGNATIONS.length],
+      department: DEPARTMENTS[i % DEPARTMENTS.length],
+      domain: "Product Delivery",
+      location: LOCATIONS[i % LOCATIONS.length],
+      projects: [baseProject, ...extraProjects],
+      casualLeavesDays: i % 5,
+      sickLeavesDays: (i % 2) + 1,
+      permissionHours: Number(((i % 6) * 0.5).toFixed(1)),
+      clockedStatus: clockedPool[i % clockedPool.length],
+      feedbackStatus: i % 4 === 0 ? "Pending" : "Completed",
+      isAssigned: false,
+    };
+    const id = formatEmpId(i);
+    records.push({
+      id,
+      name: seed.name,
+      initials: getInitials(seed.name),
+      designation: seed.designation,
+      department: seed.department,
+      projects: seed.projects,
+      casualLeavesDays: seed.casualLeavesDays,
+      sickLeavesDays: seed.sickLeavesDays,
+      permissionHours: seed.permissionHours,
+      clockedStatus: seed.clockedStatus,
+      feedbackStatus: seed.feedbackStatus,
+      isAssignedTeamMember: false,
+      profile: buildMemberProfile(id, seed, i),
+    });
+  }
+
+  return records;
+}
+
+export const MOCK_TEAM_DIRECTORY: TeamMemberRecord[] = generateDirectoryMembers();

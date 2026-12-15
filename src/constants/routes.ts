@@ -4,6 +4,8 @@ export const ROUTES = {
   LOGIN_ROLE: "/login/:role",
   DASHBOARD: "/dashboard",
   TEAM_LEAD_DASHBOARD: "/team-lead/dashboard",
+  TEAM_LEAD_DIRECTORY: "/team-lead/team-directory",
+  TEAM_LEAD_RESOURCE_PROFILE: "/team-lead/team-directory/:memberId",
   HR_EXECUTIVE_DASHBOARD: "/hr-executive/dashboard",
   HR_MANAGER_DASHBOARD: "/hr-manager/dashboard",
   SUPER_ADMIN_DASHBOARD: "/super-admin/dashboard",

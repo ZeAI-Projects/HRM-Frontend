@@ -16,9 +16,13 @@ import { ROUTES } from "@/constants/routes";
 import { signOutSession } from "@/features/authentication/authSlice";
 import { getDashboardRouteForRole } from "@/features/authentication/roles";
 import { markAllNotifsRead, markNotifRead } from "@/features/dashboard/dashboardSlice";
+import { markAllTlNotifsRead, markTlNotifRead } from "@/features/teamLead/teamLeadSlice";
+import type { NotificationItem } from "@/features/dashboard/types/dashboard.types";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import "./AppLayout.css";
+
+const EMPTY_NOTIFICATIONS: NotificationItem[] = [];
 
 interface NavMenuGroup {
   id: string;
@@ -75,7 +79,12 @@ export function AppLayout() {
   const theme = useAppSelector((s) => s.ui.theme);
   const banner = useAppSelector((s) => s.ui.banner);
   const user = useAppSelector((s) => s.auth.session.user);
-  const notifications = useAppSelector((s) => s.dashboard.snapshot?.notifications ?? []);
+  const employeeNotifications = useAppSelector(
+    (s) => s.dashboard.snapshot?.notifications ?? EMPTY_NOTIFICATIONS,
+  );
+  const tlNotifications = useAppSelector((s) => s.teamLead.notifications);
+  const isTeamLead = user.demoRole === "team-lead";
+  const notifications = isTeamLead ? tlNotifications : employeeNotifications;
 
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -101,6 +110,8 @@ export function AppLayout() {
   }, []);
 
   const homeDashboardRoute = getDashboardRouteForRole(user.demoRole);
+  const isTeamDirectoryActive =
+    isTeamLead && location.pathname.startsWith(ROUTES.TEAM_LEAD_DIRECTORY);
   const isDashboardActive =
     location.pathname === homeDashboardRoute ||
     location.pathname === ROUTES.DASHBOARD ||
@@ -144,6 +155,17 @@ export function AppLayout() {
             >
               Dashboard
             </button>
+
+            {isTeamLead && (
+              <button
+                type="button"
+                className={`app-nav__trigger ${isTeamDirectoryActive ? "is-active" : ""}`}
+                aria-current={isTeamDirectoryActive ? "page" : undefined}
+                onClick={() => handleNavigate(ROUTES.TEAM_LEAD_DIRECTORY)}
+              >
+                Team Directory
+              </button>
+            )}
 
             {NAV_GROUPS.map((group) => {
               const isOpen = openMenu === group.id;
@@ -234,7 +256,9 @@ export function AppLayout() {
                   <button
                     type="button"
                     className="notif-popover__mark"
-                    onClick={() => dispatch(markAllNotifsRead())}
+                    onClick={() =>
+                      dispatch(isTeamLead ? markAllTlNotifsRead() : markAllNotifsRead())
+                    }
                   >
                     Mark all read
                   </button>
@@ -249,7 +273,7 @@ export function AppLayout() {
                         type="button"
                         className={`notif-popover__item ${n.read ? "" : "is-unread"}`}
                         onClick={() => {
-                          dispatch(markNotifRead(n.id));
+                          dispatch(isTeamLead ? markTlNotifRead(n.id) : markNotifRead(n.id));
                           handleNavigate(n.route);
                         }}
                       >

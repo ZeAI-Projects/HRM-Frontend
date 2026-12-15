@@ -1,0 +1,372 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { Provider } from "react-redux";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const requestServiceMock = vi.hoisted(() => ({
+  getRequests: vi.fn(),
+}));
+
+vi.mock("@/features/requests/services/requestService", () => ({
+  requestService: requestServiceMock,
+}));
+
+import { AppRouter } from "@/app/router";
+import { store } from "@/app/store";
+import {
+  signInWithSso,
+  signOutSession,
+} from "@/features/authentication/authSlice";
+import { authService } from "@/features/authentication/services/authService";
+import { dashboardService } from "@/features/dashboard/services/dashboardService";
+import {
+  performTlResetAttendance,
+  setTlActiveTab,
+} from "@/features/teamLead/teamLeadSlice";
+import { API_ENDPOINTS } from "@/services/api/endpoints";
+
+describe("Team Lead dashboard, team directory, and resource profile", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(async () => {
+    (
+      globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }
+    ).IS_REACT_ACT_ENVIRONMENT = true;
+    window.localStorage.clear();
+    requestServiceMock.getRequests.mockResolvedValue([]);
+
+    vi.spyOn(authService, "signIn").mockImplementation(async (payload) =>
+      API_ENDPOINTS.auth.signIn.mockResponse(payload ?? { provider: "sso" }),
+    );
+    vi.spyOn(authService, "signOut").mockImplementation(async () => {
+      API_ENDPOINTS.auth.signOut.mockResponse();
+    });
+    vi.spyOn(dashboardService, "getDashboard").mockImplementation(async () =>
+      API_ENDPOINTS.dashboard.getSnapshot.mockResponse(),
+    );
+
+    await store.dispatch(signOutSession());
+    await store.dispatch(performTlResetAttendance());
+    store.dispatch(setTlActiveTab("personal"));
+
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  async function renderAt(pathname: string) {
+    act(() => root.unmount());
+    root = createRoot(container);
+    window.history.replaceState({}, "", pathname);
+    await act(async () => {
+      root.render(
+        <Provider store={store}>
+          <AppRouter />
+        </Provider>,
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+  }
+
+  function signInAs(role: "employee" | "team-lead") {
+    const session = API_ENDPOINTS.auth.signIn.mockResponse({
+      provider: "sso",
+      role,
+    });
+    store.dispatch(signInWithSso.fulfilled(session, `test-${role}`, role));
+  }
+
+  it("preserves Employee navigation without Team Directory while showing Team Directory for Team Lead", async () => {
+    signInAs("employee");
+    await renderAt("/dashboard");
+
+    const employeeNavButtons = Array.from(
+      container.querySelectorAll(".app-nav__trigger"),
+    ).map((el) => el.textContent?.trim());
+    expect(employeeNavButtons).not.toContain("Team Directory");
+    expect(container.querySelector(".welcome-card h1")?.textContent).toContain(
+      "John Doe",
+    );
+
+    await store.dispatch(signOutSession());
+    signInAs("team-lead");
+    await renderAt("/team-lead/dashboard");
+
+    const tlNavButtons = Array.from(
+      container.querySelectorAll(".app-nav__trigger"),
+    ).map((el) => el.textContent?.trim());
+    expect(tlNavButtons.slice(0, 2)).toEqual(["Dashboard", "Team Directory"]);
+    expect(container.querySelector(".welcome-card h1")?.textContent).toBe(
+      "Welcome back, Maya Chen!",
+    );
+    expect(container.querySelector(".role-pill")?.textContent).toBe(
+      "Team Lead",
+    );
+  });
+
+  it("supports TL My Dashboard clock-in/clock-out and Team Dashboard widgets & filters", async () => {
+    signInAs("team-lead");
+    await renderAt("/team-lead/dashboard");
+
+    expect(
+      container.querySelector('[role="tab"][aria-selected="true"]')?.textContent,
+    ).toBe("My Dashboard");
+
+    // Personal clock-in -> clock-out updates hours without affecting Employee
+    const clockInBtn = container.querySelector<HTMLButtonElement>(
+      ".checkin-full-btn",
+    );
+    expect(clockInBtn).not.toBeNull();
+    await act(async () => {
+      clockInBtn?.click();
+      await Promise.resolve();
+    });
+
+    const clockOutBtn = container.querySelector<HTMLButtonElement>(
+      ".checkin-actions .btn-danger-soft",
+    );
+    await act(async () => {
+      clockOutBtn?.click();
+      await Promise.resolve();
+    });
+    expect(container.textContent).toContain("39h 12m");
+
+    // Switch to Team Dashboard tab
+    const teamTab = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+    ).find((btn) => btn.textContent?.trim() === "Team Dashboard");
+    expect(teamTab).toBeDefined();
+
+    await act(async () => {
+      teamTab?.click();
+      await Promise.resolve();
+    });
+
+    const kpiValues = Array.from(
+      container.querySelectorAll(".tl-kpi-card .tl-kpi-value"),
+    ).map((el) => el.textContent?.trim());
+    expect(kpiValues).toEqual(["12", "9", "2", "1", "75%"]);
+
+    expect(container.textContent).toContain("Team Attendance");
+    expect(container.textContent).toContain("Team Availability");
+    expect(container.textContent).toContain("Team Members");
+    expect(container.textContent).toContain("Team Updates");
+    expect(container.textContent).toContain("Leave Approval Pending");
+
+    // Filter Team Members using Clocked Status popover
+    const membersFilterBtn = container.querySelector<HTMLButtonElement>(
+      '.tl-members-card button[aria-label="Filter team members"]',
+    );
+    await act(async () => {
+      membersFilterBtn?.click();
+      await Promise.resolve();
+    });
+
+    const statusSelect = container.querySelector<HTMLSelectElement>(
+      "#tl-members-status-select",
+    );
+    expect(statusSelect).not.toBeNull();
+    await act(async () => {
+      if (statusSelect) {
+        statusSelect.value = "Not Yet";
+        statusSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      await Promise.resolve();
+    });
+
+    const applyMemberFilterBtn = container.querySelector<HTMLButtonElement>(
+      ".tl-filter-popover .tl-btn-apply",
+    );
+    await act(async () => {
+      applyMemberFilterBtn?.click();
+      await Promise.resolve();
+    });
+
+    const visibleMemberRows = container.querySelectorAll(".tl-members-row");
+    expect(visibleMemberRows).toHaveLength(1);
+    expect(visibleMemberRows[0]?.textContent).toContain("Arjun Nair");
+
+    // Open All Employees multi-select and apply 1 selected member
+    const selectorTrigger = container.querySelector<HTMLButtonElement>(
+      ".tl-emp-selector__trigger",
+    );
+    await act(async () => {
+      selectorTrigger?.click();
+      await Promise.resolve();
+    });
+
+    const clearEmployeesBtn = container.querySelector<HTMLButtonElement>(
+      ".tl-emp-selector__links .tl-link-btn:not(.tl-link-btn--primary)",
+    );
+    await act(async () => {
+      clearEmployeesBtn?.click();
+      await Promise.resolve();
+    });
+
+    const firstCheckbox = container.querySelector<HTMLInputElement>(
+      '.tl-emp-selector__option input[type="checkbox"]',
+    );
+    await act(async () => {
+      firstCheckbox?.click();
+      await Promise.resolve();
+    });
+
+    const applyEmployeesBtn = container.querySelector<HTMLButtonElement>(
+      ".tl-emp-selector__footer .tl-btn-apply",
+    );
+    await act(async () => {
+      applyEmployeesBtn?.click();
+      await Promise.resolve();
+    });
+
+    const updatedKpis = Array.from(
+      container.querySelectorAll(".tl-kpi-card .tl-kpi-value"),
+    ).map((el) => el.textContent?.trim());
+    expect(updatedKpis[0]).toBe("1");
+  });
+
+  it("renders Team Directory grid, filters, project popover, kebab actions, and read-only Resource Profile", async () => {
+    signInAs("team-lead");
+    await renderAt("/team-lead/dashboard");
+
+    const dirNavBtn = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".app-nav__trigger"),
+    ).find((el) => el.textContent?.trim() === "Team Directory");
+    expect(dirNavBtn).toBeDefined();
+
+    await act(async () => {
+      dirNavBtn?.click();
+      await Promise.resolve();
+    });
+
+    expect(window.location.pathname).toBe("/team-lead/team-directory");
+    expect(container.querySelector(".tl-page-header h1")?.textContent).toBe(
+      "Team Directory",
+    );
+    expect(container.querySelectorAll(".tl-directory-table tbody tr")).toHaveLength(
+      10,
+    );
+    expect(
+      container.querySelector(".tl-directory-footer__summary")?.textContent,
+    ).toBe("Showing 1 - 10 of 90 Employees");
+
+    // Multi-project popover
+    const multiProjectBtn = container.querySelector<HTMLButtonElement>(
+      ".tl-project-trigger",
+    );
+    await act(async () => {
+      multiProjectBtn?.click();
+      await Promise.resolve();
+    });
+    expect(container.querySelector(".tl-project-popover")?.textContent).toContain(
+      "LabX",
+    );
+
+    // Kebab row action menu (exact 5 actions from 17_TL)
+    const kebabBtn =
+      container.querySelector<HTMLButtonElement>(".tl-kebab-btn");
+    await act(async () => {
+      kebabBtn?.click();
+      await Promise.resolve();
+    });
+
+    const menuItems = Array.from(
+      container.querySelectorAll(".tl-action-menu__btn"),
+    ).map((el) => el.textContent?.trim());
+    expect(menuItems).toEqual([
+      "Raise Feedback",
+      "Leaves",
+      "Permissions",
+      "Performance",
+      "Off-boarding",
+    ]);
+
+    // Filter popover with Feedback Status = Pending
+    const dirFilterBtn = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Open directory filters"]',
+    );
+    await act(async () => {
+      dirFilterBtn?.click();
+      await Promise.resolve();
+    });
+
+    const feedbackSelect = container.querySelector<HTMLSelectElement>(
+      "#tl-dir-feedback-select",
+    );
+    await act(async () => {
+      if (feedbackSelect) {
+        feedbackSelect.value = "Pending";
+        feedbackSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      await Promise.resolve();
+    });
+
+    const dirApplyBtn = container.querySelector<HTMLButtonElement>(
+      ".tl-dir-filter-popover .tl-btn-apply",
+    );
+    await act(async () => {
+      dirApplyBtn?.click();
+      await Promise.resolve();
+    });
+
+    const filteredRows = Array.from(
+      container.querySelectorAll(".tl-directory-table tbody tr"),
+    );
+    expect(filteredRows.length).toBeGreaterThan(0);
+    expect(
+      filteredRows.every((row) => row.textContent?.includes("Pending")),
+    ).toBe(true);
+
+    // Navigate to Resource Profile by clicking first employee name
+    const empButton = container.querySelector<HTMLButtonElement>(
+      ".tl-emp-cell-btn",
+    );
+    const empName = empButton?.querySelector("strong")?.textContent;
+    await act(async () => {
+      empButton?.click();
+      await Promise.resolve();
+    });
+
+    expect(window.location.pathname).toContain("/team-lead/team-directory/");
+    expect(container.querySelector(".profile-page__header h1")?.textContent).toBe(
+      `${empName} - Profile`,
+    );
+    expect(container.textContent).toContain("Performance KPI");
+    expect(container.textContent).toContain("Leave Summary");
+    // Read-only sections have no Edit button on Resource Profile (18_TL)
+    expect(container.querySelectorAll(".profile-edit-button")).toHaveLength(0);
+    // Shows all 6 documents including Resume and 12th Mark Sheet
+    expect(container.querySelectorAll(".profile-document")).toHaveLength(6);
+
+    // Back button returns to Team Directory
+    const backBtn = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Back to Team Directory"]',
+    );
+    await act(async () => {
+      backBtn?.click();
+      await Promise.resolve();
+    });
+    expect(window.location.pathname).toBe("/team-lead/team-directory");
+  });
+
+  it("keeps Employee My Profile editable even after TL Resource Profile readOnly support", async () => {
+    signInAs("employee");
+    await renderAt("/profile");
+
+    expect(container.querySelector(".profile-page__header h1")?.textContent).toBe(
+      "My Profile",
+    );
+    expect(
+      container.querySelectorAll(".profile-edit-button").length,
+    ).toBeGreaterThan(0);
+  });
+});
