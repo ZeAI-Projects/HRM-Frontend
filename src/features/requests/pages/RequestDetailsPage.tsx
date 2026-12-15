@@ -305,7 +305,12 @@ export function RequestDetailsPage({ kind }: RequestDetailsPageProps) {
               <SummaryField label="Project Name" value={request.projectName} />
               <SummaryField
                 label="Leave Type"
-                value={request.leaveType ? `${request.leaveType} Leave` : "—"}
+                value={
+                  request.leaveType &&
+                  request.leaveType.trim().toUpperCase() !== "LOP"
+                    ? `${request.leaveType} Leave`
+                    : "—"
+                }
               />
               <SummaryField
                 label="Leave Duration"

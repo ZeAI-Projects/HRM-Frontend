@@ -1,7 +1,12 @@
 export const ROUTES = {
   ROOT: "/",
   LOGIN: "/login",
+  LOGIN_ROLE: "/login/:role",
   DASHBOARD: "/dashboard",
+  TEAM_LEAD_DASHBOARD: "/team-lead/dashboard",
+  HR_EXECUTIVE_DASHBOARD: "/hr-executive/dashboard",
+  HR_MANAGER_DASHBOARD: "/hr-manager/dashboard",
+  SUPER_ADMIN_DASHBOARD: "/super-admin/dashboard",
   LEAVES: "/leaves",
   LEAVES_REQUEST: "/leaves/request",
   LEAVES_DETAIL: "/leaves/:requestId",

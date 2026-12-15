@@ -1,9 +1,12 @@
+import type { DemoRoleId } from "@/features/authentication/roles";
+
 export interface AuthUser {
   id: string;
   name: string;
   initials: string;
   email: string;
   role: string;
+  demoRole?: DemoRoleId;
 }
 
 export interface AuthSession {
@@ -14,4 +17,5 @@ export interface AuthSession {
 
 export interface SignInPayload {
   provider: "sso";
+  role?: DemoRoleId;
 }

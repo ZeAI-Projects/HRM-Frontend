@@ -14,6 +14,7 @@ import { StatusBanner } from "@/components/common/StatusBanner";
 import { COPYRIGHT_TEXT } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
 import { signOutSession } from "@/features/authentication/authSlice";
+import { getDashboardRouteForRole } from "@/features/authentication/roles";
 import { markAllNotifsRead, markNotifRead } from "@/features/dashboard/dashboardSlice";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -99,8 +100,11 @@ export function AppLayout() {
     return () => document.removeEventListener("mousedown", handleOutside);
   }, []);
 
+  const homeDashboardRoute = getDashboardRouteForRole(user.demoRole);
   const isDashboardActive =
-    location.pathname === ROUTES.DASHBOARD || location.pathname === ROUTES.ROOT;
+    location.pathname === homeDashboardRoute ||
+    location.pathname === ROUTES.DASHBOARD ||
+    location.pathname === ROUTES.ROOT;
 
   const isGroupActive = (group: NavMenuGroup) =>
     group.items.some((item) => location.pathname.startsWith(item.route));
@@ -115,7 +119,7 @@ export function AppLayout() {
   async function handleLogout() {
     setUserMenuOpen(false);
     await dispatch(signOutSession());
-    navigate(ROUTES.LOGIN);
+    navigate(ROUTES.ROOT);
   }
 
   return (
@@ -125,7 +129,7 @@ export function AppLayout() {
           <button
             type="button"
             className="app-header__brand"
-            onClick={() => handleNavigate(ROUTES.DASHBOARD)}
+            onClick={() => handleNavigate(homeDashboardRoute)}
             aria-label="ZeKA HR Management — Go to Dashboard"
           >
             <img src={logoHeader} alt="ZeKA HR Management" />
@@ -136,7 +140,7 @@ export function AppLayout() {
               type="button"
               className={`app-nav__trigger ${isDashboardActive ? "is-active" : ""}`}
               aria-current={isDashboardActive ? "page" : undefined}
-              onClick={() => handleNavigate(ROUTES.DASHBOARD)}
+              onClick={() => handleNavigate(homeDashboardRoute)}
             >
               Dashboard
             </button>

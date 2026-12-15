@@ -1,5 +1,6 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { DEFAULT_EMPLOYEE } from "@/constants/app";
+import type { DemoRoleId } from "@/features/authentication/roles";
 import { authService } from "@/features/authentication/services/authService";
 import type { AuthSession } from "@/features/authentication/types/auth.types";
 import { storageService } from "@/services/storage/localStorage";
@@ -22,9 +23,15 @@ const initialState: AuthState = {
   error: null,
 };
 
-export const signInWithSso = createAsyncThunk("auth/signInWithSso", async () => {
-  return authService.signIn({ provider: "sso" });
-});
+export const signInWithSso = createAsyncThunk<AuthSession, DemoRoleId | void>(
+  "auth/signInWithSso",
+  async (role) => {
+    return authService.signIn({
+      provider: "sso",
+      role: role ?? "employee",
+    });
+  },
+);
 
 export const signOutSession = createAsyncThunk("auth/signOutSession", async () => {
   await authService.signOut();

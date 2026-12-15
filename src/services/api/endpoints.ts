@@ -1,4 +1,5 @@
 import { DEFAULT_EMPLOYEE } from "@/constants/app";
+import { getDemoRoleConfig } from "@/features/authentication/roles";
 import type {
   AuthSession,
   SignInPayload,
@@ -380,7 +381,7 @@ const INITIAL_EMPLOYEE_REQUESTS: EmployeeRequest[] = [
       status: "Pending",
       teamLeadApproval: "Approved",
       hrApproval: "Pending",
-      leaveType: "LOP",
+      leaveType: "Casual",
     },
   ),
   mockRequest(
@@ -875,10 +876,10 @@ export const API_ENDPOINTS = {
       path: "/auth/sso/login",
       method: "POST",
       mockResponse: (payload: SignInPayload): AuthSession => {
-        void payload;
+        const roleConfig = getDemoRoleConfig(payload?.role);
         const session: AuthSession = {
           isAuthenticated: true,
-          user: { ...DEFAULT_EMPLOYEE },
+          user: { ...roleConfig.user },
           signedInAt: new Date().toISOString(),
         };
         storageService.set(STORAGE_KEYS.AUTH, session);

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   CheckIcon,
   ClockIcon,
@@ -14,6 +14,11 @@ import { StatusBanner } from "@/components/common/StatusBanner";
 import { COPYRIGHT_TEXT } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
 import { clearAuthError, signInWithSso } from "@/features/authentication/authSlice";
+import {
+  getDemoRoleConfig,
+  isDemoRoleId,
+  type DemoRoleId,
+} from "@/features/authentication/roles";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import "./LoginPage.css";
@@ -21,13 +26,27 @@ import "./LoginPage.css";
 export function LoginPage() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { role: roleParam } = useParams<{ role?: string }>();
   const { loading, error } = useAppSelector((s) => s.auth);
   const [supportOpen, setSupportOpen] = useState(false);
 
+  if (roleParam && !isDemoRoleId(roleParam)) {
+    return <Navigate to={ROUTES.ROOT} replace />;
+  }
+
+  const stateRole = (location.state as { role?: DemoRoleId } | null)?.role;
+  const selectedRoleId: DemoRoleId = isDemoRoleId(roleParam)
+    ? roleParam
+    : isDemoRoleId(stateRole)
+      ? stateRole
+      : "employee";
+  const roleConfig = getDemoRoleConfig(selectedRoleId);
+
   async function handleSsoLogin() {
-    const result = await dispatch(signInWithSso());
+    const result = await dispatch(signInWithSso(roleConfig.id));
     if (signInWithSso.fulfilled.match(result)) {
-      navigate(ROUTES.DASHBOARD);
+      navigate(roleConfig.dashboardRoute);
     }
   }
 
@@ -45,7 +64,7 @@ export function LoginPage() {
         <div className="sso-hero">
           <div className="sso-badge">
             <span className="sso-badge__dot" aria-hidden="true" />
-            <span>Employee Workspace</span>
+            <span>{roleConfig.workspaceLabel}</span>
           </div>
 
           <h1>
@@ -144,9 +163,7 @@ export function LoginPage() {
           </div>
 
           <h2>Welcome to ZeKA</h2>
-          <p className="sso-card__sub">
-            Sign in securely with your organization&apos;s Single Sign-On to continue.
-          </p>
+          <p className="sso-card__sub">{roleConfig.ssoDescription}</p>
 
           {error && (
             <StatusBanner
@@ -177,6 +194,9 @@ export function LoginPage() {
             <button type="button" onClick={() => setSupportOpen(true)}>
               Contact your HR admin
             </button>
+          </div>
+          <div className="sso-switch">
+            <Link to={ROUTES.ROOT}>Switch demo account</Link>
           </div>
         </div>
       </section>

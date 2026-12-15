@@ -55,6 +55,20 @@ interface RequestSort {
   direction: Exclude<SortDirection, null>;
 }
 
+function getDisplayLeaveType(leaveType?: string): string {
+  if (!leaveType || leaveType.trim().toUpperCase() === "LOP") {
+    return "—";
+  }
+  return leaveType;
+}
+
+function isLopLeave(request: EmployeeRequest): boolean {
+  return (
+    request.leaveType?.trim().toUpperCase() === "LOP" ||
+    ["leave-1", "leave-5", "leave-9", "leave-lop"].includes(request.id)
+  );
+}
+
 function requestSortValue(
   request: EmployeeRequest,
   key: RequestSortKey,
@@ -65,7 +79,7 @@ function requestSortValue(
     case "description":
       return request.description;
     case "leaveType":
-      return request.leaveType;
+      return getDisplayLeaveType(request.leaveType);
     case "startDate":
       return dateSortValue(request.startDate);
     case "endDate":
@@ -137,6 +151,70 @@ const LEAVE_BALANCES = [
   { name: "Casual Leave", tone: "casual", total: 5, used: 2, available: 3 },
   { name: "Sick Leave", tone: "sick", total: 3, used: 1, available: 2 },
 ];
+
+interface SummaryKpiCard {
+  key: string;
+  title: string;
+  description: string;
+  value: number;
+  unit: string;
+  progressPercent: number;
+  metaLeft: string;
+  metaRight: string;
+  icon: "clock" | "calendar" | "sun";
+  variantClass?: string;
+}
+
+function getSummaryKpiCards(kind: RequestKind): SummaryKpiCard[] {
+  if (kind === "leave") {
+    return LEAVE_BALANCES.map((balance) => ({
+      key: balance.name,
+      title: balance.name,
+      description: "2026 leave entitlement",
+      value: balance.available,
+      unit: "days available",
+      progressPercent: (balance.used / balance.total) * 100,
+      metaLeft: `${balance.total} days total / ${balance.used} used`,
+      metaRight: `${balance.used} of ${balance.total} days used`,
+      icon: balance.tone === "sick" ? "sun" : "calendar",
+      variantClass:
+        balance.tone === "sick"
+          ? "permission-summary-card--used permission-summary-card--sick"
+          : undefined,
+    }));
+  }
+
+  if (kind === "permission") {
+    const totalHours = PERMISSION_SUMMARY.available + PERMISSION_SUMMARY.used;
+    return [
+      {
+        key: "available",
+        title: "Available Permission Hours",
+        description: PERMISSION_SUMMARY.availableDescription,
+        value: PERMISSION_SUMMARY.available,
+        unit: "hours available",
+        progressPercent: (PERMISSION_SUMMARY.available / totalHours) * 100,
+        metaLeft: PERMISSION_SUMMARY.availableMetaLeft,
+        metaRight: PERMISSION_SUMMARY.availableMetaRight,
+        icon: "clock",
+      },
+      {
+        key: "used",
+        title: "Permission Used",
+        description: PERMISSION_SUMMARY.usedDescription,
+        value: PERMISSION_SUMMARY.used,
+        unit: "hours used",
+        progressPercent: (PERMISSION_SUMMARY.used / totalHours) * 100,
+        metaLeft: PERMISSION_SUMMARY.usedMetaLeft,
+        metaRight: PERMISSION_SUMMARY.usedMetaRight,
+        icon: "calendar",
+        variantClass: "permission-summary-card--used",
+      },
+    ];
+  }
+
+  return [];
+}
 
 function RequestEditIcon() {
   return (
@@ -302,6 +380,7 @@ export function RequestsPage({ kind }: RequestsPageProps) {
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<RequestSort | null>(null);
   const details = KIND_DETAILS[kind];
+  const summaryCards = getSummaryKpiCards(kind);
 
   const loadRequests = useCallback(async () => {
     setLoading(true);
@@ -383,8 +462,8 @@ export function RequestsPage({ kind }: RequestsPageProps) {
         request.leaveType?.toLowerCase() === appliedTypeFilter.toLowerCase();
       const matchesLop =
         appliedLopFilter === "all" ||
-        (appliedLopFilter === "yes" && request.leaveType === "LOP") ||
-        (appliedLopFilter === "no" && request.leaveType !== "LOP");
+        (appliedLopFilter === "yes" && isLopLeave(request)) ||
+        (appliedLopFilter === "no" && !isLopLeave(request));
       const matchesTeamLead =
         appliedTeamLeadFilter === "all" ||
         request.teamLeadApproval === appliedTeamLeadFilter;
@@ -537,98 +616,51 @@ export function RequestsPage({ kind }: RequestsPageProps) {
         </button>
       </header>
 
-      {kind === "leave" ? (
-        <section className="request-balances" aria-label="Leave balance">
-          {LEAVE_BALANCES.map((balance) => (
+      {summaryCards.length > 0 && (
+        <section
+          className="request-summary-grid permission-summary-grid"
+          aria-label={
+            kind === "leave"
+              ? "Leave balance"
+              : `${details.title} balance summary`
+          }
+        >
+          {summaryCards.map((card) => (
             <article
-              className={`request-balance request-balance--${balance.tone} card`}
-              key={balance.name}
+              key={card.key}
+              className={`permission-summary-card ${card.variantClass ?? ""} card`.trim()}
             >
-              <div className="request-balance__top">
-                <span className="request-balance__icon" aria-hidden="true">
-                  {balance.tone === "sick" ? <SunIcon /> : <CalendarIcon />}
-                </span>
-                <div>
-                  <h2>{balance.name}</h2>
-                  <p>2026 leave entitlement</p>
+              <span className="request-summary-card__icon" aria-hidden="true">
+                {card.icon === "clock" ? (
+                  <ClockIcon />
+                ) : card.icon === "sun" ? (
+                  <SunIcon />
+                ) : (
+                  <CalendarIcon />
+                )}
+              </span>
+              <div className="permission-summary-card__body">
+                <h2>{card.title}</h2>
+                <p>{card.description}</p>
+                <div className="permission-summary-card__track">
+                  <span
+                    className="permission-summary-card__fill"
+                    style={{ width: `${card.progressPercent}%` }}
+                  />
                 </div>
-                <strong>
-                  {balance.available}
-                  <span>days available</span>
-                </strong>
+                <div className="permission-summary-card__meta">
+                  <span>{card.metaLeft}</span>
+                  <span>{card.metaRight}</span>
+                </div>
               </div>
-              <div className="request-balance__usage">
-                {balance.total} days total / {balance.used} used
-              </div>
-              <div className="request-balance__track">
-                <div
-                  className="request-balance__fill"
-                  style={{ width: `${(balance.used / balance.total) * 100}%` }}
-                />
-              </div>
-              <div className="request-balance__meta">
-                {balance.used} of {balance.total} days used
-              </div>
+              <strong>
+                {card.value}
+                <span>{card.unit}</span>
+              </strong>
             </article>
           ))}
         </section>
-      ) : kind === "permission" ? (
-        <section
-          className="request-summary-grid permission-summary-grid"
-          aria-label={`${details.title} balance summary`}
-        >
-          <article className="permission-summary-card card">
-            <span className="request-summary-card__icon" aria-hidden="true">
-              <ClockIcon />
-            </span>
-            <div className="permission-summary-card__body">
-              <h2>Available Permission Hours</h2>
-              <p>{PERMISSION_SUMMARY.availableDescription}</p>
-              <div className="permission-summary-card__track">
-                <span
-                  className="permission-summary-card__fill"
-                  style={{
-                    width: `${(PERMISSION_SUMMARY.available / (PERMISSION_SUMMARY.available + PERMISSION_SUMMARY.used)) * 100}%`,
-                  }}
-                />
-              </div>
-              <div className="permission-summary-card__meta">
-                <span>{PERMISSION_SUMMARY.availableMetaLeft}</span>
-                <span>{PERMISSION_SUMMARY.availableMetaRight}</span>
-              </div>
-            </div>
-            <strong>
-              {PERMISSION_SUMMARY.available}
-              <span>hours available</span>
-            </strong>
-          </article>
-          <article className="permission-summary-card permission-summary-card--used card">
-            <span className="request-summary-card__icon" aria-hidden="true">
-              <CalendarIcon />
-            </span>
-            <div className="permission-summary-card__body">
-              <h2>Permission Used</h2>
-              <p>{PERMISSION_SUMMARY.usedDescription}</p>
-              <div className="permission-summary-card__track">
-                <span
-                  className="permission-summary-card__fill"
-                  style={{
-                    width: `${(PERMISSION_SUMMARY.used / (PERMISSION_SUMMARY.available + PERMISSION_SUMMARY.used)) * 100}%`,
-                  }}
-                />
-              </div>
-              <div className="permission-summary-card__meta">
-                <span>{PERMISSION_SUMMARY.usedMetaLeft}</span>
-                <span>{PERMISSION_SUMMARY.usedMetaRight}</span>
-              </div>
-            </div>
-            <strong>
-              {PERMISSION_SUMMARY.used}
-              <span>hours used</span>
-            </strong>
-          </article>
-        </section>
-      ) : null}
+      )}
 
       <section className="requests-panel card" aria-label={details.listTitle}>
         <div className="requests-panel__heading">
@@ -820,9 +852,7 @@ export function RequestsPage({ kind }: RequestsPageProps) {
                         {kind === "leave" && (
                           <span
                             className={`requests-table__lop-dot ${
-                              ["leave-1", "leave-5", "leave-9"].includes(
-                                request.id,
-                              )
+                              isLopLeave(request)
                                 ? "requests-table__lop-dot--active"
                                 : ""
                             }`}
@@ -835,13 +865,7 @@ export function RequestsPage({ kind }: RequestsPageProps) {
                         {request.description}
                       </td>
                       {kind === "leave" && (
-                        <td>
-                          {request.leaveType === "LOP" ? (
-                            <span className="lop-status">LOP</span>
-                          ) : (
-                            (request.leaveType ?? "—")
-                          )}
-                        </td>
+                        <td>{getDisplayLeaveType(request.leaveType)}</td>
                       )}
                       {kind === "leave" ? (
                         <>
@@ -1019,21 +1043,19 @@ export function RequestsPage({ kind }: RequestsPageProps) {
                   </label>
                 </>
               )}
-              {kind !== "permission" && (
-                <label>
-                  <span>TL Approval</span>
-                  <select
-                    value={teamLeadFilter}
-                    onChange={(event) => setTeamLeadFilter(event.target.value)}
-                  >
-                    <option value="all">Select</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Approved">Approved</option>
-                    <option value="Rejected">Rejected</option>
-                    <option value="Not sent">Not sent</option>
-                  </select>
-                </label>
-              )}
+              <label>
+                <span>TL Approval</span>
+                <select
+                  value={teamLeadFilter}
+                  onChange={(event) => setTeamLeadFilter(event.target.value)}
+                >
+                  <option value="all">Select</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Approved">Approved</option>
+                  <option value="Rejected">Rejected</option>
+                  <option value="Not sent">Not sent</option>
+                </select>
+              </label>
               {(kind === "leave" || kind === "wfh") && (
                 <label>
                   <span>HR Approval</span>

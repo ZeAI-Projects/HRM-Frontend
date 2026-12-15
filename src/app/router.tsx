@@ -2,7 +2,13 @@ import { BrowserRouter, Navigate, Route, Routes,useNavigate,useLocation } from "
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ROUTES } from "@/constants/routes";
 import { LoginPage } from "@/features/authentication/pages/LoginPage";
+import { DemoAccountSelectionPage } from "@/features/authentication/pages/DemoAccountSelectionPage";
+import {
+  getDashboardRouteForRole,
+  type DemoRoleId,
+} from "@/features/authentication/roles";
 import { DashboardPage } from "@/features/dashboard/pages/DashboardPage";
+import { RoleDashboardPage } from "@/features/dashboard/pages/RoleDashboardPage";
 import { InternalJobPostingPage } from "@/features/recruitment/ijp";
 import { JobReferralsPage } from "@/features/recruitment/referrals";
 import { TrainingPage } from "@/features/recruitment/training";
@@ -21,7 +27,23 @@ import { useAppSelector } from "@/hooks/useAppSelector";
 function RequireAuth({ children }: { children: JSX.Element }) {
   const isAuthenticated = useAppSelector((s) => s.auth.session.isAuthenticated);
   if (!isAuthenticated) {
-    return <Navigate to={ROUTES.LOGIN} replace />;
+    return <Navigate to={ROUTES.ROOT} replace />;
+  }
+  return children;
+}
+
+function RequireRole({
+  role,
+  children,
+}: {
+  role: DemoRoleId;
+  children: JSX.Element;
+}) {
+  const userRole = useAppSelector(
+    (s) => s.auth.session.user.demoRole ?? "employee",
+  );
+  if (userRole !== role) {
+    return <Navigate to={getDashboardRouteForRole(userRole)} replace />;
   }
   return children;
 }
@@ -104,6 +126,8 @@ const DETAIL_ROUTES: Array<{
 
 function AppRoutes() {
   const isAuthenticated = useAppSelector((s) => s.auth.session.isAuthenticated);
+  const demoRole = useAppSelector((s) => s.auth.session.user.demoRole);
+  const roleDashboardRoute = getDashboardRouteForRole(demoRole);
   const location = useLocation();
   const detailRoute = DETAIL_ROUTES.find((route) =>
     location.pathname !== route.requestPath &&
@@ -117,10 +141,32 @@ function AppRoutes() {
     <>
       <Routes location={listLocation}>
         <Route
+          path={ROUTES.ROOT}
+          element={
+            isAuthenticated ? (
+              <Navigate to={roleDashboardRoute} replace />
+            ) : (
+              <DemoAccountSelectionPage />
+            )
+          }
+        />
+
+        <Route
           path={ROUTES.LOGIN}
           element={
             isAuthenticated ? (
-              <Navigate to={ROUTES.DASHBOARD} replace />
+              <Navigate to={roleDashboardRoute} replace />
+            ) : (
+              <LoginPage />
+            )
+          }
+        />
+
+        <Route
+          path={ROUTES.LOGIN_ROLE}
+          element={
+            isAuthenticated ? (
+              <Navigate to={roleDashboardRoute} replace />
             ) : (
               <LoginPage />
             )
@@ -135,10 +181,45 @@ function AppRoutes() {
           }
         >
           <Route
-            path={ROUTES.ROOT}
-            element={<Navigate to={ROUTES.DASHBOARD} replace />}
+            path={ROUTES.DASHBOARD}
+            element={
+              <RequireRole role="employee">
+                <DashboardPage />
+              </RequireRole>
+            }
           />
-          <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
+          <Route
+            path={ROUTES.TEAM_LEAD_DASHBOARD}
+            element={
+              <RequireRole role="team-lead">
+                <RoleDashboardPage roleId="team-lead" />
+              </RequireRole>
+            }
+          />
+          <Route
+            path={ROUTES.HR_EXECUTIVE_DASHBOARD}
+            element={
+              <RequireRole role="hr-executive">
+                <RoleDashboardPage roleId="hr-executive" />
+              </RequireRole>
+            }
+          />
+          <Route
+            path={ROUTES.HR_MANAGER_DASHBOARD}
+            element={
+              <RequireRole role="hr-manager">
+                <RoleDashboardPage roleId="hr-manager" />
+              </RequireRole>
+            }
+          />
+          <Route
+            path={ROUTES.SUPER_ADMIN_DASHBOARD}
+            element={
+              <RequireRole role="super-admin">
+                <RoleDashboardPage roleId="super-admin" />
+              </RequireRole>
+            }
+          />
 
           {/* Modules not implemented yet remain behind ComingSoonPage. */}
           <Route path={ROUTES.LEAVES} element={<RequestsPage kind="leave" />} />
