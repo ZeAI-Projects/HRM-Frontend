@@ -1,5 +1,4 @@
 import { BrowserRouter, Navigate, Route, Routes,useNavigate,useLocation } from "react-router-dom";
-import { ComingSoonPage } from "@/components/common/ComingSoonPage";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ROUTES } from "@/constants/routes";
 import { LoginPage } from "@/features/authentication/pages/LoginPage";
@@ -75,53 +74,7 @@ function ProfileRoute() {
   return <MyProfilePage onBack={onBack} />;
 }
 
-function useModuleBack() {
-  const navigate = useNavigate();
 
-  return function handleBack() {
-    const historyIndex = window.history.state?.idx;
-    if (typeof historyIndex === "number" && historyIndex > 0) {
-      navigate(-1);
-      return;
-    }
-    navigate(ROUTES.DASHBOARD, { replace: true });
-  };
-}
-
-function InternalJobPostingRoute() {
-  const onBack = useModuleBack();
-  return <InternalJobPostingPage onBack={onBack} />;
-}
-
-function JobReferralsRoute() {
-  const onBack = useModuleBack();
-  return <JobReferralsPage onBack={onBack} />;
-}
-
-function TrainingRoute() {
-  const onBack = useModuleBack();
-  return <TrainingPage onBack={onBack} />;
-}
-
-function HolidaysRoute() {
-  const onBack = useModuleBack();
-  return <HolidaysPage onBack={onBack} />;
-}
-
-function PoliciesRoute() {
-  const onBack = useModuleBack();
-  return <PoliciesPage onBack={onBack} />;
-}
-
-function PayrollRoute() {
-  const onBack = useModuleBack();
-  return <FinancePayrollPage onBack={onBack} />;
-}
-
-function ProfileRoute() {
-  const onBack = useModuleBack();
-  return <MyProfilePage onBack={onBack} />;
-}
 
 const DETAIL_ROUTES: Array<{
   path: string;
@@ -149,7 +102,7 @@ const DETAIL_ROUTES: Array<{
   },
 ];
 
-function AppRouter() {
+function AppRoutes() {
   const isAuthenticated = useAppSelector((s) => s.auth.session.isAuthenticated);
   const location = useLocation();
   const detailRoute = DETAIL_ROUTES.find((route) =>
