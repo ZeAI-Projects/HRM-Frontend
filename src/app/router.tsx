@@ -1,15 +1,17 @@
-import {
-  BrowserRouter,
-  Navigate,
-  Route,
-  Routes,
-  useLocation,
-} from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes,useNavigate,useLocation } from "react-router-dom";
 import { ComingSoonPage } from "@/components/common/ComingSoonPage";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ROUTES } from "@/constants/routes";
 import { LoginPage } from "@/features/authentication/pages/LoginPage";
 import { DashboardPage } from "@/features/dashboard/pages/DashboardPage";
+import { InternalJobPostingPage } from "@/features/recruitment/ijp";
+import { JobReferralsPage } from "@/features/recruitment/referrals";
+import { TrainingPage } from "@/features/recruitment/training";
+import { AnnouncementsPage } from "@/features/announcements";
+import { HolidaysPage } from "@/features/holidays";
+import { PoliciesPage } from "@/features/policies";
+import { FinancePayrollPage } from "@/features/payroll";
+import { MyProfilePage } from "@/features/profile";
 import { OffboardingRequestPage } from "@/features/offboarding/pages/OffboardingRequestPage";
 import { RequestDetailsPage } from "@/features/requests/pages/RequestDetailsPage";
 import { RequestFormPage } from "@/features/requests/pages/RequestFormPage";
@@ -23,6 +25,102 @@ function RequireAuth({ children }: { children: JSX.Element }) {
     return <Navigate to={ROUTES.LOGIN} replace />;
   }
   return children;
+}
+
+function useModuleBack() {
+  const navigate = useNavigate();
+
+  return function handleBack() {
+    const historyIndex = window.history.state?.idx;
+    if (typeof historyIndex === "number" && historyIndex > 0) {
+      navigate(-1);
+      return;
+    }
+    navigate(ROUTES.DASHBOARD, { replace: true });
+  };
+}
+
+function InternalJobPostingRoute() {
+  const onBack = useModuleBack();
+  return <InternalJobPostingPage onBack={onBack} />;
+}
+
+function JobReferralsRoute() {
+  const onBack = useModuleBack();
+  return <JobReferralsPage onBack={onBack} />;
+}
+
+function TrainingRoute() {
+  const onBack = useModuleBack();
+  return <TrainingPage onBack={onBack} />;
+}
+
+function HolidaysRoute() {
+  const onBack = useModuleBack();
+  return <HolidaysPage onBack={onBack} />;
+}
+
+function PoliciesRoute() {
+  const onBack = useModuleBack();
+  return <PoliciesPage onBack={onBack} />;
+}
+
+function PayrollRoute() {
+  const onBack = useModuleBack();
+  return <FinancePayrollPage onBack={onBack} />;
+}
+
+function ProfileRoute() {
+  const onBack = useModuleBack();
+  return <MyProfilePage onBack={onBack} />;
+}
+
+function useModuleBack() {
+  const navigate = useNavigate();
+
+  return function handleBack() {
+    const historyIndex = window.history.state?.idx;
+    if (typeof historyIndex === "number" && historyIndex > 0) {
+      navigate(-1);
+      return;
+    }
+    navigate(ROUTES.DASHBOARD, { replace: true });
+  };
+}
+
+function InternalJobPostingRoute() {
+  const onBack = useModuleBack();
+  return <InternalJobPostingPage onBack={onBack} />;
+}
+
+function JobReferralsRoute() {
+  const onBack = useModuleBack();
+  return <JobReferralsPage onBack={onBack} />;
+}
+
+function TrainingRoute() {
+  const onBack = useModuleBack();
+  return <TrainingPage onBack={onBack} />;
+}
+
+function HolidaysRoute() {
+  const onBack = useModuleBack();
+  return <HolidaysPage onBack={onBack} />;
+}
+
+function PoliciesRoute() {
+  const onBack = useModuleBack();
+  return <PoliciesPage onBack={onBack} />;
+}
+
+function PayrollRoute() {
+  const onBack = useModuleBack();
+  return <FinancePayrollPage onBack={onBack} />;
+}
+
+function ProfileRoute() {
+  const onBack = useModuleBack();
+  return <MyProfilePage onBack={onBack} />;
 }
 
 const DETAIL_ROUTES: Array<{
@@ -51,7 +149,7 @@ const DETAIL_ROUTES: Array<{
   },
 ];
 
-function AppRoutes() {
+function AppRouter() {
   const isAuthenticated = useAppSelector((s) => s.auth.session.isAuthenticated);
   const location = useLocation();
   const detailRoute = DETAIL_ROUTES.find((route) =>
@@ -89,7 +187,7 @@ function AppRoutes() {
           />
           <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
 
-          {/* Future modules strictly gated behind ComingSoonPage until their sequential step */}
+          {/* Modules not implemented yet remain behind ComingSoonPage. */}
           <Route path={ROUTES.LEAVES} element={<RequestsPage kind="leave" />} />
           <Route
             path={ROUTES.LEAVES_REQUEST}
@@ -122,49 +220,25 @@ function AppRoutes() {
           />
           <Route
             path={ROUTES.RECRUITMENT_IJP}
-            element={
-              <ComingSoonPage title="Internal Job Posting" moduleNumber={4} />
-            }
+            element={<InternalJobPostingRoute />}
           />
           <Route
             path={ROUTES.RECRUITMENT_REFERRALS}
-            element={
-              <ComingSoonPage
-                title="Job Posting & Referrals"
-                moduleNumber={4}
-              />
-            }
+            element={<JobReferralsRoute />}
           />
           <Route
             path={ROUTES.RECRUITMENT_TRAINING}
-            element={<ComingSoonPage title="Training" moduleNumber={4} />}
+            element={<TrainingRoute />}
           />
-          <Route
-            path={ROUTES.ANNOUNCEMENTS}
-            element={<ComingSoonPage title="Announcements" moduleNumber={5} />}
-          />
-          <Route
-            path={ROUTES.PAYROLL}
-            element={
-              <ComingSoonPage title="Finance & Payroll" moduleNumber={5} />
-            }
-          />
-          <Route
-            path={ROUTES.POLICIES}
-            element={<ComingSoonPage title="Policies" moduleNumber={5} />}
-          />
-          <Route
-            path={ROUTES.HOLIDAYS}
-            element={<ComingSoonPage title="Holidays" moduleNumber={6} />}
-          />
+          <Route path={ROUTES.ANNOUNCEMENTS} element={<AnnouncementsPage />} />
+          <Route path={ROUTES.PAYROLL} element={<PayrollRoute />} />
+          <Route path={ROUTES.POLICIES} element={<PoliciesRoute />} />
+          <Route path={ROUTES.HOLIDAYS} element={<HolidaysRoute />} />
           <Route
             path={ROUTES.OFFBOARDING}
             element={<OffboardingRequestPage />}
           />
-          <Route
-            path={ROUTES.PROFILE}
-            element={<ComingSoonPage title="My Profile" moduleNumber={8} />}
-          />
+          <Route path={ROUTES.PROFILE} element={<ProfileRoute />} />
         </Route>
 
         <Route path="*" element={<Navigate to={ROUTES.ROOT} replace />} />

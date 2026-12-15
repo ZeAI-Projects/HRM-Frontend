@@ -1,0 +1,3 @@
+import type { ComponentType } from "react";
+
+export const JobReferralsPage: ComponentType<{ onBack?: () => void }>;
