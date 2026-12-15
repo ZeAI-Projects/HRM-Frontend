@@ -17,6 +17,16 @@ import type {
   RequestStatus,
   ApprovalState,
 } from "@/features/requests/types/request.types";
+import type {
+  OffboardingRequestPayload,
+  OffboardingRequestReceipt,
+  RevokeOffboardingResponse,
+} from "@/features/offboarding/types/offboarding.types";
+import { getPerformanceDashboard } from "@/features/performance/data/performanceDashboard.data";
+import type {
+  PerformanceDashboardData,
+  PerformancePeriod,
+} from "@/features/performance/types/performanceDashboard.types";
 import type { ApiEndpoint } from "@/types/api";
 import { storageService } from "@/services/storage/localStorage";
 
@@ -26,6 +36,8 @@ const STORAGE_KEYS = {
   NOTIFICATIONS: "zeka_notifications",
   EMPLOYEE_REQUESTS: "zeka_employee_requests",
 } as const;
+
+export const EMPLOYEE_REQUESTS_STORAGE_KEY = STORAGE_KEYS.EMPLOYEE_REQUESTS;
 
 const INITIAL_ATTENDANCE: AttendanceSessionState = {
   status: "before",
@@ -144,22 +156,67 @@ function mockRequest(
     startTime?: string;
     endTime?: string;
     requestedOn?: string;
+    requestedTime?: string;
+    teamLeadReviewedOn?: string;
+    hrReviewedOn?: string;
   } = {},
 ): EmployeeRequest {
+  const sequence = Number(id.match(/\d+$/)?.[0] ?? 0);
+  const projects = [
+    "Project Phoenix",
+    "People Experience",
+    "HR Operations",
+    "Customer Success",
+    "Platform Engineering",
+  ];
+  const managers = [
+    { name: "Maya Chen", id: "ZeAI002" },
+    { name: "Arjun Patel", id: "ZeAI003" },
+    { name: "Sofia Kim", id: "ZeAI004" },
+    { name: "Daniel Reed", id: "ZeAI005" },
+  ];
+  const shiftDate = (date: string, days: number) => {
+    const shifted = new Date(`${date}T00:00:00Z`);
+    shifted.setUTCDate(shifted.getUTCDate() + days);
+    return shifted.toISOString().slice(0, 10);
+  };
+  const requestedOn =
+    options.requestedOn ?? shiftDate(startDate, -(2 + (sequence % 4)));
+  const teamLeadReviewedOn =
+    options.teamLeadReviewedOn ??
+    (options.teamLeadApproval === "Approved" ||
+    options.teamLeadApproval === "Rejected"
+      ? shiftDate(requestedOn, 1 + (sequence % 2))
+      : undefined);
+  const hrReviewedOn =
+    options.hrReviewedOn ??
+    (options.hrApproval === "Approved" || options.hrApproval === "Rejected"
+      ? shiftDate(teamLeadReviewedOn ?? requestedOn, 1)
+      : undefined);
+  const personIndex = Math.max(sequence, 1) - 1;
+  const manager = managers[personIndex % managers.length];
+  const requestedHour = 8 + (sequence % 4);
+  const requestedMinute = String((sequence * 7) % 60).padStart(2, "0");
+
   return {
     id,
     kind,
     title,
     description,
-    projectName: "Project Phoenix",
+    projectName: projects[personIndex % projects.length],
     startDate,
     endDate,
-    contactNumber: "+91 98765 43210",
+    contactNumber: `+91 98765 4321${personIndex % 10}`,
     employeeName: DEFAULT_EMPLOYEE.name,
     employeeId: DEFAULT_EMPLOYEE.id,
-    managerName: "Maya Chen",
-    managerId: "ZeAI002",
-    requestedOn: options.requestedOn ?? "2026-07-10",
+    managerName: manager.name,
+    managerId: manager.id,
+    requestedOn,
+    requestedTime:
+      options.requestedTime ??
+      `${String(requestedHour).padStart(2, "0")}:${requestedMinute}`,
+    ...(teamLeadReviewedOn ? { teamLeadReviewedOn } : {}),
+    ...(hrReviewedOn ? { hrReviewedOn } : {}),
     status: options.status ?? "Pending",
     teamLeadApproval: options.teamLeadApproval ?? "Pending",
     hrApproval: options.hrApproval ?? "Not sent",
@@ -252,7 +309,7 @@ const INITIAL_EMPLOYEE_REQUESTS: EmployeeRequest[] = [
     {
       status: "Approved",
       teamLeadApproval: "Approved",
-      hrApproval: "Pending",
+      hrApproval: "Approved",
       leaveType: "Sick",
     },
   ),
@@ -280,7 +337,7 @@ const INITIAL_EMPLOYEE_REQUESTS: EmployeeRequest[] = [
     {
       status: "Approved",
       teamLeadApproval: "Approved",
-      hrApproval: "Pending",
+      hrApproval: "Approved",
       leaveType: "Sick",
     },
   ),
@@ -401,11 +458,81 @@ const INITIAL_EMPLOYEE_REQUESTS: EmployeeRequest[] = [
       teamLeadApproval: "Approved",
     },
   ),
-  mockRequest("permission-6", "permission", "School appointment", "Attend a school appointment", "2026-02-10", "2026-02-10", { hours: 2, startTime: "09:00", endTime: "11:00", status: "Approved", teamLeadApproval: "Approved" }),
-  mockRequest("permission-7", "permission", "Home emergency", "Manage a home emergency", "2026-01-28", "2026-01-28", { hours: 1, startTime: "11:00", endTime: "12:00", status: "Pending", teamLeadApproval: "Pending" }),
-  mockRequest("permission-8", "permission", "Relocation work", "Complete relocation formalities", "2026-01-16", "2026-01-16", { hours: 3, startTime: "10:00", endTime: "13:00", status: "Approved", teamLeadApproval: "Approved" }),
-  mockRequest("permission-9", "permission", "Document renewal", "Renew official documents", "2025-12-18", "2025-12-18", { hours: 1, startTime: "15:00", endTime: "16:00", status: "Rejected", teamLeadApproval: "Rejected" }),
-  mockRequest("permission-10", "permission", "Health check", "Routine health check", "2025-12-05", "2025-12-05", { hours: 1, startTime: "09:00", endTime: "10:00", status: "Approved", teamLeadApproval: "Approved" }),
+  mockRequest(
+    "permission-6",
+    "permission",
+    "School appointment",
+    "Attend a school appointment",
+    "2026-02-10",
+    "2026-02-10",
+    {
+      hours: 2,
+      startTime: "09:00",
+      endTime: "11:00",
+      status: "Approved",
+      teamLeadApproval: "Approved",
+    },
+  ),
+  mockRequest(
+    "permission-7",
+    "permission",
+    "Home emergency",
+    "Manage a home emergency",
+    "2026-01-28",
+    "2026-01-28",
+    {
+      hours: 1,
+      startTime: "11:00",
+      endTime: "12:00",
+      status: "Pending",
+      teamLeadApproval: "Pending",
+    },
+  ),
+  mockRequest(
+    "permission-8",
+    "permission",
+    "Relocation work",
+    "Complete relocation formalities",
+    "2026-01-16",
+    "2026-01-16",
+    {
+      hours: 3,
+      startTime: "10:00",
+      endTime: "13:00",
+      status: "Approved",
+      teamLeadApproval: "Approved",
+    },
+  ),
+  mockRequest(
+    "permission-9",
+    "permission",
+    "Document renewal",
+    "Renew official documents",
+    "2025-12-18",
+    "2025-12-18",
+    {
+      hours: 1,
+      startTime: "15:00",
+      endTime: "16:00",
+      status: "Rejected",
+      teamLeadApproval: "Rejected",
+    },
+  ),
+  mockRequest(
+    "permission-10",
+    "permission",
+    "Health check",
+    "Routine health check",
+    "2025-12-05",
+    "2025-12-05",
+    {
+      hours: 1,
+      startTime: "09:00",
+      endTime: "10:00",
+      status: "Approved",
+      teamLeadApproval: "Approved",
+    },
+  ),
   mockRequest(
     "wfh-1",
     "wfh",
@@ -469,37 +596,141 @@ const INITIAL_EMPLOYEE_REQUESTS: EmployeeRequest[] = [
       teamLeadApproval: "Pending",
     },
   ),
-  mockRequest("wfh-6", "wfh", "Internet maintenance", "Work remotely during internet maintenance", "2026-02-10", "2026-02-10", { status: "Approved", teamLeadApproval: "Approved", hrApproval: "Approved" }),
-  mockRequest("wfh-7", "wfh", "Home move", "Coordinate a home move", "2026-01-28", "2026-01-29", { status: "Pending", teamLeadApproval: "Approved", hrApproval: "Pending" }),
-  mockRequest("wfh-8", "wfh", "Delivery setup", "Receive and set up home equipment", "2026-01-16", "2026-01-16", { status: "Approved", teamLeadApproval: "Approved", hrApproval: "Approved" }),
-  mockRequest("wfh-9", "wfh", "Personal work", "Complete personal administrative work", "2025-12-18", "2025-12-18", { status: "Rejected", teamLeadApproval: "Rejected", hrApproval: "Not sent" }),
-  mockRequest("wfh-10", "wfh", "Team workshop", "Attend a virtual team workshop", "2025-12-05", "2025-12-05", { status: "Approved", teamLeadApproval: "Approved", hrApproval: "Approved" }),
+  mockRequest(
+    "wfh-6",
+    "wfh",
+    "Internet maintenance",
+    "Work remotely during internet maintenance",
+    "2026-02-10",
+    "2026-02-10",
+    {
+      status: "Approved",
+      teamLeadApproval: "Approved",
+      hrApproval: "Approved",
+    },
+  ),
+  mockRequest(
+    "wfh-7",
+    "wfh",
+    "Home move",
+    "Coordinate a home move",
+    "2026-01-28",
+    "2026-01-29",
+    { status: "Pending", teamLeadApproval: "Approved", hrApproval: "Pending" },
+  ),
+  mockRequest(
+    "wfh-8",
+    "wfh",
+    "Delivery setup",
+    "Receive and set up home equipment",
+    "2026-01-16",
+    "2026-01-16",
+    {
+      status: "Approved",
+      teamLeadApproval: "Approved",
+      hrApproval: "Approved",
+    },
+  ),
+  mockRequest(
+    "wfh-9",
+    "wfh",
+    "Personal work",
+    "Complete personal administrative work",
+    "2025-12-18",
+    "2025-12-18",
+    {
+      status: "Rejected",
+      teamLeadApproval: "Rejected",
+      hrApproval: "Not sent",
+    },
+  ),
+  mockRequest(
+    "wfh-10",
+    "wfh",
+    "Team workshop",
+    "Attend a virtual team workshop",
+    "2025-12-05",
+    "2025-12-05",
+    {
+      status: "Approved",
+      teamLeadApproval: "Approved",
+      hrApproval: "Approved",
+    },
+  ),
 ];
 
 for (let index = 11; index <= 89; index += 1) {
   const date = new Date(2026, 0, 1);
   date.setDate(date.getDate() + index);
   const dateText = date.toISOString().slice(0, 10);
-  const status = index % 5 === 0 ? "Rejected" : index % 4 === 0 ? "Approved" : "Pending";
+  const status =
+    index % 5 === 0 ? "Rejected" : index % 4 === 0 ? "Approved" : "Pending";
   INITIAL_EMPLOYEE_REQUESTS.push(
-    mockRequest(`leave-${index}`, "leave", `Leave request ${index}`, "Employee leave request", dateText, dateText, {
-      status,
-      teamLeadApproval: status === "Rejected" ? "Rejected" : status === "Approved" ? "Approved" : "Pending",
-      hrApproval: status === "Approved" ? "Approved" : status === "Rejected" ? "Not sent" : "Pending",
-      leaveType: index % 3 === 0 ? "Sick" : index % 2 === 0 ? "Earned" : "Casual",
-    }),
-    mockRequest(`permission-${index}`, "permission", `Permission request ${index}`, "Employee permission request", dateText, dateText, {
-      hours: index % 3 === 0 ? 3 : index % 2 === 0 ? 2 : 1,
-      startTime: "10:00",
-      endTime: index % 3 === 0 ? "13:00" : index % 2 === 0 ? "12:00" : "11:00",
-      status,
-      teamLeadApproval: status === "Rejected" ? "Rejected" : status === "Approved" ? "Approved" : "Pending",
-    }),
-    mockRequest(`wfh-${index}`, "wfh", `WFH request ${index}`, "Employee work from home request", dateText, dateText, {
-      status,
-      teamLeadApproval: status === "Rejected" ? "Rejected" : status === "Approved" ? "Approved" : "Pending",
-      hrApproval: status === "Approved" ? "Approved" : status === "Rejected" ? "Not sent" : "Pending",
-    }),
+    mockRequest(
+      `leave-${index}`,
+      "leave",
+      `Leave request ${index}`,
+      [
+        "Attending a family celebration and helping with arrangements.",
+        "Taking time for a routine health screening.",
+        "Managing a personal commitment that requires travel.",
+        "Supporting a family member during recovery.",
+        "Attending a scheduled appointment with a specialist.",
+      ][index % 5],
+      dateText,
+      dateText,
+      {
+        status,
+        teamLeadApproval:
+          status === "Rejected"
+            ? index % 2 === 0
+              ? "Rejected"
+              : "Approved"
+            : status === "Approved"
+              ? "Approved"
+              : index % 3 === 0
+                ? "Approved"
+                : "Pending",
+        hrApproval:
+          status === "Approved"
+            ? "Approved"
+            : status === "Rejected"
+              ? index % 2 === 0
+                ? "Not sent"
+                : "Rejected"
+              : index % 3 === 0
+                ? "Pending"
+                : "Not sent",
+        leaveType:
+          index % 3 === 0 ? "Sick" : index % 2 === 0 ? "Earned" : "Casual",
+      },
+    ),
+    mockRequest(
+      `permission-${index}`,
+      "permission",
+      `Permission request ${index}`,
+      [
+        "Attend a scheduled medical consultation.",
+        "Complete an urgent bank appointment.",
+        "Take care of a family commitment.",
+        "Renew identification documents during office hours.",
+        "Attend a parent-teacher meeting.",
+      ][index % 5],
+      dateText,
+      dateText,
+      {
+        hours: index % 3 === 0 ? 3 : index % 2 === 0 ? 2 : 1,
+        startTime: `${String(9 + (index % 7)).padStart(2, "0")}:00`,
+        endTime: `${String(9 + (index % 7) + (index % 3 === 0 ? 3 : index % 2 === 0 ? 2 : 1)).padStart(2, "0")}:00`,
+        status,
+        teamLeadApproval:
+          status === "Rejected"
+            ? "Rejected"
+            : status === "Approved"
+              ? "Approved"
+              : "Pending",
+      },
+    ),
   );
 }
 
@@ -809,24 +1040,43 @@ export const API_ENDPOINTS = {
         return request;
       },
     } satisfies ApiEndpoint<CreateRequestPayload, EmployeeRequest>,
+  },
 
-    cancel: {
-      path: "/requests/cancel",
+  offboarding: {
+    create: {
+      path: "/offboarding/requests",
+      method: "POST",
+      mockResponse: (): OffboardingRequestReceipt => ({
+        id: `offboarding-${Date.now()}`,
+        status: "Pending approval",
+        submittedOn: new Date().toISOString().slice(0, 10),
+      }),
+    } satisfies ApiEndpoint<
+      OffboardingRequestPayload,
+      OffboardingRequestReceipt
+    >,
+
+    revoke: {
+      path: "/offboarding/requests/revoke",
       method: "PATCH",
-      mockResponse: (id: string): EmployeeRequest => {
-        const requests = getEmployeeRequests();
-        const request = requests.find((item) => item.id === id);
-        if (!request) throw new Error("Request not found.");
-        if (request.status !== "Pending")
-          throw new Error("Only pending requests can be cancelled.");
+      mockResponse: ({
+        requestId,
+      }: {
+        requestId: string;
+      }): RevokeOffboardingResponse => ({
+        requestId,
+        status: "Revoked",
+      }),
+    } satisfies ApiEndpoint<{ requestId: string }, RevokeOffboardingResponse>,
+  },
 
-        const cancelled = { ...request, status: "Cancelled" as const };
-        storageService.set(
-          STORAGE_KEYS.EMPLOYEE_REQUESTS,
-          requests.map((item) => (item.id === id ? cancelled : item)),
-        );
-        return cancelled;
-      },
-    } satisfies ApiEndpoint<string, EmployeeRequest>,
+  performance: {
+    getDashboard: (period: PerformancePeriod) =>
+      ({
+        path: `/performance/dashboard?period=${period}`,
+        method: "GET",
+        mockResponse: (): PerformanceDashboardData =>
+          getPerformanceDashboard(period),
+      }) satisfies ApiEndpoint<void, PerformanceDashboardData>,
   },
 } as const;

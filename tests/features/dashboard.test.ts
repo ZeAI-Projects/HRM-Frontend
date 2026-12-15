@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import dashboardReducer, {
-  sendBirthdayWish,
   setBirthdayIndex,
   setHoursRange,
   setSummaryRange,
@@ -21,16 +20,14 @@ describe("Dashboard utilities and slice", () => {
     });
   });
 
-  it("updates ranges, birthday slide index, and birthday wishes", () => {
+  it("updates ranges and birthday carousel index", () => {
     let state = dashboardReducer(undefined, { type: "init" });
     state = dashboardReducer(state, setHoursRange("3m"));
     state = dashboardReducer(state, setSummaryRange("12m"));
     state = dashboardReducer(state, setBirthdayIndex(2));
-    state = dashboardReducer(state, sendBirthdayWish("bday-3"));
 
     expect(state.hoursRange).toBe("3m");
     expect(state.summaryRange).toBe("12m");
     expect(state.birthdayIndex).toBe(2);
-    expect(state.wishedIds).toContain("bday-3");
   });
 });

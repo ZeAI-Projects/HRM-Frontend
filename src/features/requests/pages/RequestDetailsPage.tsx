@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeftIcon } from "@/assets/icons";
+import { CheckIcon, CloseIcon, ListMenuIcon } from "@/assets/icons";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { ROUTES } from "@/constants/routes";
 import { requestService } from "@/features/requests/services/requestService";
+import { formatRequestTime } from "@/features/requests/utils/formatRequestTime";
 import type {
   ApprovalState,
   EmployeeRequest,
@@ -25,19 +26,98 @@ function formatDate(date: string): string {
   if (!date) return "—";
   return new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", {
     day: "2-digit",
-    month: "long",
+    month: "short",
     year: "numeric",
   });
 }
 
-function ApprovalStatePill({ state }: { state: ApprovalState }) {
+function formatShortDate(date: string): string {
+  if (!date) return "";
+  return new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+  });
+}
+
+function getLeaveTotalDuration(request: EmployeeRequest): string {
+  if (
+    request.leaveDuration === "half" &&
+    request.startDate === request.endDate
+  ) {
+    return "Half Day";
+  }
+  if (!request.startDate || !request.endDate) return "—";
+
+  const start = new Date(`${request.startDate}T00:00:00`).getTime();
+  const end = new Date(`${request.endDate}T00:00:00`).getTime();
+  const days = Math.floor((end - start) / 86_400_000) + 1;
+  if (!Number.isFinite(days) || days < 1) return "—";
+  return `${days} ${days === 1 ? "Day" : "Days"}`;
+}
+
+function SummaryField({
+  label,
+  value,
+  className = "",
+}: {
+  label: string;
+  value: string;
+  className?: string;
+}) {
   return (
-    <span
-      className={`request-status request-status--${state.toLowerCase().replace(" ", "-")}`}
-    >
-      {state}
-    </span>
+    <div className={className}>
+      <dt>{label}</dt>
+      <dd>{value || "—"}</dd>
+    </div>
   );
+}
+
+function approvalStateClass(state: ApprovalState): string {
+  switch (state) {
+    case "Approved":
+      return "is-complete";
+    case "Pending":
+      return "is-pending";
+    case "Rejected":
+      return "is-rejected";
+    case "Not sent":
+      return "is-not-started";
+  }
+}
+
+function approvalStageText(state: ApprovalState, reviewedOn?: string): string {
+  if (state === "Approved") {
+    return `Approved${reviewedOn ? ` · ${formatShortDate(reviewedOn)}` : ""}`;
+  }
+  if (state === "Rejected") {
+    return `Rejected${reviewedOn ? ` · ${formatShortDate(reviewedOn)}` : ""}`;
+  }
+  return state === "Pending" ? "Pending review" : "Not started";
+}
+
+function approvalFlowMessage(
+  request: EmployeeRequest,
+  kind: RequestKind,
+): string {
+  if (request.teamLeadApproval === "Rejected") {
+    return "Request rejected by Team Lead.";
+  }
+  if (request.teamLeadApproval === "Pending") {
+    return "Requested by Employee. Awaiting TL approval.";
+  }
+  if (request.teamLeadApproval === "Not sent") {
+    return "Requested by Employee. Team Lead approval has not started.";
+  }
+  if (kind === "permission") {
+    return "Approval completed by Team Lead.";
+  }
+  if (request.hrApproval === "Rejected") {
+    return "Request rejected by HR.";
+  }
+  if (request.hrApproval === "Approved") {
+    return "Approval completed by Team Lead and HR.";
+  }
+  return "Approval completed by Team Lead. Awaiting HR approval.";
 }
 
 export function RequestDetailsPage({ kind }: RequestDetailsPageProps) {
@@ -46,8 +126,6 @@ export function RequestDetailsPage({ kind }: RequestDetailsPageProps) {
   const [request, setRequest] = useState<EmployeeRequest | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [cancelling, setCancelling] = useState(false);
 
   const loadRequest = useCallback(async () => {
     setLoading(true);
@@ -73,22 +151,18 @@ export function RequestDetailsPage({ kind }: RequestDetailsPageProps) {
     void loadRequest();
   }, [loadRequest]);
 
-  async function handleCancel() {
-    if (!request) return;
-    setCancelling(true);
-    setActionError(null);
-    try {
-      setRequest(await requestService.cancelRequest(request.id));
-    } catch (cancelError) {
-      setActionError(
-        cancelError instanceof Error
-          ? cancelError.message
-          : "Could not cancel this request.",
-      );
-    } finally {
-      setCancelling(false);
+  const closeDetails = useCallback(() => {
+    navigate(ROUTES_BY_KIND[kind]);
+  }, [kind, navigate]);
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") closeDetails();
     }
-  }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [closeDetails]);
 
   if (loading) {
     return (
@@ -118,197 +192,276 @@ export function RequestDetailsPage({ kind }: RequestDetailsPageProps) {
           This request may have been removed or belongs to a different request
           type.
         </p>
-        <button
-          type="button"
-          className="btn-secondary"
-          onClick={() => navigate(ROUTES_BY_KIND[kind])}
-        >
+        <button type="button" className="btn-secondary" onClick={closeDetails}>
           Back to requests
         </button>
       </section>
     );
   }
 
+  const titleByKind: Record<RequestKind, string> = {
+    leave: "Leave Details",
+    permission: "Permission Details",
+    wfh: "WFH Details",
+  };
+  const summaryTitleByKind: Record<RequestKind, string> = {
+    leave: "Request Summary",
+    permission: "Permission Request Summary",
+    wfh: "Work From Home Request Summary",
+  };
+  const descriptionTitleByKind: Record<RequestKind, string> = {
+    leave: "Leave Description",
+    permission: "Permission Description",
+    wfh: "WFH Description",
+  };
+  const approvalStages: Array<{
+    label: string;
+    state: ApprovalState;
+    reviewedOn?: string;
+    requested?: boolean;
+  }> = [
+    {
+      label: "Requested",
+      state: "Approved",
+      reviewedOn: request.requestedOn,
+      requested: true,
+    },
+    {
+      label: "Team Lead",
+      state: request.teamLeadApproval,
+      reviewedOn: request.teamLeadReviewedOn,
+    },
+    ...(kind === "permission"
+      ? []
+      : [
+          {
+            label: "HR",
+            state: request.hrApproval,
+            reviewedOn: request.hrReviewedOn,
+          },
+        ]),
+  ];
+
   return (
-    <div className="request-details-page">
-      <button
-        type="button"
-        className="request-details-back"
-        onClick={() => navigate(ROUTES_BY_KIND[kind])}
+    <div
+      className="request-details-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) closeDetails();
+      }}
+    >
+      <article
+        className={`request-details-card request-details-card--${kind}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="request-details-title"
+        onMouseDown={(event) => event.stopPropagation()}
       >
-        <ArrowLeftIcon />
-        Back to{" "}
-        {kind === "leave"
-          ? "Leaves"
-          : kind === "permission"
-            ? "Permissions"
-            : "WFH"}
-      </button>
-      <article className="request-details-card card">
         <header className="request-details-card__header">
-          <div>
-            <div className="requests-page__eyebrow">
-              {kind.toUpperCase()} REQUEST
+          <div className="request-details-card__heading">
+            <span className="request-details-card__icon" aria-hidden="true">
+              <ListMenuIcon />
+            </span>
+            <div>
+              <h1 id="request-details-title">{titleByKind[kind]}</h1>
+              <p className="request-details-card__subtitle">
+                Submitted on {formatDate(request.requestedOn)}
+              </p>
             </div>
-            <h1>{request.title}</h1>
-            <p>Submitted on {formatDate(request.requestedOn)}</p>
           </div>
-          <span
-            className={`request-status request-status--${request.status.toLowerCase()}`}
-          >
-            {request.status}
-          </span>
+          <div className="request-details-card__header-actions">
+            <span
+              className={`request-status request-status--${request.status.toLowerCase()}`}
+            >
+              {request.status}
+            </span>
+            <button
+              type="button"
+              className="request-details-close"
+              onClick={closeDetails}
+              aria-label="Close request details"
+            >
+              <CloseIcon />
+            </button>
+          </div>
         </header>
 
-        {actionError && (
-          <StatusBanner
-            tone="error"
-            message={actionError}
-            actionLabel="Retry"
-            onAction={() => void handleCancel()}
-          />
-        )}
-
         <section
-          className="request-detail-summary"
+          className={`request-detail-summary request-detail-summary--${kind}`}
           aria-labelledby="request-summary-heading"
         >
-          <h2 id="request-summary-heading">Request Summary</h2>
-          <dl>
-            <div>
-              <dt>Employee name</dt>
-              <dd>{request.employeeName}</dd>
-            </div>
-            <div>
-              <dt>Employee ID</dt>
-              <dd>{request.employeeId}</dd>
-            </div>
-            <div>
-              <dt>Project name</dt>
-              <dd>{request.projectName}</dd>
-            </div>
-            {kind === "leave" && (
-              <div>
-                <dt>Leave type</dt>
-                <dd>{request.leaveType ?? "—"}</dd>
-              </div>
-            )}
-            <div>
-              <dt>Start date</dt>
-              <dd>{formatDate(request.startDate)}</dd>
-            </div>
-            <div>
-              <dt>End date</dt>
-              <dd>{formatDate(request.endDate)}</dd>
-            </div>
-            {kind === "permission" && (
-              <>
-                <div>
-                  <dt>Start time</dt>
-                  <dd>{request.startTime ?? "—"}</dd>
-                </div>
-                <div>
-                  <dt>End time</dt>
-                  <dd>{request.endTime ?? "—"}</dd>
-                </div>
-                <div>
-                  <dt>Requested duration</dt>
-                  <dd>{request.hours ?? "—"} hours</dd>
-                </div>
-              </>
-            )}
-            {kind === "leave" && (
-              <div>
-                <dt>Duration</dt>
-                <dd>
-                  {request.leaveDuration === "half" ? "Half day" : "Full day"}
-                </dd>
-              </div>
-            )}
-            <div>
-              <dt>Reports to</dt>
-              <dd>
-                {request.managerName} · {request.managerId}
-              </dd>
-            </div>
-            <div>
-              <dt>Emergency contact</dt>
-              <dd>{request.contactNumber}</dd>
-            </div>
-          </dl>
+          <h2 id="request-summary-heading">{summaryTitleByKind[kind]}</h2>
+          {kind === "leave" && (
+            <dl className="request-detail-summary__fields">
+              <SummaryField
+                label="Leave Title"
+                value={request.title}
+                className="request-detail-summary__field--full"
+              />
+              <SummaryField
+                label="Employee Name"
+                value={request.employeeName}
+              />
+              <SummaryField label="Employee ID" value={request.employeeId} />
+              <SummaryField label="Project Name" value={request.projectName} />
+              <SummaryField
+                label="Leave Type"
+                value={request.leaveType ? `${request.leaveType} Leave` : "—"}
+              />
+              <SummaryField
+                label="Leave Duration"
+                value={
+                  request.leaveDuration === "half" ? "Half Day" : "Full Day"
+                }
+              />
+              <SummaryField
+                label="Total Duration"
+                value={getLeaveTotalDuration(request)}
+              />
+              <SummaryField
+                label="Start Date"
+                value={formatDate(request.startDate)}
+              />
+              <SummaryField
+                label="End Date"
+                value={formatDate(request.endDate)}
+              />
+              <SummaryField
+                label="Reports To"
+                value={`${request.managerName} · ${request.managerId}`}
+              />
+              <SummaryField
+                label="Emergency / Alternative Contact"
+                value={request.contactNumber}
+              />
+            </dl>
+          )}
+          {kind === "permission" && (
+            <dl className="request-detail-summary__fields">
+              <SummaryField
+                label="Permission Title"
+                value={request.title}
+                className="request-detail-summary__field--full"
+              />
+              <SummaryField
+                label="Employee Name"
+                value={request.employeeName}
+                className="request-detail-summary__field--full"
+              />
+              <SummaryField label="Project Name" value={request.projectName} />
+              <SummaryField label="Employee ID" value={request.employeeId} />
+              <SummaryField
+                label="Start Time"
+                value={formatRequestTime(request.startTime)}
+              />
+              <SummaryField
+                label="End Time"
+                value={formatRequestTime(request.endTime)}
+              />
+              <SummaryField
+                label="Permission Date"
+                value={formatDate(request.startDate)}
+              />
+              <SummaryField
+                label="Requested Duration"
+                value={request.hours ? `${request.hours} Hours` : "—"}
+              />
+              <SummaryField
+                label="Reports To"
+                value={`${request.managerName} · ${request.managerId}`}
+              />
+              <SummaryField
+                label="Emergency / Alternative Contact"
+                value={request.contactNumber}
+              />
+            </dl>
+          )}
+          {kind === "wfh" && (
+            <dl className="request-detail-summary__fields">
+              <SummaryField
+                label="WFH Title"
+                value={request.title}
+                className="request-detail-summary__field--full"
+              />
+              <SummaryField
+                label="Employee Name"
+                value={request.employeeName}
+                className="request-detail-summary__field--full"
+              />
+              <SummaryField label="Project Name" value={request.projectName} />
+              <SummaryField label="Employee ID" value={request.employeeId} />
+              <SummaryField
+                label="Start Date"
+                value={formatDate(request.startDate)}
+              />
+              <SummaryField
+                label="End Date"
+                value={formatDate(request.endDate)}
+              />
+              <SummaryField
+                label="Reports To"
+                value={`${request.managerName} · ${request.managerId}`}
+              />
+              <SummaryField
+                label="Emergency / Alternative Contact"
+                value={request.contactNumber}
+              />
+            </dl>
+          )}
         </section>
 
         <section
           className="request-detail-description"
           aria-labelledby="request-description-heading"
         >
-          <h2 id="request-description-heading">Request Description</h2>
+          <h2 id="request-description-heading">
+            {descriptionTitleByKind[kind]}
+          </h2>
           <p>{request.description}</p>
         </section>
 
         <section
           className="request-detail-approvals"
-          aria-labelledby="approval-status-heading"
+          aria-labelledby="approval-flow-heading"
         >
-          <h2 id="approval-status-heading">Approval Status</h2>
+          <div className="request-detail-approvals__heading">
+            <h2 id="approval-flow-heading">Approval Flow</h2>
+            {kind !== "permission" && <span>2-level approval</span>}
+          </div>
           <ol>
-            <li className="is-complete">
-              <span>1</span>
-              <div>
-                <strong>Request submitted</strong>
-                <small>{formatDate(request.requestedOn)}</small>
-              </div>
-            </li>
-            <li
-              className={
-                request.teamLeadApproval === "Approved" ? "is-complete" : ""
-              }
-            >
-              <span>2</span>
-              <div>
-                <strong>Team Lead · {request.managerName}</strong>
-                <small>
-                  <ApprovalStatePill state={request.teamLeadApproval} />
-                </small>
-              </div>
-            </li>
-            {kind !== "permission" && (
-              <li
-                className={
-                  request.hrApproval === "Approved" ? "is-complete" : ""
-                }
-              >
-                <span>3</span>
-                <div>
-                  <strong>HR Approval</strong>
-                  <small>
-                    <ApprovalStatePill state={request.hrApproval} />
-                  </small>
-                </div>
-              </li>
-            )}
+            {approvalStages.map((stage) => {
+              const complete = stage.state === "Approved";
+              const rejected = stage.state === "Rejected";
+              const statusClass = approvalStateClass(stage.state);
+              return (
+                <li
+                  className={`request-detail-approval ${statusClass}`}
+                  key={stage.label}
+                >
+                  <span className="request-detail-approval__indicator">
+                    {complete ? (
+                      <CheckIcon />
+                    ) : rejected ? (
+                      "×"
+                    ) : (
+                      <span aria-hidden="true" />
+                    )}
+                  </span>
+                  <div className="request-detail-approval__content">
+                    <strong>{stage.label}</strong>
+                    <span className="request-detail-approval__state">
+                      {stage.requested
+                        ? `${formatShortDate(request.requestedOn)}${request.requestedTime ? ` · ${formatRequestTime(request.requestedTime)}` : ""}`
+                        : approvalStageText(stage.state, stage.reviewedOn)}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
           </ol>
+          <p className="request-detail-approvals__message">
+            {approvalFlowMessage(request, kind)}
+          </p>
         </section>
-
-        <footer className="request-details-actions">
-          {request.status === "Pending" && (
-            <button
-              type="button"
-              className="btn-secondary request-cancel-btn"
-              onClick={() => void handleCancel()}
-              disabled={cancelling}
-            >
-              {cancelling ? "Cancelling..." : "Cancel request"}
-            </button>
-          )}
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={() => navigate(ROUTES_BY_KIND[kind])}
-          >
-            Done
-          </button>
-        </footer>
       </article>
     </div>
   );

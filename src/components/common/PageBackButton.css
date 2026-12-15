@@ -1,0 +1,27 @@
+.page-back-button {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-pill-bg);
+  color: var(--color-primary);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.page-back-button:hover {
+  background: var(--color-pill-hover);
+}
+
+.page-back-button:focus-visible {
+  outline: 3px solid var(--color-primary-300);
+  outline-offset: 2px;
+}
+
+.page-back-button:active {
+  background: var(--color-pill-hover);
+}

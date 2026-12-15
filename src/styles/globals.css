@@ -16,6 +16,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+html {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar:vertical {
+  display: none;
+}
+
 button,
 input,
 select,

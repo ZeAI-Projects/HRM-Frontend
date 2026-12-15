@@ -1,9 +1,16 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
 import { ComingSoonPage } from "@/components/common/ComingSoonPage";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ROUTES } from "@/constants/routes";
 import { LoginPage } from "@/features/authentication/pages/LoginPage";
 import { DashboardPage } from "@/features/dashboard/pages/DashboardPage";
+import { OffboardingRequestPage } from "@/features/offboarding/pages/OffboardingRequestPage";
 import { RequestDetailsPage } from "@/features/requests/pages/RequestDetailsPage";
 import { RequestFormPage } from "@/features/requests/pages/RequestFormPage";
 import { RequestsPage } from "@/features/requests/pages/RequestsPage";
@@ -18,12 +25,46 @@ function RequireAuth({ children }: { children: JSX.Element }) {
   return children;
 }
 
-export function AppRouter() {
+const DETAIL_ROUTES: Array<{
+  path: string;
+  listPath: string;
+  requestPath: string;
+  kind: "leave" | "permission" | "wfh";
+}> = [
+  {
+    path: ROUTES.LEAVES_DETAIL,
+    listPath: ROUTES.LEAVES,
+    requestPath: ROUTES.LEAVES_REQUEST,
+    kind: "leave",
+  },
+  {
+    path: ROUTES.PERMISSIONS_DETAIL,
+    listPath: ROUTES.PERMISSIONS,
+    requestPath: ROUTES.PERMISSIONS_REQUEST,
+    kind: "permission",
+  },
+  {
+    path: ROUTES.WFH_DETAIL,
+    listPath: ROUTES.WFH,
+    requestPath: ROUTES.WFH_REQUEST,
+    kind: "wfh",
+  },
+];
+
+function AppRoutes() {
   const isAuthenticated = useAppSelector((s) => s.auth.session.isAuthenticated);
+  const location = useLocation();
+  const detailRoute = DETAIL_ROUTES.find((route) =>
+    location.pathname !== route.requestPath &&
+    new RegExp(`^${route.path.replace(":requestId", "[^/]+")}$`).test(location.pathname),
+  );
+  const listLocation = detailRoute
+    ? { ...location, pathname: detailRoute.listPath }
+    : location;
 
   return (
-    <BrowserRouter>
-      <Routes>
+    <>
+      <Routes location={listLocation}>
         <Route
           path={ROUTES.LOGIN}
           element={
@@ -55,10 +96,6 @@ export function AppRouter() {
             element={<RequestFormPage kind="leave" />}
           />
           <Route
-            path={ROUTES.LEAVES_DETAIL}
-            element={<RequestDetailsPage kind="leave" />}
-          />
-          <Route
             path={ROUTES.PERMISSIONS}
             element={<RequestsPage kind="permission" />}
           />
@@ -66,18 +103,10 @@ export function AppRouter() {
             path={ROUTES.PERMISSIONS_REQUEST}
             element={<RequestFormPage kind="permission" />}
           />
-          <Route
-            path={ROUTES.PERMISSIONS_DETAIL}
-            element={<RequestDetailsPage kind="permission" />}
-          />
           <Route path={ROUTES.WFH} element={<RequestsPage kind="wfh" />} />
           <Route
             path={ROUTES.WFH_REQUEST}
             element={<RequestFormPage kind="wfh" />}
-          />
-          <Route
-            path={ROUTES.WFH_DETAIL}
-            element={<RequestDetailsPage kind="wfh" />}
           />
           <Route
             path={ROUTES.PERFORMANCE_DASHBOARD}
@@ -130,7 +159,7 @@ export function AppRouter() {
           />
           <Route
             path={ROUTES.OFFBOARDING}
-            element={<ComingSoonPage title="My Offboarding" moduleNumber={7} />}
+            element={<OffboardingRequestPage />}
           />
           <Route
             path={ROUTES.PROFILE}
@@ -140,6 +169,24 @@ export function AppRouter() {
 
         <Route path="*" element={<Navigate to={ROUTES.ROOT} replace />} />
       </Routes>
+      {detailRoute && (
+        <RequireAuth>
+          <Routes>
+            <Route
+              path={detailRoute.path}
+              element={<RequestDetailsPage kind={detailRoute.kind} />}
+            />
+          </Routes>
+        </RequireAuth>
+      )}
+    </>
+  );
+}
+
+export function AppRouter() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
     </BrowserRouter>
   );
 }

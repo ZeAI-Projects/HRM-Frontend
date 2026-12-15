@@ -2,7 +2,7 @@ export type RequestKind = "leave" | "permission" | "wfh";
 
 export type ApprovalState = "Pending" | "Approved" | "Rejected" | "Not sent";
 
-export type RequestStatus = "Pending" | "Approved" | "Rejected" | "Cancelled";
+export type RequestStatus = "Pending" | "Approved" | "Rejected";
 
 export interface RequestDraft {
   kind: RequestKind;
@@ -41,6 +41,9 @@ export interface EmployeeRequest extends CreateRequestPayload {
   managerName: string;
   managerId: string;
   requestedOn: string;
+  requestedTime?: string;
+  teamLeadReviewedOn?: string;
+  hrReviewedOn?: string;
   status: RequestStatus;
   teamLeadApproval: ApprovalState;
   hrApproval: ApprovalState;

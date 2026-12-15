@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 import type {
@@ -11,9 +12,7 @@ interface DashboardWidgetsRowProps {
   holidays: DashboardHolidayPreview[];
   birthdays: TeamBirthdayItem[];
   birthdayIndex: number;
-  wishedIds: string[];
   onChangeBirthday: (index: number) => void;
-  onSendWish: (id: string, name: string) => void;
 }
 
 export function DashboardWidgetsRow({
@@ -21,13 +20,36 @@ export function DashboardWidgetsRow({
   holidays,
   birthdays,
   birthdayIndex,
-  wishedIds,
   onChangeBirthday,
-  onSendWish,
 }: DashboardWidgetsRowProps) {
   const navigate = useNavigate();
-  const activeBirthday = birthdays[birthdayIndex] ?? birthdays[0];
-  const hasWished = activeBirthday ? wishedIds.includes(activeBirthday.id) : false;
+  const [isBirthdayHovered, setIsBirthdayHovered] = useState(false);
+  const uniqueBirthdays = useMemo(() => {
+    const unique = new Map<string, TeamBirthdayItem>();
+    birthdays.forEach((birthday) => {
+      if (!unique.has(birthday.id)) unique.set(birthday.id, birthday);
+    });
+    return Array.from(unique.values());
+  }, [birthdays]);
+  const activeIndex = uniqueBirthdays.length
+    ? ((birthdayIndex % uniqueBirthdays.length) + uniqueBirthdays.length) %
+      uniqueBirthdays.length
+    : 0;
+  const activeBirthday = uniqueBirthdays[activeIndex];
+  const activeIndexRef = useRef(activeIndex);
+  activeIndexRef.current = activeIndex;
+
+  useEffect(() => {
+    if (isBirthdayHovered || uniqueBirthdays.length < 2) return;
+
+    const intervalId = window.setInterval(() => {
+      const nextIndex = (activeIndexRef.current + 1) % uniqueBirthdays.length;
+      activeIndexRef.current = nextIndex;
+      onChangeBirthday(nextIndex);
+    }, 3000);
+
+    return () => window.clearInterval(intervalId);
+  }, [isBirthdayHovered, onChangeBirthday, uniqueBirthdays.length]);
 
   return (
     <>
@@ -106,7 +128,13 @@ export function DashboardWidgetsRow({
         </div>
       </article>
 
-      <article className="panel-card card">
+      <article
+        className="panel-card card"
+        aria-label="Team birthdays"
+        aria-roledescription="carousel"
+        onMouseEnter={() => setIsBirthdayHovered(true)}
+        onMouseLeave={() => setIsBirthdayHovered(false)}
+      >
         <div className="panel-head">
           <div>
             <h3>Team birthdays</h3>
@@ -119,7 +147,7 @@ export function DashboardWidgetsRow({
 
         {activeBirthday && (
           <>
-            <div className="birthday-box">
+            <div className="birthday-box" key={activeBirthday.id}>
               <div className="birthday-ring" aria-hidden="true">
                 {activeBirthday.initials}
               </div>
@@ -130,36 +158,36 @@ export function DashboardWidgetsRow({
                 <div className="birthday-msg">{activeBirthday.message}</div>
                 <div className="birthday-sub">{activeBirthday.subMessage}</div>
               </div>
-              <button
-                type="button"
-                className="btn-soft"
-                onClick={() => onSendWish(activeBirthday.id, activeBirthday.name)}
-                disabled={hasWished}
-              >
-                {hasWished ? "Wish Sent" : "Send Wish"}
-              </button>
-            </div>
-
-            <div className="birthday-footer">
-              <div className="carousel-dots" role="tablist" aria-label="Team birthday slides">
-                {birthdays.map((b, idx) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={idx === birthdayIndex}
-                    aria-label={`View birthday for ${b.name}`}
-                    className={`carousel-dot ${idx === birthdayIndex ? "is-active" : ""}`}
-                    onClick={() => onChangeBirthday(idx)}
-                  />
-                ))}
-              </div>
-              <span style={{ fontSize: "11.5px", color: "var(--color-text-light)" }}>
-                Today&apos;s birthdays
-              </span>
             </div>
           </>
         )}
+
+        {!activeBirthday && (
+          <div className="birthday-empty" role="status">
+            No birthdays today.
+          </div>
+        )}
+
+        <div className="birthday-footer">
+          <div
+            className="carousel-dots"
+            role="tablist"
+            aria-label="Team birthday slides"
+          >
+            {uniqueBirthdays.map((birthday, index) => (
+              <button
+                key={birthday.id}
+                type="button"
+                role="tab"
+                aria-selected={index === activeIndex}
+                aria-label={`View birthday for ${birthday.name}`}
+                className={`carousel-dot ${index === activeIndex ? "is-active" : ""}`}
+                onClick={() => onChangeBirthday(index)}
+              />
+            ))}
+          </div>
+          <span className="birthday-footer__label">Today&apos;s birthdays</span>
+        </div>
       </article>
     </>
   );

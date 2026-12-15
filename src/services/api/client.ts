@@ -19,14 +19,18 @@ async function request<TRequest, TResponse>(
     };
   }
 
-  const isGetOrDelete = endpoint.method === "GET" || endpoint.method === "DELETE";
+  const isGetOrDelete =
+    endpoint.method === "GET" || endpoint.method === "DELETE";
   const url = `${API_BASE_URL}${endpoint.path}`;
   const response = await fetch(url, {
     method: endpoint.method,
     headers: {
       "Content-Type": "application/json",
     },
-    body: !isGetOrDelete && payload !== undefined ? JSON.stringify(payload) : undefined,
+    body:
+      !isGetOrDelete && payload !== undefined
+        ? JSON.stringify(payload)
+        : undefined,
   });
 
   if (!response.ok) {
@@ -65,6 +69,13 @@ export const apiClient = {
   },
 
   patch<TRequest, TResponse>(
+    endpoint: ApiEndpoint<TRequest, TResponse>,
+    body?: TRequest,
+  ): Promise<ApiResponse<TResponse>> {
+    return request(endpoint, body);
+  },
+
+  delete<TRequest, TResponse>(
     endpoint: ApiEndpoint<TRequest, TResponse>,
     body?: TRequest,
   ): Promise<ApiResponse<TResponse>> {

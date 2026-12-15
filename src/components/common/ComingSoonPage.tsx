@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
-import { ArrowLeftIcon } from "@/assets/icons";
 import { ROUTES } from "@/constants/routes";
+import { PageBackButton } from "@/components/common/PageBackButton";
 
 interface ComingSoonPageProps {
   title: string;
@@ -13,15 +13,7 @@ export function ComingSoonPage({ title, moduleNumber }: ComingSoonPageProps) {
   return (
     <section aria-labelledby="coming-soon-title" style={{ padding: "12px 0" }}>
       <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "24px" }}>
-        <button
-          type="button"
-          className="btn-soft"
-          onClick={() => navigate(ROUTES.DASHBOARD)}
-          aria-label="Back to Dashboard"
-          style={{ width: 42, height: 42, padding: 0 }}
-        >
-          <ArrowLeftIcon />
-        </button>
+        <PageBackButton to={ROUTES.DASHBOARD} ariaLabel="Back to Dashboard" />
         <div>
           <h1 id="coming-soon-title" style={{ margin: 0, fontSize: "28px", fontWeight: 800 }}>
             {title}

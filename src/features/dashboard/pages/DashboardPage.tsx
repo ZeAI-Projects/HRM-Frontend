@@ -1,6 +1,5 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { showBanner } from "@/app/uiSlice";
 import {
   BarChartSquareIcon,
   CalendarIcon,
@@ -12,6 +11,7 @@ import { ROUTES } from "@/constants/routes";
 import { AttendanceHoursChart } from "@/features/dashboard/components/AttendanceHoursChart";
 import { AttendanceStatusCard } from "@/features/dashboard/components/AttendanceStatusCard";
 import { AttendanceSummaryChart } from "@/features/dashboard/components/AttendanceSummaryChart";
+import { AttendanceToast } from "@/features/dashboard/components/AttendanceToast";
 import { DashboardWidgetsRow } from "@/features/dashboard/components/DashboardWidgetsRow";
 import { WorkScheduleCard } from "@/features/dashboard/components/WorkScheduleCard";
 import {
@@ -20,7 +20,6 @@ import {
   performClockOut,
   performResetAttendance,
   performToggleBreak,
-  sendBirthdayWish,
   setBirthdayIndex,
   setHoursRange,
   setSummaryRange,
@@ -33,6 +32,11 @@ import "./DashboardPage.css";
 export function DashboardPage() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const [attendanceToast, setAttendanceToast] = useState<{
+    id: number;
+    message: string;
+  } | null>(null);
+  const attendanceToastId = useRef(0);
 
   const {
     snapshot,
@@ -42,8 +46,17 @@ export function DashboardPage() {
     hoursRange,
     summaryRange,
     birthdayIndex,
-    wishedIds,
   } = useAppSelector((s) => s.dashboard);
+
+  const handleBirthdayChange = useCallback(
+    (index: number) => dispatch(setBirthdayIndex(index)),
+    [dispatch],
+  );
+  const showAttendanceToast = useCallback((message: string) => {
+    attendanceToastId.current += 1;
+    setAttendanceToast({ id: attendanceToastId.current, message });
+  }, []);
+  const dismissAttendanceToast = useCallback(() => setAttendanceToast(null), []);
 
   useEffect(() => {
     dispatch(fetchDashboard());
@@ -108,29 +121,23 @@ export function DashboardPage() {
           onClockIn={async () => {
             const res = await dispatch(performClockIn());
             if (performClockIn.fulfilled.match(res)) {
-              dispatch(showBanner({ tone: "success", message: "Clocked in at 09:00 AM." }));
+              showAttendanceToast("Clocked in at 09:00 AM.");
             }
           }}
           onToggleBreak={async () => {
             const wasBreak = snapshot.attendance.status === "on-break";
             const res = await dispatch(performToggleBreak());
             if (performToggleBreak.fulfilled.match(res)) {
-              dispatch(
-                showBanner({
-                  tone: "info",
-                  message: wasBreak ? "Break ended. Back on shift." : "Break started.",
-                }),
+              showAttendanceToast(
+                wasBreak ? "Break ended. Back on shift." : "Break started.",
               );
             }
           }}
           onClockOut={async () => {
             const res = await dispatch(performClockOut());
             if (performClockOut.fulfilled.match(res)) {
-              dispatch(
-                showBanner({
-                  tone: "success",
-                  message: "Clocked out for today. Have a great evening!",
-                }),
+              showAttendanceToast(
+                "Clocked out for today. Have a great evening!",
               );
             }
           }}
@@ -237,14 +244,17 @@ export function DashboardPage() {
           holidays={snapshot.upcomingHolidays}
           birthdays={snapshot.teamBirthdays}
           birthdayIndex={birthdayIndex}
-          wishedIds={wishedIds}
-          onChangeBirthday={(idx) => dispatch(setBirthdayIndex(idx))}
-          onSendWish={(id, name) => {
-            dispatch(sendBirthdayWish(id));
-            dispatch(showBanner({ tone: "success", message: `Birthday wish sent to ${name}!` }));
-          }}
+          onChangeBirthday={handleBirthdayChange}
         />
       </section>
+
+      {attendanceToast && (
+        <AttendanceToast
+          key={attendanceToast.id}
+          message={attendanceToast.message}
+          onDismiss={dismissAttendanceToast}
+        />
+      )}
     </div>
   );
 }
