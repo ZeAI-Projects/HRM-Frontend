@@ -21,5 +21,5 @@ export interface AuthSession {
 }
 
 export type SignInPayload =
-  | { provider: "sso" }
+  | { provider: "sso"; role?: UserRole }
   | { provider: "demo"; role: UserRole };

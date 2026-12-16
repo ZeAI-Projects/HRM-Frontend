@@ -892,8 +892,7 @@ export const API_ENDPOINTS = {
       path: "/auth/sso/login",
       method: "POST",
       mockResponse: (payload: SignInPayload): AuthSession => {
-        const role: UserRole =
-          payload.provider === "demo" ? payload.role : "employee";
+        const role: UserRole = payload.role ?? "employee";
         const session: AuthSession = {
           isAuthenticated: true,
           user: DEMO_ROLE_USERS[role],

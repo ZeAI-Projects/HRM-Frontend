@@ -12,6 +12,7 @@ import logoHeader from "@/assets/images/zeka-logo-header.png";
 import { dismissBanner, toggleTheme } from "@/app/uiSlice";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { COPYRIGHT_TEXT } from "@/constants/app";
+import { getDashboardRouteForRole } from "@/features/authentication/config/roleWorkspaces";
 import { ROUTES } from "@/constants/routes";
 import { signOutSession } from "@/features/authentication/authSlice";
 import {
@@ -104,8 +105,9 @@ export function AppLayout() {
     return () => document.removeEventListener("mousedown", handleOutside);
   }, []);
 
+  const dashboardRoute = getDashboardRouteForRole(user.role);
   const isDashboardActive =
-    location.pathname === ROUTES.DASHBOARD || location.pathname === ROUTES.ROOT;
+    location.pathname === dashboardRoute || location.pathname === ROUTES.ROOT;
 
   const isGroupActive = (group: NavMenuGroup) =>
     group.items.some((item) => location.pathname.startsWith(item.route));
@@ -130,7 +132,7 @@ export function AppLayout() {
           <button
             type="button"
             className="app-header__brand"
-            onClick={() => handleNavigate(ROUTES.DASHBOARD)}
+            onClick={() => handleNavigate(dashboardRoute)}
             aria-label="ZeKA HR Management — Go to Dashboard"
           >
             <img src={logoHeader} alt="ZeKA HR Management" />
@@ -141,7 +143,7 @@ export function AppLayout() {
               type="button"
               className={`app-nav__trigger ${isDashboardActive ? "is-active" : ""}`}
               aria-current={isDashboardActive ? "page" : undefined}
-              onClick={() => handleNavigate(ROUTES.DASHBOARD)}
+              onClick={() => handleNavigate(dashboardRoute)}
             >
               Dashboard
             </button>

@@ -11,7 +11,12 @@ import {
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ROUTES, trainingTeamPath } from "@/constants/routes";
 import { LoginPage } from "@/features/authentication/pages/LoginPage";
+import { SsoLoginPage } from "@/features/authentication/pages/SsoLoginPage";
+import { getDashboardRouteForRole } from "@/features/authentication/config/roleWorkspaces";
+import type { UserRole } from "@/features/authentication/types/auth.types";
 import { DashboardPage } from "@/features/dashboard/pages/DashboardPage";
+import { RoleDashboardPage } from "@/features/dashboard/pages/RoleDashboardPage";
+import { TeamLeadDashboardPage } from "@/features/dashboard/pages/TeamLeadDashboardPage";
 import { InternalJobPostingPage } from "@/features/recruitment/ijp";
 import { JobReferralsPage } from "@/features/recruitment/referrals";
 import { TeamTrainingStatusPage, TrainingPage } from "@/features/recruitment/training";
@@ -29,6 +34,12 @@ import { PerformancePage } from "@/features/performance/pages/PerformancePage";
 import { TeamDirectoryPage } from "@/features/teamDirectory";
 import { useAppSelector } from "@/hooks/useAppSelector";
 
+/** Each role's own landing page (employee -> /dashboard, team lead -> /team-lead/dashboard, ...). */
+function useRoleDashboardRoute() {
+  const role = useAppSelector((s) => s.auth.session.user.role);
+  return getDashboardRouteForRole(role);
+}
+
 function RequireAuth({ children }: { children: JSX.Element }) {
   const isAuthenticated = useAppSelector((s) => s.auth.session.isAuthenticated);
   if (!isAuthenticated) {
@@ -37,22 +48,24 @@ function RequireAuth({ children }: { children: JSX.Element }) {
   return children;
 }
 
+/** Only the given role may open the page; anyone else is sent to their own dashboard. */
 function RequireRole({
   role,
   children,
 }: {
-  role: string;
+  role: UserRole;
   children: JSX.Element;
 }) {
   const userRole = useAppSelector((s) => s.auth.session.user.role);
   if (userRole !== role) {
-    return <Navigate to={ROUTES.DASHBOARD} replace />;
+    return <Navigate to={getDashboardRouteForRole(userRole)} replace />;
   }
   return children;
 }
 
 function useModuleBack() {
   const navigate = useNavigate();
+  const dashboardRoute = useRoleDashboardRoute();
 
   return function handleBack() {
     const historyIndex = window.history.state?.idx;
@@ -60,7 +73,7 @@ function useModuleBack() {
       navigate(-1);
       return;
     }
-    navigate(ROUTES.DASHBOARD, { replace: true });
+    navigate(dashboardRoute, { replace: true });
   };
 }
 
@@ -159,6 +172,7 @@ const DETAIL_ROUTES: Array<{
 
 function AppRoutes() {
   const isAuthenticated = useAppSelector((s) => s.auth.session.isAuthenticated);
+  const roleDashboardRoute = useRoleDashboardRoute();
   const location = useLocation();
   const detailRoute = DETAIL_ROUTES.find(
     (route) =>
@@ -174,14 +188,37 @@ function AppRoutes() {
   return (
     <>
       <Routes location={listLocation}>
+        {/* Step 1: choose a role. */}
         <Route
           path={ROUTES.LOGIN}
           element={
             isAuthenticated ? (
-              <Navigate to={ROUTES.DASHBOARD} replace />
+              <Navigate to={roleDashboardRoute} replace />
             ) : (
               <LoginPage />
             )
+          }
+        />
+
+        {/* Step 2: role-specific SSO screen, then on to that role's dashboard. */}
+        <Route
+          path={ROUTES.LOGIN_ROLE}
+          element={
+            isAuthenticated ? (
+              <Navigate to={roleDashboardRoute} replace />
+            ) : (
+              <SsoLoginPage />
+            )
+          }
+        />
+
+        <Route
+          path={ROUTES.ROOT}
+          element={
+            <Navigate
+              to={isAuthenticated ? roleDashboardRoute : ROUTES.LOGIN}
+              replace
+            />
           }
         />
 
@@ -193,10 +230,45 @@ function AppRoutes() {
           }
         >
           <Route
-            path={ROUTES.ROOT}
-            element={<Navigate to={ROUTES.DASHBOARD} replace />}
+            path={ROUTES.DASHBOARD}
+            element={
+              <RequireRole role="employee">
+                <DashboardPage />
+              </RequireRole>
+            }
           />
-          <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
+          <Route
+            path={ROUTES.TEAM_LEAD_DASHBOARD}
+            element={
+              <RequireRole role="team_lead">
+                <TeamLeadDashboardPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path={ROUTES.HR_EXECUTIVE_DASHBOARD}
+            element={
+              <RequireRole role="hr_executive">
+                <DashboardPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path={ROUTES.HR_MANAGER_DASHBOARD}
+            element={
+              <RequireRole role="hr_manager">
+                <RoleDashboardPage roleId="hr_manager" />
+              </RequireRole>
+            }
+          />
+          <Route
+            path={ROUTES.SUPER_ADMIN_DASHBOARD}
+            element={
+              <RequireRole role="super_admin">
+                <RoleDashboardPage roleId="super_admin" />
+              </RequireRole>
+            }
+          />
           <Route
             path={ROUTES.TEAM_DIRECTORY}
             element={

@@ -345,3 +345,17 @@
     display: none;
   }
 }
+
+.sso-switch {
+  margin-top: 12px;
+  font-size: 12px;
+}
+
+.sso-switch a {
+  color: #7038df;
+  font-weight: 600;
+}
+
+.sso-switch a:hover {
+  text-decoration: underline;
+}

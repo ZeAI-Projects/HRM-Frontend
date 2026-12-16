@@ -22,9 +22,13 @@ const initialState: AuthState = {
   error: null,
 };
 
-export const signInWithSso = createAsyncThunk("auth/signInWithSso", async () => {
-  return authService.signIn({ provider: "sso" });
-});
+/** SSO sign-in for the role chosen on the role picker (defaults to employee). */
+export const signInWithSso = createAsyncThunk<AuthSession, UserRole | void>(
+  "auth/signInWithSso",
+  async (role) => {
+    return authService.signIn({ provider: "sso", role: role ?? "employee" });
+  },
+);
 
 /** Demo mode: sign in as one of the preset roles (no real credentials). */
 export const signInWithDemoRole = createAsyncThunk(

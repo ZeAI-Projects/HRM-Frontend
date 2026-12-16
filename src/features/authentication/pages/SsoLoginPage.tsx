@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import {
   CheckIcon,
@@ -14,6 +15,10 @@ import { StatusBanner } from "@/components/common/StatusBanner";
 import { COPYRIGHT_TEXT } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
 import { clearAuthError, signInWithSso } from "@/features/authentication/authSlice";
+import {
+  getRoleWorkspace,
+  roleFromSlug,
+} from "@/features/authentication/config/roleWorkspaces";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import "./LoginPage.css";
@@ -23,11 +28,19 @@ export function SsoLoginPage() {
   const navigate = useNavigate();
   const { loading, error } = useAppSelector((s) => s.auth);
   const [supportOpen, setSupportOpen] = useState(false);
+  const { role: roleParam } = useParams<{ role?: string }>();
+  const role = roleFromSlug(roleParam);
+
+  // Unknown /login/<something> goes back to the role picker.
+  if (!role) {
+    return <Navigate to={ROUTES.LOGIN} replace />;
+  }
+  const workspace = getRoleWorkspace(role);
 
   async function handleSsoLogin() {
-    const result = await dispatch(signInWithSso());
+    const result = await dispatch(signInWithSso(workspace.role));
     if (signInWithSso.fulfilled.match(result)) {
-      navigate(ROUTES.DASHBOARD);
+      navigate(workspace.dashboardRoute);
     }
   }
 
@@ -45,7 +58,7 @@ export function SsoLoginPage() {
         <div className="sso-hero">
           <div className="sso-badge">
             <span className="sso-badge__dot" aria-hidden="true" />
-            <span>Employee Workspace</span>
+            <span>{workspace.workspaceLabel}</span>
           </div>
 
           <h1>
@@ -144,9 +157,7 @@ export function SsoLoginPage() {
           </div>
 
           <h2>Welcome to ZeKA</h2>
-          <p className="sso-card__sub">
-            Sign in securely with your organization&apos;s Single Sign-On to continue.
-          </p>
+          <p className="sso-card__sub">{workspace.ssoDescription}</p>
 
           {error && (
             <StatusBanner
@@ -177,6 +188,9 @@ export function SsoLoginPage() {
             <button type="button" onClick={() => setSupportOpen(true)}>
               Contact your HR admin
             </button>
+          </div>
+          <div className="sso-switch">
+            <Link to={ROUTES.LOGIN}>Switch demo account</Link>
           </div>
         </div>
       </section>

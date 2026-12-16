@@ -1,10 +1,8 @@
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import logoSso from "@/assets/images/zeka-logo-sso.png";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { COPYRIGHT_TEXT } from "@/constants/app";
-import { ROUTES } from "@/constants/routes";
-import { clearAuthError, signInWithDemoRole } from "@/features/authentication/authSlice";
+import { clearAuthError } from "@/features/authentication/authSlice";
 import {
   PlusLargeIcon,
   PlusSmallIcon,
@@ -12,6 +10,7 @@ import {
 } from "@/features/authentication/components/RoleIcons";
 import { RoleCard } from "@/features/authentication/components/RoleCard";
 import { DEMO_ROLES, SUPER_ADMIN_ROLE } from "@/features/authentication/config/demoRoles";
+import { getSsoRouteForRole } from "@/features/authentication/config/roleWorkspaces";
 import type { UserRole } from "@/features/authentication/types/auth.types";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -20,17 +19,11 @@ import "./DemoLoginPage.css";
 export function DemoLoginPage() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const { loading, error } = useAppSelector((s) => s.auth);
-  const [activeRole, setActiveRole] = useState<UserRole | null>(null);
+  const { error } = useAppSelector((s) => s.auth);
 
-  async function handleSelectRole(role: UserRole) {
-    setActiveRole(role);
-    const result = await dispatch(signInWithDemoRole(role));
-    if (signInWithDemoRole.fulfilled.match(result)) {
-      navigate(ROUTES.DASHBOARD);
-    } else {
-      setActiveRole(null);
-    }
+  /** Step 1: pick a role. Step 2 (sign-in) happens on that role's SSO screen. */
+  function handleSelectRole(role: UserRole) {
+    navigate(getSsoRouteForRole(role), { state: { role } });
   }
 
   return (
@@ -110,16 +103,12 @@ export function DemoLoginPage() {
               <RoleCard
                 key={option.role}
                 option={option}
-                busy={loading && activeRole === option.role}
-                disabled={loading}
                 onSelect={handleSelectRole}
               />
             ))}
             <RoleCard
               wide
               option={SUPER_ADMIN_ROLE}
-              busy={loading && activeRole === SUPER_ADMIN_ROLE.role}
-              disabled={loading}
               onSelect={handleSelectRole}
             />
           </div>
