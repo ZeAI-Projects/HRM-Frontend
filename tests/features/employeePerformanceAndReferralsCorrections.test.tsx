@@ -8,7 +8,7 @@ import {
   buildAppraisalPdfBlob,
   buildAppraisalPdfSource,
 } from "@/features/performance/utils/appraisalPdf";
-import JobReferralsPage from "@/features/recruitment/referrals/pages/JobReferralsPage";
+import { JobReferralsPage } from "@/features/recruitment/referrals";
 
 describe("employee performance and referrals corrections", () => {
   let container: HTMLDivElement;
@@ -83,7 +83,7 @@ describe("employee performance and referrals corrections", () => {
         );
       });
 
-      const firstRow = container.querySelectorAll("tbody tr")[0];
+      const firstRow = container.querySelectorAll<HTMLTableRowElement>("tbody tr")[0];
       const firstRowCells = firstRow.cells;
       expect(firstRowCells[2]?.textContent).toBe("Gray Williams");
 
@@ -174,7 +174,7 @@ describe("employee performance and referrals corrections", () => {
     ]);
     expect(headers).not.toContain("Referral ID");
 
-    const rows = container.querySelectorAll("tbody tr");
+    const rows = container.querySelectorAll<HTMLTableRowElement>("tbody tr");
     expect(rows[0].cells[1]?.textContent).toBe("aarav.sharma@email.com");
     expect(rows[1].cells[1]?.textContent).toBe("maya.patel@email.com");
 

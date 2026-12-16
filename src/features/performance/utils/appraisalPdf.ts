@@ -148,13 +148,6 @@ export function openAppraisalPdf(record: AppraisalPdfInput): string | null {
   }
   const blob = buildAppraisalPdfBlob(record);
   const url = URL.createObjectURL(blob);
-  const openedWindow = window.open(url, "_blank", "noopener,noreferrer");
-  if (
-    !openedWindow &&
-    typeof navigator !== "undefined" &&
-    !/jsdom/i.test(navigator.userAgent)
-  ) {
-    window.location.assign(url);
-  }
+  window.open(url, "_blank", "noopener,noreferrer");
   return url;
 }

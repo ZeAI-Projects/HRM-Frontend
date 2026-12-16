@@ -241,7 +241,7 @@
 }
 
 .app-shell--employee .performance-grid-card__head {
-  padding: 20px 24px 14px;
+  padding: 0 0 14px;
 }
 
 /* Universal Employee filter dimensions & Apply / Clear button styling (EMP Filter SVGs & Finance reference) */

@@ -58,8 +58,8 @@
 .latest-feedback-name strong { color:var(--color-heading); }
 .latest-feedback-name b { color:var(--color-primary); }
 .latest-feedback-grid p { margin:8px 0 0; color:var(--color-text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.performance-grid-card { overflow:hidden; padding:22px; }
-.performance-grid-card__head { min-height:68px; padding:0 0 14px; margin-bottom:14px; border-bottom:1px solid var(--color-divider); display:flex; align-items:center; justify-content:space-between; gap:18px; }
+.performance-grid-card { overflow:hidden; padding:20px 22px; }
+.performance-grid-card__head { min-height:0; padding:0 0 14px; margin-bottom:14px; border-bottom:1px solid var(--color-divider); display:flex; align-items:center; justify-content:space-between; gap:18px; }
 .performance-grid-card__head h2 { margin:0 0 3px; color:var(--color-heading); font-size:20px; }
 .performance-grid-card__head p { margin:3px 0 0; color:var(--color-text-muted); font-size:12px; font-weight:400; line-height:1.4; }
 .performance-grid-actions { display:flex; align-items:center; gap:10px; }
