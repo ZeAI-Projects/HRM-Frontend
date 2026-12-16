@@ -2,7 +2,12 @@ import { DEFAULT_EMPLOYEE } from "@/constants/app";
 import type {
   AuthSession,
   SignInPayload,
+  UserRole,
 } from "@/features/authentication/types/auth.types";
+import {
+  DEMO_ROLE_USERS,
+  DEMO_ROLE_LABELS,
+} from "@/features/authentication/config/demoRoles";
 import type {
   AttendanceRangeKey,
   AttendanceRangeStats,
@@ -751,6 +756,18 @@ function formatCurrentTime(): string {
 }
 
 function buildDashboardSnapshot(): DashboardSnapshot {
+  const session = storageService.get<AuthSession | null>(
+    STORAGE_KEYS.AUTH,
+    null,
+  );
+  const role = session?.user.role ?? "employee";
+  const demoUser = DEMO_ROLE_USERS[role];
+  const employee: DashboardSnapshot["employee"] = {
+    ...demoUser,
+    role: DEMO_ROLE_LABELS[role],
+    scheduledShift: DEFAULT_EMPLOYEE.scheduledShift,
+    shiftLabel: DEFAULT_EMPLOYEE.shiftLabel,
+  };
   const attendance = storageService.get<AttendanceSessionState>(
     STORAGE_KEYS.DASHBOARD_ATTENDANCE,
     INITIAL_ATTENDANCE,
@@ -789,7 +806,7 @@ function buildDashboardSnapshot(): DashboardSnapshot {
   };
 
   return {
-    employee: { ...DEFAULT_EMPLOYEE },
+    employee,
     snapshotDateLabel:
       "Here's your work snapshot for Friday, 06 November 2026.",
     attendance,
@@ -875,10 +892,11 @@ export const API_ENDPOINTS = {
       path: "/auth/sso/login",
       method: "POST",
       mockResponse: (payload: SignInPayload): AuthSession => {
-        void payload;
+        const role: UserRole =
+          payload.provider === "demo" ? payload.role : "employee";
         const session: AuthSession = {
           isAuthenticated: true,
-          user: { ...DEFAULT_EMPLOYEE },
+          user: DEMO_ROLE_USERS[role],
           signedInAt: new Date().toISOString(),
         };
         storageService.set(STORAGE_KEYS.AUTH, session);

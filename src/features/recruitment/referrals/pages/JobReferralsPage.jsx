@@ -13,6 +13,7 @@ import { formatDate, formatExperience } from "../../ijp/utils/formatters";
 import ReferralDetailsModal from "../components/ReferralDetailsModal";
 import ReferralFormModal from "../components/ReferralFormModal";
 import ReferralSuccessModal from "../components/ReferralSuccessModal";
+import ReferralManagementTab from "../components/hr/ReferralManagementTab";
 import { MOCK_EMPLOYEE_PROFILE } from "../../mockEmployeeProfile";
 import {
   MOCK_REFERRAL_JOBS,
@@ -49,7 +50,11 @@ const REFERRAL_COLUMNS = [
   },
 ];
 
-export default function JobReferralsPage({ onBack }) {
+/**
+ * Props: onBack(); canManage – adds the HR-only "Referral Management" tab
+ * (the role is decided by the route, not here).
+ */
+export default function JobReferralsPage({ onBack, canManage = false }) {
   const [tab, setTab] = useState("jobs");
   const [referrals, setReferrals] = useState(MOCK_REFERRALS);
   const [search, setSearch] = useState("");
@@ -59,6 +64,8 @@ export default function JobReferralsPage({ onBack }) {
   const [page, setPage] = useState(1);
   const [modal, setModal] = useState(null);
   const [nextReferralNumber, setNextReferralNumber] = useState(183);
+  // Guard: a non-manager can never land on the management tab.
+  const isManagement = canManage && tab === "management";
 
   const myReferralRows = useMemo(
     () =>
@@ -139,7 +146,7 @@ export default function JobReferralsPage({ onBack }) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const job = MOCK_REFERRAL_JOBS.find((item) => item.id === modal.job.id);
-    const referralId = `REF-2026-${String(nextReferralNumber).padStart(4, "0")}`;
+    const referralId = MOCK_EMPLOYEE_PROFILE.referralId;
     const referral = {
       id: `referral-${nextReferralNumber}`,
       referralId,
@@ -205,8 +212,22 @@ export default function JobReferralsPage({ onBack }) {
         >
           My Referrals
         </button>
+        {canManage && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={isManagement}
+            className={`ijp-tab${isManagement ? " is-active" : ""}`}
+            onClick={() => setTab("management")}
+          >
+            Referral Management
+          </button>
+        )}
       </div>
 
+      {isManagement && <ReferralManagementTab />}
+
+      {!isManagement && (
       <section className="ijp-card">
         <div className="ijp-card__head">
           <div>
@@ -409,6 +430,7 @@ export default function JobReferralsPage({ onBack }) {
           onChange={setPage}
         />
       </section>
+      )}
 
       {modal?.type === "job" && (
         <IjpJobDetailsModal

@@ -1,4 +1,6 @@
 import { ArrowLeftIcon } from "@/assets/icons";
+import { DEMO_ROLE_WORK_INFO } from "@/features/authentication/config/demoRoles";
+import { useAppSelector } from "@/hooks/useAppSelector";
 import { MOCK_SALARY_SLIP_DETAILS } from "../services/mockPayrollData";
 
 function formatCurrency(amount) {
@@ -9,7 +11,19 @@ function formatCurrency(amount) {
 }
 
 export default function SalarySlipDetailsPage({ slip, onBack }) {
-  const details = MOCK_SALARY_SLIP_DETAILS;
+  const user = useAppSelector((state) => state.auth.session.user);
+  const work = DEMO_ROLE_WORK_INFO[user.role];
+  // Roles with their own work info (HR Executive) see their own identity on the slip.
+  const details = work
+    ? {
+        ...MOCK_SALARY_SLIP_DETAILS,
+        employeeName: user.name,
+        employeeId: user.id,
+        email: user.email,
+        domain: work.domain,
+        role: work.designation,
+      }
+    : MOCK_SALARY_SLIP_DETAILS;
 
   return (
     <div className="payroll-page payroll-slip-page">

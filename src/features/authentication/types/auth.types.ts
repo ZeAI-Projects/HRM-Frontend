@@ -1,9 +1,17 @@
+/** Every role the workspace supports. The dashboard is shared; role decides extra pages/components. */
+export type UserRole =
+  | "employee"
+  | "team_lead"
+  | "hr_executive"
+  | "hr_manager"
+  | "super_admin";
+
 export interface AuthUser {
   id: string;
   name: string;
   initials: string;
   email: string;
-  role: string;
+  role: UserRole;
 }
 
 export interface AuthSession {
@@ -12,6 +20,6 @@ export interface AuthSession {
   signedInAt: string;
 }
 
-export interface SignInPayload {
-  provider: "sso";
-}
+export type SignInPayload =
+  | { provider: "sso" }
+  | { provider: "demo"; role: UserRole };

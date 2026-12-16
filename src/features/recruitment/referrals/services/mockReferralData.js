@@ -1,3 +1,5 @@
+import { MOCK_EMPLOYEE_PROFILE } from "../../mockEmployeeProfile";
+
 export const MOCK_REFERRAL_JOBS = [
   {
     id: "ref-job-1",
@@ -104,7 +106,7 @@ export const MOCK_REFERRAL_JOBS = [
 export const MOCK_REFERRALS = [
   {
     id: "referral-182",
-    referralId: "REF-2026-0182",
+    referralId: MOCK_EMPLOYEE_PROFILE.referralId,
     candidateName: "Aarav Sharma",
     candidateEmail: "aarav.sharma@email.com",
     phone: "+91 98765 43210",
@@ -117,7 +119,7 @@ export const MOCK_REFERRALS = [
   },
   {
     id: "referral-174",
-    referralId: "REF-2026-0174",
+    referralId: MOCK_EMPLOYEE_PROFILE.referralId,
     candidateName: "Maya Patel",
     candidateEmail: "—",
     phone: "—",
@@ -128,7 +130,7 @@ export const MOCK_REFERRALS = [
   },
   {
     id: "referral-135",
-    referralId: "REF-2026-0135",
+    referralId: MOCK_EMPLOYEE_PROFILE.referralId,
     candidateName: "Preity Kapoor",
     candidateEmail: "—",
     phone: "—",
@@ -139,7 +141,7 @@ export const MOCK_REFERRALS = [
   },
   {
     id: "referral-123",
-    referralId: "REF-2026-0123",
+    referralId: MOCK_EMPLOYEE_PROFILE.referralId,
     candidateName: "Alex Martin",
     candidateEmail: "—",
     phone: "—",
@@ -150,7 +152,7 @@ export const MOCK_REFERRALS = [
   },
   {
     id: "referral-102",
-    referralId: "REF-2026-0102",
+    referralId: MOCK_EMPLOYEE_PROFILE.referralId,
     candidateName: "Rohan Mehtha",
     candidateEmail: "—",
     phone: "—",
@@ -161,7 +163,7 @@ export const MOCK_REFERRALS = [
   },
   {
     id: "referral-90",
-    referralId: "REF-2026-0090",
+    referralId: MOCK_EMPLOYEE_PROFILE.referralId,
     candidateName: "Kanishka Sharma",
     candidateEmail: "—",
     phone: "—",
@@ -172,7 +174,7 @@ export const MOCK_REFERRALS = [
   },
   {
     id: "referral-76",
-    referralId: "REF-2026-0076",
+    referralId: MOCK_EMPLOYEE_PROFILE.referralId,
     candidateName: "Paul Harris",
     candidateEmail: "—",
     phone: "—",
@@ -183,7 +185,7 @@ export const MOCK_REFERRALS = [
   },
   {
     id: "referral-64",
-    referralId: "REF-2026-0064",
+    referralId: MOCK_EMPLOYEE_PROFILE.referralId,
     candidateName: "John Doe",
     candidateEmail: "—",
     phone: "—",
@@ -194,7 +196,7 @@ export const MOCK_REFERRALS = [
   },
   {
     id: "referral-35",
-    referralId: "REF-2026-0035",
+    referralId: MOCK_EMPLOYEE_PROFILE.referralId,
     candidateName: "Eleesa Fedrick",
     candidateEmail: "—",
     phone: "—",
@@ -205,7 +207,7 @@ export const MOCK_REFERRALS = [
   },
   {
     id: "referral-15",
-    referralId: "REF-2026-0015",
+    referralId: MOCK_EMPLOYEE_PROFILE.referralId,
     candidateName: "Diwan Sharma",
     candidateEmail: "—",
     phone: "—",

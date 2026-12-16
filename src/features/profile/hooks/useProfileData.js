@@ -1,8 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MOCK_PROFILE } from "../services/mockProfileData";
 
-export function useProfileData() {
-  const [profile, setProfile] = useState(MOCK_PROFILE);
+export function useProfileData(initialProfile = MOCK_PROFILE) {
+  const [profile, setProfile] = useState(initialProfile);
+
+  useEffect(() => {
+    setProfile(initialProfile);
+  }, [initialProfile]);
 
   function updateSection(sectionId, value) {
     setProfile((current) => ({

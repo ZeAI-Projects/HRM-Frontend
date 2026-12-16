@@ -1,0 +1,48 @@
+/* HR Executive additions to the recruitment module (Application / Referral Management, Team Training).
+   Scoped to new class names so the employee-facing screens are not affected. */
+
+.hr-cell-employee { display: flex; flex-direction: column; line-height: 1.15; }
+.hr-cell-employee strong { font-weight: 700; color: var(--ijp-head, #26104f); font-size: 13px; }
+.hr-cell-employee small { font-size: 9px; color: var(--ijp-muted, #7b7592); margin-top: 2px; }
+.hr-cell-center { text-align: center; }
+
+/* Compact tables: every column (incl. the action menu) fits without horizontal scroll */
+.ijp-table.hr-table { min-width: 0; }
+.ijp-table.hr-table thead th { padding: 0 12px; }
+.ijp-table.hr-table tbody td { padding: 0 12px; max-width: 150px; }
+.ijp-table.hr-table .ijp-td-action { padding: 0 8px; }
+
+/* Status pills */
+.hr-pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 100px; height: 26px; padding: 0 14px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.hr-pill i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
+.hr-pill--pending { background: #fff1d6; color: #b7791f; }
+.hr-pill--submitted { background: #fff1d6; color: #b7791f; }
+.hr-pill--approved { background: #e1f6e8; color: #12803c; }
+.hr-pill--rejected { background: #fde4e1; color: #b42318; }
+
+/* Kebab */
+.hr-kebab { display: grid; place-items: center; width: 30px; height: 30px; margin: 0 auto; border: 0; border-radius: 8px; background: transparent; color: var(--ijp-primary, #7038df); cursor: pointer; }
+.hr-kebab:hover, .hr-kebab.is-open { background: var(--ijp-soft, #f1eaff); }
+.hr-kebab:focus-visible { outline: 2px solid var(--ijp-primary, #7038df); outline-offset: 2px; }
+.hr-menu { position: fixed; z-index: 1100; padding: 6px; background: #fff; border: 1px solid var(--ijp-border, #ded4f4); border-radius: 12px; box-shadow: 0 12px 32px rgba(30, 10, 80, 0.18); display: flex; flex-direction: column; gap: 2px; }
+.hr-menu__item { height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; text-align: left; font: inherit; font-size: 13px; font-weight: 600; color: var(--ijp-head, #26104f); cursor: pointer; }
+.hr-menu__item:hover:not(:disabled) { background: var(--ijp-soft, #f1eaff); }
+.hr-menu__item:disabled { opacity: 0.45; cursor: not-allowed; }
+.hr-menu__item--success { color: #12803c; }
+.hr-menu__item--danger { color: #b42318; }
+
+/* Approve / Reject buttons in modal footers */
+
+.hr-last-updated { margin-top: 20px; padding: 14px 18px; border-radius: 10px; background: #f6f2ff; display: grid; gap: 4px; }
+.hr-last-updated strong { font-size: 11px; text-transform: uppercase; color: var(--ijp-muted, #7b7592); }
+.hr-last-updated span { font-size: 12px; color: var(--ijp-text, #4b4560); }
+
+/* Dark theme (mirrors the tokens used by ijp.css) */
+[data-theme="dark"] .hr-menu { background: #1d1730; border-color: #3a2f5a; }
+[data-theme="dark"] .hr-menu__item { color: #ece6ff; }
+[data-theme="dark"] .hr-menu__item:hover:not(:disabled) { background: #2b2247; }
+[data-theme="dark"] .hr-cell-employee strong { color: #ece6ff; }
+[data-theme="dark"] .hr-pill--pending, [data-theme="dark"] .hr-pill--submitted { background: #3b2e10; color: #f6c453; }
+[data-theme="dark"] .hr-pill--approved { background: #12301f; color: #5bd68a; }
+[data-theme="dark"] .hr-pill--rejected { background: #3a1714; color: #ff8f85; }
+[data-theme="dark"] .hr-last-updated { background: #251d3d; }

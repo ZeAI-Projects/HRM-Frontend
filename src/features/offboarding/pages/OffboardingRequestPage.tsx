@@ -5,6 +5,8 @@ import { CalendarIcon, CheckIcon, PlusIcon } from "@/assets/icons";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { PageBackButton } from "@/components/common/PageBackButton";
 import { ROUTES } from "@/constants/routes";
+import { DEMO_ROLE_WORK_INFO } from "@/features/authentication/config/demoRoles";
+import { useAppSelector } from "@/hooks/useAppSelector";
 import { offboardingService } from "@/features/offboarding/services/offboardingService";
 import {
   OFFBOARDING_DOCUMENTS,
@@ -39,6 +41,26 @@ type OffboardingDialog =
 
 export function OffboardingRequestPage() {
   const navigate = useNavigate();
+  const user = useAppSelector((state) => state.auth.session.user);
+  const work = DEMO_ROLE_WORK_INFO[user.role];
+  // Roles with their own work info (HR Executive) see their own identity; others keep the default mock.
+  const employeeSummary = work
+    ? {
+        initials: user.initials,
+        name: user.name,
+        id: user.id,
+        domain: work.domain,
+        role: work.designation,
+        reportsTo: work.reportsTo,
+      }
+    : {
+        initials: "JD",
+        name: "John Doe",
+        id: "ZeAI001",
+        domain: "Resource & Development",
+        role: "Tech Trainee",
+        reportsTo: "Maya Chen",
+      };
   const [pageMode, setPageMode] = useState<OffboardingPageMode>("form");
   const [values, setValues] = useState<OffboardingFormValues>({
     ...OFFBOARDING_FORM_DEFAULTS,
@@ -229,21 +251,21 @@ export function OffboardingRequestPage() {
         aria-label="Employee details"
       >
         <div className="offboarding-employee-summary__identity">
-          <span className="offboarding-employee-summary__avatar">MC</span>
+          <span className="offboarding-employee-summary__avatar">{employeeSummary.initials}</span>
           <div>
-            <strong>John Doe</strong>
-            <small>Employee ID: ZeAI001</small>
+            <strong>{employeeSummary.name}</strong>
+            <small>Employee ID: {employeeSummary.id}</small>
           </div>
         </div>
         <div className="offboarding-employee-summary__item">
           <span>Domain</span>
-          <strong>Resource &amp; Development</strong>
+          <strong>{employeeSummary.domain}</strong>
           <span>Role</span>
-          <strong>Tech Trainee</strong>
+          <strong>{employeeSummary.role}</strong>
         </div>
         <div className="offboarding-employee-summary__item">
           <span>Reports To</span>
-          <strong>Maya Chen</strong>
+          <strong>{employeeSummary.reportsTo}</strong>
           <span>Date of Joining</span>
           <strong>02 November 2026</strong>
         </div>

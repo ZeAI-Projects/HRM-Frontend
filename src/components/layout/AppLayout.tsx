@@ -14,7 +14,10 @@ import { StatusBanner } from "@/components/common/StatusBanner";
 import { COPYRIGHT_TEXT } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
 import { signOutSession } from "@/features/authentication/authSlice";
-import { markAllNotifsRead, markNotifRead } from "@/features/dashboard/dashboardSlice";
+import {
+  markAllNotifsRead,
+  markNotifRead,
+} from "@/features/dashboard/dashboardSlice";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import "./AppLayout.css";
@@ -74,7 +77,9 @@ export function AppLayout() {
   const theme = useAppSelector((s) => s.ui.theme);
   const banner = useAppSelector((s) => s.ui.banner);
   const user = useAppSelector((s) => s.auth.session.user);
-  const notifications = useAppSelector((s) => s.dashboard.snapshot?.notifications ?? []);
+  const notifications = useAppSelector(
+    (s) => s.dashboard.snapshot?.notifications ?? [],
+  );
 
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -141,6 +146,21 @@ export function AppLayout() {
               Dashboard
             </button>
 
+            {user.role === "hr_executive" && (
+              <button
+                type="button"
+                className={`app-nav__trigger ${location.pathname === ROUTES.TEAM_DIRECTORY ? "is-active" : ""}`}
+                aria-current={
+                  location.pathname === ROUTES.TEAM_DIRECTORY
+                    ? "page"
+                    : undefined
+                }
+                onClick={() => handleNavigate(ROUTES.TEAM_DIRECTORY)}
+              >
+                Team Directory
+              </button>
+            )}
+
             {NAV_GROUPS.map((group) => {
               const isOpen = openMenu === group.id;
               const active = isGroupActive(group);
@@ -162,7 +182,11 @@ export function AppLayout() {
                   </button>
 
                   {isOpen && (
-                    <div className="app-nav__dropdown" role="menu" aria-label={group.label}>
+                    <div
+                      className="app-nav__dropdown"
+                      role="menu"
+                      aria-label={group.label}
+                    >
                       {group.items.map((item) => (
                         <button
                           key={item.route}
@@ -188,7 +212,11 @@ export function AppLayout() {
               type="button"
               className="header-icon-btn"
               onClick={() => dispatch(toggleTheme())}
-              aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+              aria-label={
+                theme === "light"
+                  ? "Switch to dark mode"
+                  : "Switch to light mode"
+              }
               aria-pressed={theme === "dark"}
             >
               {theme === "light" ? <MoonIcon /> : <SunIcon />}
@@ -206,7 +234,9 @@ export function AppLayout() {
               aria-expanded={notifOpen}
             >
               <BellIcon />
-              {unreadCount > 0 && <span className="header-notif-dot" aria-hidden="true" />}
+              {unreadCount > 0 && (
+                <span className="header-notif-dot" aria-hidden="true" />
+              )}
             </button>
 
             <button
@@ -224,7 +254,11 @@ export function AppLayout() {
             </button>
 
             {notifOpen && (
-              <div className="header-popover notif-popover" role="region" aria-label="Notifications">
+              <div
+                className="header-popover notif-popover"
+                role="region"
+                aria-label="Notifications"
+              >
                 <div className="notif-popover__head">
                   <h4>Notifications ({unreadCount})</h4>
                   <button
@@ -237,7 +271,9 @@ export function AppLayout() {
                 </div>
                 <div className="notif-popover__list">
                   {notifications.length === 0 ? (
-                    <div className="empty-state">No notifications right now.</div>
+                    <div className="empty-state">
+                      No notifications right now.
+                    </div>
                   ) : (
                     notifications.map((n) => (
                       <button
@@ -249,15 +285,36 @@ export function AppLayout() {
                           handleNavigate(n.route);
                         }}
                       >
-                        <span className="notif-popover__dot" aria-hidden="true" />
+                        <span
+                          className="notif-popover__dot"
+                          aria-hidden="true"
+                        />
                         <div>
-                          <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--color-heading)" }}>
+                          <div
+                            style={{
+                              fontSize: "13px",
+                              fontWeight: 600,
+                              color: "var(--color-heading)",
+                            }}
+                          >
                             {n.title}
                           </div>
-                          <div style={{ fontSize: "12px", color: "var(--color-text-muted)", marginTop: 2 }}>
+                          <div
+                            style={{
+                              fontSize: "12px",
+                              color: "var(--color-text-muted)",
+                              marginTop: 2,
+                            }}
+                          >
                             {n.description}
                           </div>
-                          <div style={{ fontSize: "11px", color: "var(--color-text-light)", marginTop: 4 }}>
+                          <div
+                            style={{
+                              fontSize: "11px",
+                              color: "var(--color-text-light)",
+                              marginTop: 4,
+                            }}
+                          >
                             {n.time}
                           </div>
                         </div>
@@ -269,7 +326,11 @@ export function AppLayout() {
             )}
 
             {userMenuOpen && (
-              <div className="header-popover user-popover" role="menu" aria-label="User menu">
+              <div
+                className="header-popover user-popover"
+                role="menu"
+                aria-label="User menu"
+              >
                 <div className="user-popover__head">
                   <div className="user-popover__avatar">{user.initials}</div>
                   <div>

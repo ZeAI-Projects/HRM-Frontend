@@ -115,7 +115,7 @@ export default function ProfileIdentityCard({ identity, compact = false }) {
         <div className="profile-glance__grid">
           <span>{identity.department}</span>
           <span>{identity.location.split(",")[0]}</span>
-          <span>{identity.manager}</span>
+          <span>{identity.name}</span>
           <span>{identity.tenure}</span>
         </div>
       </section>

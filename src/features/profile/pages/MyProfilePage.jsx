@@ -7,8 +7,12 @@ import { useProfileData } from "../hooks/useProfileData";
 import { PROFILE_SECTIONS } from "../services/mockProfileData";
 import "../styles/profile.css";
 
-export default function MyProfilePage({ onBack }) {
-  const { profile, updateSection } = useProfileData();
+export default function MyProfilePage({
+  onBack,
+  readOnly = false,
+  profileData,
+}) {
+  const { profile, updateSection } = useProfileData(profileData);
   const [editingSectionId, setEditingSectionId] = useState(null);
   const [draft, setDraft] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
@@ -311,7 +315,9 @@ export default function MyProfilePage({ onBack }) {
                     : editingSection.id === "documents"
                       ? "Manage Documents"
                       : `Edit ${editingSection.title}`
-              : "My Profile"}
+              : readOnly
+                ? "Employee Profile"
+                : "My Profile"}
           </h1>
           <p>
             {editingSection
@@ -324,7 +330,9 @@ export default function MyProfilePage({ onBack }) {
                     : editingSection.id === "documents"
                       ? "Upload, preview and manage your employee profile documents"
                       : editingSection.subtitle
-              : "View and manage your personal, educational and professional information"}
+              : readOnly
+                ? "View employee personal, educational and professional information"
+                : "View and manage your personal, educational and professional information"}
           </p>
         </div>
         {(!editingSection || editingSection.id === "documents") && (
@@ -374,7 +382,7 @@ export default function MyProfilePage({ onBack }) {
                 key={section.id}
                 section={section}
                 values={profile[section.id]}
-                onEdit={() => startEditing(section)}
+                onEdit={readOnly ? undefined : () => startEditing(section)}
               />
             ))}
           </section>

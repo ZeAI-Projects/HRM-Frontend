@@ -1,27 +1,52 @@
-import { BrowserRouter, Navigate, Route, Routes,useNavigate,useLocation } from "react-router-dom";
+import { useMemo } from "react";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useNavigate,
+  useLocation,
+  useParams,
+} from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { ROUTES } from "@/constants/routes";
+import { ROUTES, trainingTeamPath } from "@/constants/routes";
 import { LoginPage } from "@/features/authentication/pages/LoginPage";
 import { DashboardPage } from "@/features/dashboard/pages/DashboardPage";
 import { InternalJobPostingPage } from "@/features/recruitment/ijp";
 import { JobReferralsPage } from "@/features/recruitment/referrals";
-import { TrainingPage } from "@/features/recruitment/training";
+import { TeamTrainingStatusPage, TrainingPage } from "@/features/recruitment/training";
 import { AnnouncementsPage } from "@/features/announcements";
 import { HolidaysPage } from "@/features/holidays";
 import { PoliciesPage } from "@/features/policies";
 import { FinancePayrollPage } from "@/features/payroll";
 import { MyProfilePage } from "@/features/profile";
+import { buildRoleProfile } from "@/features/profile/utils/roleProfile";
 import { OffboardingRequestPage } from "@/features/offboarding/pages/OffboardingRequestPage";
 import { RequestDetailsPage } from "@/features/requests/pages/RequestDetailsPage";
 import { RequestFormPage } from "@/features/requests/pages/RequestFormPage";
 import { RequestsPage } from "@/features/requests/pages/RequestsPage";
 import { PerformancePage } from "@/features/performance/pages/PerformancePage";
+import { TeamDirectoryPage } from "@/features/teamDirectory";
 import { useAppSelector } from "@/hooks/useAppSelector";
 
 function RequireAuth({ children }: { children: JSX.Element }) {
   const isAuthenticated = useAppSelector((s) => s.auth.session.isAuthenticated);
   if (!isAuthenticated) {
     return <Navigate to={ROUTES.LOGIN} replace />;
+  }
+  return children;
+}
+
+function RequireRole({
+  role,
+  children,
+}: {
+  role: string;
+  children: JSX.Element;
+}) {
+  const userRole = useAppSelector((s) => s.auth.session.user.role);
+  if (userRole !== role) {
+    return <Navigate to={ROUTES.DASHBOARD} replace />;
   }
   return children;
 }
@@ -39,19 +64,49 @@ function useModuleBack() {
   };
 }
 
+// Recruitment: HR Executives get extra tabs / views on top of the employee pages.
+// The role is resolved here so the feature modules stay role-agnostic.
+function useIsHrExecutive() {
+  return useAppSelector((s) => s.auth.session.user.role) === "hr_executive";
+}
+
 function InternalJobPostingRoute() {
   const onBack = useModuleBack();
-  return <InternalJobPostingPage onBack={onBack} />;
+  return (
+    <InternalJobPostingPage onBack={onBack} canManage={useIsHrExecutive()} />
+  );
 }
 
 function JobReferralsRoute() {
   const onBack = useModuleBack();
-  return <JobReferralsPage onBack={onBack} />;
+  return <JobReferralsPage onBack={onBack} canManage={useIsHrExecutive()} />;
 }
 
 function TrainingRoute() {
   const onBack = useModuleBack();
-  return <TrainingPage onBack={onBack} />;
+  const navigate = useNavigate();
+  const isHrExecutive = useIsHrExecutive();
+  return (
+    <TrainingPage
+      onBack={onBack}
+      onViewTeam={
+        isHrExecutive
+          ? (program: { id: string }) => navigate(trainingTeamPath(program.id))
+          : undefined
+      }
+    />
+  );
+}
+
+function TeamTrainingRoute() {
+  const navigate = useNavigate();
+  const { programId = "" } = useParams();
+  return (
+    <TeamTrainingStatusPage
+      programId={programId}
+      onBack={() => navigate(ROUTES.RECRUITMENT_TRAINING)}
+    />
+  );
 }
 
 function HolidaysRoute() {
@@ -71,10 +126,10 @@ function PayrollRoute() {
 
 function ProfileRoute() {
   const onBack = useModuleBack();
-  return <MyProfilePage onBack={onBack} />;
+  const user = useAppSelector((state) => state.auth.session.user);
+  const profileData = useMemo(() => buildRoleProfile(user), [user]);
+  return <MyProfilePage onBack={onBack} profileData={profileData} />;
 }
-
-
 
 const DETAIL_ROUTES: Array<{
   path: string;
@@ -105,9 +160,12 @@ const DETAIL_ROUTES: Array<{
 function AppRoutes() {
   const isAuthenticated = useAppSelector((s) => s.auth.session.isAuthenticated);
   const location = useLocation();
-  const detailRoute = DETAIL_ROUTES.find((route) =>
-    location.pathname !== route.requestPath &&
-    new RegExp(`^${route.path.replace(":requestId", "[^/]+")}$`).test(location.pathname),
+  const detailRoute = DETAIL_ROUTES.find(
+    (route) =>
+      location.pathname !== route.requestPath &&
+      new RegExp(`^${route.path.replace(":requestId", "[^/]+")}$`).test(
+        location.pathname,
+      ),
   );
   const listLocation = detailRoute
     ? { ...location, pathname: detailRoute.listPath }
@@ -139,6 +197,14 @@ function AppRoutes() {
             element={<Navigate to={ROUTES.DASHBOARD} replace />}
           />
           <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
+          <Route
+            path={ROUTES.TEAM_DIRECTORY}
+            element={
+              <RequireRole role="hr_executive">
+                <TeamDirectoryPage />
+              </RequireRole>
+            }
+          />
 
           {/* Modules not implemented yet remain behind ComingSoonPage. */}
           <Route path={ROUTES.LEAVES} element={<RequestsPage kind="leave" />} />
@@ -182,6 +248,14 @@ function AppRoutes() {
           <Route
             path={ROUTES.RECRUITMENT_TRAINING}
             element={<TrainingRoute />}
+          />
+          <Route
+            path={ROUTES.RECRUITMENT_TRAINING_TEAM}
+            element={
+              <RequireRole role="hr_executive">
+                <TeamTrainingRoute />
+              </RequireRole>
+            }
           />
           <Route path={ROUTES.ANNOUNCEMENTS} element={<AnnouncementsPage />} />
           <Route path={ROUTES.PAYROLL} element={<PayrollRoute />} />

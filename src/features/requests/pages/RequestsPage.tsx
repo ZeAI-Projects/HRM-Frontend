@@ -8,6 +8,7 @@ import { DateFilterInput } from "@/components/common/DateFilterInput";
 import { PaginationControls } from "@/components/common/PaginationControls";
 import { DEFAULT_EMPLOYEE } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
+import { TeamRequestsView } from "@/features/requests/components/TeamRequestsView";
 import { requestService } from "@/features/requests/services/requestService";
 import { formatRequestTime } from "@/features/requests/utils/formatRequestTime";
 import type {
@@ -17,6 +18,7 @@ import type {
 } from "@/features/requests/types/request.types";
 import { PERMISSION_SUMMARY } from "@/features/requests/mockData";
 import { filterPermissionRequests } from "@/features/requests/permissionGridUtils";
+import { useAppSelector } from "@/hooks/useAppSelector";
 import {
   compareNumberValues,
   compareTextValues,
@@ -275,6 +277,9 @@ function ApprovalPill({ state }: { state: ApprovalState }) {
 export function RequestsPage({ kind }: RequestsPageProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const user = useAppSelector((state) => state.auth.session.user);
+  const isHrExecutive = user.role === "hr_executive";
+  const [teamView, setTeamView] = useState(false);
   const [requests, setRequests] = useState<EmployeeRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -335,7 +340,7 @@ export function RequestsPage({ kind }: RequestsPageProps) {
           ? ROUTES.PERMISSIONS
           : ROUTES.WFH;
     navigate(`${route}/${encodeURIComponent(request.id)}`, {
-      state: { backgroundLocation: location },
+      state: { backgroundLocation: location, requestOverride: request },
     });
   }
 
@@ -523,552 +528,615 @@ export function RequestsPage({ kind }: RequestsPageProps) {
             <p>{details.description}</p>
           </div>
         </div>
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={() => navigate(details.requestRoute)}
-        >
-          <PlusIcon />
-          {kind === "leave"
-            ? "Request Leave"
-            : kind === "permission"
-              ? "Request Permission"
-              : "Request WFH"}
-        </button>
+        {(!isHrExecutive || !teamView) && (
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => navigate(details.requestRoute)}
+          >
+            <PlusIcon />
+            {kind === "leave"
+              ? "Request Leave"
+              : kind === "permission"
+                ? "Request Permission"
+                : "Request WFH"}
+          </button>
+        )}
       </header>
 
-      {kind === "leave" ? (
-        <section className="request-balances" aria-label="Leave balance">
-          {LEAVE_BALANCES.map((balance) => (
-            <article
-              className={`request-balance request-balance--${balance.tone} card`}
-              key={balance.name}
+      {isHrExecutive && (
+        <div
+          className="requests-view-switch"
+          role="tablist"
+          aria-label={`${details.title} views`}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!teamView}
+            className={!teamView ? "is-active" : ""}
+            onClick={() => setTeamView(false)}
+          >
+            My {kind === "leave" ? "Leaves" : kind === "permission" ? "Permissions" : "WFH"}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={teamView}
+            className={teamView ? "is-active" : ""}
+            onClick={() => setTeamView(true)}
+          >
+            Team {kind === "leave" ? "Leaves" : kind === "permission" ? "Permissions" : "WFH"}
+          </button>
+        </div>
+      )}
+
+      {isHrExecutive && teamView ? (
+        <TeamRequestsView
+          kind={kind}
+          requests={requests}
+          onView={openRequestDetails}
+        />
+      ) : (
+        <>
+          {kind === "leave" ? (
+            <section className="request-balances" aria-label="Leave balance">
+              {LEAVE_BALANCES.map((balance) => (
+                <article
+                  className={`request-balance request-balance--${balance.tone} card`}
+                  key={balance.name}
+                >
+                  <div className="request-balance__top">
+                    <span className="request-balance__icon" aria-hidden="true">
+                      {balance.tone === "sick" ? <SunIcon /> : <CalendarIcon />}
+                    </span>
+                    <div>
+                      <h2>{balance.name}</h2>
+                      <p>2026 leave entitlement</p>
+                    </div>
+                    <strong>
+                      {balance.available}
+                      <span>days available</span>
+                    </strong>
+                  </div>
+                  <div className="request-balance__usage">
+                    {balance.total} days total / {balance.used} used
+                  </div>
+                  <div className="request-balance__track">
+                    <div
+                      className="request-balance__fill"
+                      style={{
+                        width: `${(balance.used / balance.total) * 100}%`,
+                      }}
+                    />
+                  </div>
+                  <div className="request-balance__meta">
+                    {balance.used} of {balance.total} days used
+                  </div>
+                </article>
+              ))}
+            </section>
+          ) : kind === "permission" ? (
+            <section
+              className="request-summary-grid permission-summary-grid"
+              aria-label={`${details.title} balance summary`}
             >
-              <div className="request-balance__top">
-                <span className="request-balance__icon" aria-hidden="true">
-                  {balance.tone === "sick" ? <SunIcon /> : <CalendarIcon />}
+              <article className="permission-summary-card card">
+                <span className="request-summary-card__icon" aria-hidden="true">
+                  <ClockIcon />
                 </span>
-                <div>
-                  <h2>{balance.name}</h2>
-                  <p>2026 leave entitlement</p>
+                <div className="permission-summary-card__body">
+                  <h2>Available Permission Hours</h2>
+                  <p>{PERMISSION_SUMMARY.availableDescription}</p>
+                  <div className="permission-summary-card__track">
+                    <span
+                      className="permission-summary-card__fill"
+                      style={{
+                        width: `${(PERMISSION_SUMMARY.available / (PERMISSION_SUMMARY.available + PERMISSION_SUMMARY.used)) * 100}%`,
+                      }}
+                    />
+                  </div>
+                  <div className="permission-summary-card__meta">
+                    <span>{PERMISSION_SUMMARY.availableMetaLeft}</span>
+                    <span>{PERMISSION_SUMMARY.availableMetaRight}</span>
+                  </div>
                 </div>
                 <strong>
-                  {balance.available}
-                  <span>days available</span>
+                  {PERMISSION_SUMMARY.available}
+                  <span>hours available</span>
                 </strong>
-              </div>
-              <div className="request-balance__usage">
-                {balance.total} days total / {balance.used} used
-              </div>
-              <div className="request-balance__track">
-                <div
-                  className="request-balance__fill"
-                  style={{ width: `${(balance.used / balance.total) * 100}%` }}
-                />
-              </div>
-              <div className="request-balance__meta">
-                {balance.used} of {balance.total} days used
-              </div>
-            </article>
-          ))}
-        </section>
-      ) : kind === "permission" ? (
-        <section
-          className="request-summary-grid permission-summary-grid"
-          aria-label={`${details.title} balance summary`}
-        >
-          <article className="permission-summary-card card">
-            <span className="request-summary-card__icon" aria-hidden="true">
-              <ClockIcon />
-            </span>
-            <div className="permission-summary-card__body">
-              <h2>Available Permission Hours</h2>
-              <p>{PERMISSION_SUMMARY.availableDescription}</p>
-              <div className="permission-summary-card__track">
-                <span
-                  className="permission-summary-card__fill"
-                  style={{
-                    width: `${(PERMISSION_SUMMARY.available / (PERMISSION_SUMMARY.available + PERMISSION_SUMMARY.used)) * 100}%`,
-                  }}
-                />
-              </div>
-              <div className="permission-summary-card__meta">
-                <span>{PERMISSION_SUMMARY.availableMetaLeft}</span>
-                <span>{PERMISSION_SUMMARY.availableMetaRight}</span>
-              </div>
-            </div>
-            <strong>
-              {PERMISSION_SUMMARY.available}
-              <span>hours available</span>
-            </strong>
-          </article>
-          <article className="permission-summary-card permission-summary-card--used card">
-            <span className="request-summary-card__icon" aria-hidden="true">
-              <CalendarIcon />
-            </span>
-            <div className="permission-summary-card__body">
-              <h2>Permission Used</h2>
-              <p>{PERMISSION_SUMMARY.usedDescription}</p>
-              <div className="permission-summary-card__track">
-                <span
-                  className="permission-summary-card__fill"
-                  style={{
-                    width: `${(PERMISSION_SUMMARY.used / (PERMISSION_SUMMARY.available + PERMISSION_SUMMARY.used)) * 100}%`,
-                  }}
-                />
-              </div>
-              <div className="permission-summary-card__meta">
-                <span>{PERMISSION_SUMMARY.usedMetaLeft}</span>
-                <span>{PERMISSION_SUMMARY.usedMetaRight}</span>
-              </div>
-            </div>
-            <strong>
-              {PERMISSION_SUMMARY.used}
-              <span>hours used</span>
-            </strong>
-          </article>
-        </section>
-      ) : null}
+              </article>
+              <article className="permission-summary-card permission-summary-card--used card">
+                <span className="request-summary-card__icon" aria-hidden="true">
+                  <CalendarIcon />
+                </span>
+                <div className="permission-summary-card__body">
+                  <h2>Permission Used</h2>
+                  <p>{PERMISSION_SUMMARY.usedDescription}</p>
+                  <div className="permission-summary-card__track">
+                    <span
+                      className="permission-summary-card__fill"
+                      style={{
+                        width: `${(PERMISSION_SUMMARY.used / (PERMISSION_SUMMARY.available + PERMISSION_SUMMARY.used)) * 100}%`,
+                      }}
+                    />
+                  </div>
+                  <div className="permission-summary-card__meta">
+                    <span>{PERMISSION_SUMMARY.usedMetaLeft}</span>
+                    <span>{PERMISSION_SUMMARY.usedMetaRight}</span>
+                  </div>
+                </div>
+                <strong>
+                  {PERMISSION_SUMMARY.used}
+                  <span>hours used</span>
+                </strong>
+              </article>
+            </section>
+          ) : null}
 
-      <section className="requests-panel card" aria-label={details.listTitle}>
-        <div className="requests-panel__heading">
-          <div>
-            <h2>{details.listTitle}</h2>
-            <p>{details.listSubtitle}</p>
-            {kind === "leave" && (
-              <div className="lop-marker">
-                <span aria-hidden="true" />
-                Loss of pay
+          <section
+            className="requests-panel card"
+            aria-label={details.listTitle}
+          >
+            <div className="requests-panel__heading">
+              <div>
+                <h2>{details.listTitle}</h2>
+                <p>{details.listSubtitle}</p>
+                {kind === "leave" && (
+                  <div className="lop-marker">
+                    <span aria-hidden="true" />
+                    Loss of pay
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-          <div className="requests-panel__tools">
-            <label className="requests-search">
-              <span className="sr-only">Search requests</span>
-              <span className="requests-search__icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                  <circle
-                    cx="11"
-                    cy="11"
-                    r="7"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                  />
-                  <path
-                    d="m16.5 16.5 4 4"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </span>
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value);
-                  setPage(1);
-                }}
-                placeholder={
-                  kind === "leave"
-                    ? "Search by leave title or description"
-                    : kind === "permission"
-                      ? "Search by Permission Title or Description"
-                      : "Search by WFH title or description"
-                }
-              />
-            </label>
-            <button
-              type="button"
-              className="requests-filter-btn"
-              onClick={openFilters}
-              aria-label="Filter requests"
-              title="Filter"
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M4 5h16M7 12h10M10 19h4"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="card loading-state" role="status" aria-live="polite">
-            <div className="spinner" aria-hidden="true" />
-            <p>Loading {details.title.toLowerCase()} requests...</p>
-          </div>
-        ) : error ? (
-          <StatusBanner
-            tone="error"
-            message={error}
-            actionLabel="Retry"
-            onAction={() => void loadRequests()}
-          />
-        ) : filteredRequests.length === 0 ? (
-          <div className="requests-empty" role="status">
-            <span className="requests-empty__icon" aria-hidden="true">
-              <CalendarIcon />
-            </span>
-            <h3>
-              {requests.length
-                ? "No requests match these filters"
-                : "No requests yet"}
-            </h3>
-            <p>
-              {requests.length
-                ? "Try changing the search text or filters."
-                : "Submit a request to see its status and approval progress here."}
-            </p>
-            {!requests.length && (
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => navigate(details.requestRoute)}
-              >
-                <PlusIcon />
-                Create a request
-              </button>
-            )}
-          </div>
-        ) : (
-          <>
-            <div className="requests-table-wrap">
-              <table className="requests-table">
-                <thead>
-                  <tr>
-                    {renderSortHeader(
-                      kind === "wfh"
-                        ? "WFH Title"
+              <div className="requests-panel__tools">
+                <label className="requests-search">
+                  <span className="sr-only">Search requests</span>
+                  <span className="requests-search__icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                      <circle
+                        cx="11"
+                        cy="11"
+                        r="7"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                      />
+                      <path
+                        d="m16.5 16.5 4 4"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </span>
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(event) => {
+                      setSearch(event.target.value);
+                      setPage(1);
+                    }}
+                    placeholder={
+                      kind === "leave"
+                        ? "Search by leave title or description"
                         : kind === "permission"
-                          ? "Request Title"
-                          : "Leave Title",
-                      "title",
-                    )}
-                    {renderSortHeader("Description", "description")}
-                    {kind === "leave" &&
-                      renderSortHeader("Leave Type", "leaveType")}
-                    {kind === "leave" ? (
-                      <>
-                        {renderSortHeader("Leave From", "startDate")}
-                        {renderSortHeader("Leave To", "endDate")}
-                      </>
-                    ) : kind === "wfh" ? (
-                      <>
-                        {renderSortHeader("Start Date", "startDate")}
-                        {renderSortHeader("End Date", "endDate")}
-                      </>
-                    ) : (
-                      renderSortHeader("Date", "startDate")
-                    )}
-                    {kind === "permission" ? (
-                      <>
-                        {renderSortHeader("Time From", "startTime")}
-                        {renderSortHeader("Time To", "endTime")}
-                        {renderSortHeader("Duration", "duration")}
-                        {renderSortHeader("TL Approval", "teamLeadApproval")}
-                        <th>Action</th>
-                      </>
-                    ) : (
-                      <>
-                        {renderSortHeader("TL Approval", "teamLeadApproval")}
-                        {renderSortHeader("HR Approval", "hrApproval")}
-                        <th>Action</th>
-                      </>
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleRequests.map((request) => (
-                    <tr
-                      key={request.id}
-                      className="requests-table__row"
-                      role="link"
-                      tabIndex={0}
-                      aria-label={`View ${request.title} details`}
-                      onClick={(event) => {
-                        if (
-                          (event.target as HTMLElement).closest(
-                            "button, a, input, select",
-                          )
-                        ) {
-                          return;
-                        }
-                        openRequestDetails(request);
-                      }}
-                      onKeyDown={(event) => {
-                        if (
-                          event.target === event.currentTarget &&
-                          (event.key === "Enter" || event.key === " ")
-                        ) {
-                          event.preventDefault();
-                          openRequestDetails(request);
-                        }
-                      }}
-                    >
-                      <td className="requests-table__title">
-                        {kind === "leave" && (
-                          <span
-                            className={`requests-table__lop-dot ${
-                              ["leave-1", "leave-5", "leave-9"].includes(
-                                request.id,
-                              )
-                                ? "requests-table__lop-dot--active"
-                                : ""
-                            }`}
-                            aria-hidden="true"
-                          />
+                          ? "Search by Permission Title or Description"
+                          : "Search by WFH title or description"
+                    }
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="requests-filter-btn"
+                  onClick={openFilters}
+                  aria-label="Filter requests"
+                  title="Filter"
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M4 5h16M7 12h10M10 19h4"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            {loading ? (
+              <div
+                className="card loading-state"
+                role="status"
+                aria-live="polite"
+              >
+                <div className="spinner" aria-hidden="true" />
+                <p>Loading {details.title.toLowerCase()} requests...</p>
+              </div>
+            ) : error ? (
+              <StatusBanner
+                tone="error"
+                message={error}
+                actionLabel="Retry"
+                onAction={() => void loadRequests()}
+              />
+            ) : filteredRequests.length === 0 ? (
+              <div className="requests-empty" role="status">
+                <span className="requests-empty__icon" aria-hidden="true">
+                  <CalendarIcon />
+                </span>
+                <h3>
+                  {requests.length
+                    ? "No requests match these filters"
+                    : "No requests yet"}
+                </h3>
+                <p>
+                  {requests.length
+                    ? "Try changing the search text or filters."
+                    : "Submit a request to see its status and approval progress here."}
+                </p>
+                {!requests.length && (
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => navigate(details.requestRoute)}
+                  >
+                    <PlusIcon />
+                    Create a request
+                  </button>
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="requests-table-wrap">
+                  <table className="requests-table">
+                    <thead>
+                      <tr>
+                        {renderSortHeader(
+                          kind === "wfh"
+                            ? "WFH Title"
+                            : kind === "permission"
+                              ? "Request Title"
+                              : "Leave Title",
+                          "title",
                         )}
-                        {request.title}
-                      </td>
-                      <td className="requests-table__description">
-                        {request.description}
-                      </td>
-                      {kind === "leave" && (
-                        <td>
-                          {request.leaveType === "LOP" ? (
-                            <span className="lop-status">LOP</span>
-                          ) : (
-                            (request.leaveType ?? "—")
+                        {renderSortHeader("Description", "description")}
+                        {kind === "leave" &&
+                          renderSortHeader("Leave Type", "leaveType")}
+                        {kind === "leave" ? (
+                          <>
+                            {renderSortHeader("Leave From", "startDate")}
+                            {renderSortHeader("Leave To", "endDate")}
+                          </>
+                        ) : kind === "wfh" ? (
+                          <>
+                            {renderSortHeader("Start Date", "startDate")}
+                            {renderSortHeader("End Date", "endDate")}
+                          </>
+                        ) : (
+                          renderSortHeader("Date", "startDate")
+                        )}
+                        {kind === "permission" ? (
+                          <>
+                            {renderSortHeader("Time From", "startTime")}
+                            {renderSortHeader("Time To", "endTime")}
+                            {renderSortHeader("Duration", "duration")}
+                            {renderSortHeader(
+                              "TL Approval",
+                              "teamLeadApproval",
+                            )}
+                            <th>Action</th>
+                          </>
+                        ) : (
+                          <>
+                            {renderSortHeader(
+                              "TL Approval",
+                              "teamLeadApproval",
+                            )}
+                            {renderSortHeader("HR Approval", "hrApproval")}
+                            <th>Action</th>
+                          </>
+                        )}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleRequests.map((request) => (
+                        <tr
+                          key={request.id}
+                          className="requests-table__row"
+                          role="link"
+                          tabIndex={0}
+                          aria-label={`View ${request.title} details`}
+                          onClick={(event) => {
+                            if (
+                              (event.target as HTMLElement).closest(
+                                "button, a, input, select",
+                              )
+                            ) {
+                              return;
+                            }
+                            openRequestDetails(request);
+                          }}
+                          onKeyDown={(event) => {
+                            if (
+                              event.target === event.currentTarget &&
+                              (event.key === "Enter" || event.key === " ")
+                            ) {
+                              event.preventDefault();
+                              openRequestDetails(request);
+                            }
+                          }}
+                        >
+                          <td className="requests-table__title">
+                            {kind === "leave" && (
+                              <span
+                                className={`requests-table__lop-dot ${
+                                  ["leave-1", "leave-5", "leave-9"].includes(
+                                    request.id,
+                                  )
+                                    ? "requests-table__lop-dot--active"
+                                    : ""
+                                }`}
+                                aria-hidden="true"
+                              />
+                            )}
+                            {request.title}
+                          </td>
+                          <td className="requests-table__description">
+                            {request.description}
+                          </td>
+                          {kind === "leave" && (
+                            <td>
+                              {request.leaveType === "LOP" ? (
+                                <span className="lop-status">LOP</span>
+                              ) : (
+                                (request.leaveType ?? "—")
+                              )}
+                            </td>
                           )}
-                        </td>
-                      )}
-                      {kind === "leave" ? (
-                        <>
-                          <td>{formatDate(request.startDate)}</td>
-                          <td>{formatDate(request.endDate)}</td>
-                        </>
-                      ) : kind === "wfh" ? (
-                        <>
-                          <td>{formatDate(request.startDate)}</td>
-                          <td>{formatDate(request.endDate)}</td>
-                        </>
-                      ) : (
-                        <td>
-                          {kind === "permission" ? (
-                            <span>{formatDate(request.startDate)}</span>
-                          ) : (
+                          {kind === "leave" ? (
                             <>
-                              <span>{formatDate(request.startDate)}</span>
-                              <small>
-                                {request.endDate === request.startDate
-                                  ? "Single day"
-                                  : `to ${formatDate(request.endDate)}`}
-                              </small>
+                              <td>{formatDate(request.startDate)}</td>
+                              <td>{formatDate(request.endDate)}</td>
+                            </>
+                          ) : kind === "wfh" ? (
+                            <>
+                              <td>{formatDate(request.startDate)}</td>
+                              <td>{formatDate(request.endDate)}</td>
+                            </>
+                          ) : (
+                            <td>
+                              {kind === "permission" ? (
+                                <span>{formatDate(request.startDate)}</span>
+                              ) : (
+                                <>
+                                  <span>{formatDate(request.startDate)}</span>
+                                  <small>
+                                    {request.endDate === request.startDate
+                                      ? "Single day"
+                                      : `to ${formatDate(request.endDate)}`}
+                                  </small>
+                                </>
+                              )}
+                            </td>
+                          )}
+                          {kind === "permission" && (
+                            <>
+                              <td>{formatRequestTime(request.startTime)}</td>
+                              <td>{formatRequestTime(request.endTime)}</td>
+                              <td>{request.hours ?? "—"} h</td>
+                              <td>
+                                <ApprovalPill
+                                  state={request.teamLeadApproval}
+                                />
+                              </td>
+                              <td>
+                                <RequestActions
+                                  request={request}
+                                  requestRoute={details.requestRoute}
+                                  onDelete={(selected) =>
+                                    void deleteRequest(selected)
+                                  }
+                                  isDeleting={deletingRequestId !== null}
+                                />
+                              </td>
                             </>
                           )}
-                        </td>
-                      )}
-                      {kind === "permission" && (
-                        <>
-                          <td>{formatRequestTime(request.startTime)}</td>
-                          <td>{formatRequestTime(request.endTime)}</td>
-                          <td>{request.hours ?? "—"} h</td>
-                          <td>
-                            <ApprovalPill state={request.teamLeadApproval} />
-                          </td>
-                          <td>
-                            <RequestActions
-                              request={request}
-                              requestRoute={details.requestRoute}
-                              onDelete={(selected) =>
-                                void deleteRequest(selected)
-                              }
-                              isDeleting={deletingRequestId !== null}
-                            />
-                          </td>
-                        </>
-                      )}
-                      {kind !== "permission" && (
-                        <td>
-                          <ApprovalPill state={request.teamLeadApproval} />
-                        </td>
-                      )}
-                      {kind !== "permission" && (
-                        <td>
-                          <ApprovalPill state={request.hrApproval} />
-                        </td>
-                      )}
-                      {kind !== "permission" && (
-                        <td>
-                          <RequestActions
-                            request={request}
-                            requestRoute={details.requestRoute}
-                            onDelete={(selected) =>
-                              void deleteRequest(selected)
-                            }
-                            isDeleting={deletingRequestId !== null}
-                          />
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="requests-pagination">
-              <span>
-                {kind === "leave" ? "Showing " : "Showing "}
-                {Math.min((page - 1) * PAGE_SIZE + 1, filteredRequests.length)}–
-                {Math.min(page * PAGE_SIZE, filteredRequests.length)} of{" "}
-                {filteredRequests.length}
-                {kind === "leave" ? " requests" : ""}
-              </span>
-              <PaginationControls
-                page={page}
-                pageCount={pageCount}
-                onPageChange={setPage}
-              />
-            </div>
-          </>
-        )}
-        {filterOpen && (
-          <aside
-            className="request-filter-drawer"
-            role="dialog"
-            aria-label="Filter requests"
-          >
-            <div className="request-filter-drawer__head">
-              <h2>Filter</h2>
-              <button
-                type="button"
-                onClick={() => setFilterOpen(false)}
-                aria-label="Close filter"
+                          {kind !== "permission" && (
+                            <td>
+                              <ApprovalPill state={request.teamLeadApproval} />
+                            </td>
+                          )}
+                          {kind !== "permission" && (
+                            <td>
+                              <ApprovalPill state={request.hrApproval} />
+                            </td>
+                          )}
+                          {kind !== "permission" && (
+                            <td>
+                              <RequestActions
+                                request={request}
+                                requestRoute={details.requestRoute}
+                                onDelete={(selected) =>
+                                  void deleteRequest(selected)
+                                }
+                                isDeleting={deletingRequestId !== null}
+                              />
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="requests-pagination">
+                  <span>
+                    {kind === "leave" ? "Showing " : "Showing "}
+                    {Math.min(
+                      (page - 1) * PAGE_SIZE + 1,
+                      filteredRequests.length,
+                    )}
+                    –{Math.min(page * PAGE_SIZE, filteredRequests.length)} of{" "}
+                    {filteredRequests.length}
+                    {kind === "leave" ? " requests" : ""}
+                  </span>
+                  <PaginationControls
+                    page={page}
+                    pageCount={pageCount}
+                    onPageChange={setPage}
+                  />
+                </div>
+              </>
+            )}
+            {filterOpen && (
+              <aside
+                className="request-filter-drawer"
+                role="dialog"
+                aria-label="Filter requests"
               >
-                ×
-              </button>
-            </div>
-            <div className="request-filter-drawer__grid">
-              <label>
-                <span>
-                  {kind === "leave"
-                    ? "Leave From"
-                    : kind === "permission"
-                      ? "From Date"
-                      : "Start Date"}
-                </span>
-                <DateFilterInput
-                  ariaLabel={
-                    kind === "leave"
-                      ? "Leave from date"
-                      : kind === "permission"
-                        ? "From date"
-                        : "Start date"
-                  }
-                  value={startDateFilter}
-                  onChange={setStartDateFilter}
-                />
-              </label>
-              <label>
-                <span>
-                  {kind === "leave"
-                    ? "Leave To"
-                    : kind === "permission"
-                      ? "To Date"
-                      : "End Date"}
-                </span>
-                <DateFilterInput
-                  ariaLabel={
-                    kind === "leave"
-                      ? "Leave to date"
-                      : kind === "permission"
-                        ? "To date"
-                        : "End date"
-                  }
-                  value={endDateFilter}
-                  onChange={setEndDateFilter}
-                />
-              </label>
-              {kind === "leave" && (
-                <>
+                <div className="request-filter-drawer__head">
+                  <h2>Filter</h2>
+                  <button
+                    type="button"
+                    onClick={() => setFilterOpen(false)}
+                    aria-label="Close filter"
+                  >
+                    ×
+                  </button>
+                </div>
+                <div className="request-filter-drawer__grid">
                   <label>
-                    <span>Leave Type</span>
-                    <select
-                      value={typeFilter}
-                      onChange={(event) => setTypeFilter(event.target.value)}
-                    >
-                      <option value="all">Select</option>
-                      <option value="Casual">Casual</option>
-                      <option value="Sick">Sick</option>
-                      <option value="Earned">Earned</option>
-                      <option value="Marriage">Marriage</option>
-                      <option value="Paternity">Paternity</option>
-                      <option value="Maternity">Maternity</option>
-                    </select>
+                    <span>
+                      {kind === "leave"
+                        ? "Leave From"
+                        : kind === "permission"
+                          ? "From Date"
+                          : "Start Date"}
+                    </span>
+                    <DateFilterInput
+                      ariaLabel={
+                        kind === "leave"
+                          ? "Leave from date"
+                          : kind === "permission"
+                            ? "From date"
+                            : "Start date"
+                      }
+                      value={startDateFilter}
+                      onChange={setStartDateFilter}
+                    />
                   </label>
                   <label>
-                    <span>LOP</span>
-                    <select
-                      value={lopFilter}
-                      onChange={(event) => setLopFilter(event.target.value)}
-                    >
-                      <option value="all">Select</option>
-                      <option value="yes">Yes</option>
-                      <option value="no">No</option>
-                    </select>
+                    <span>
+                      {kind === "leave"
+                        ? "Leave To"
+                        : kind === "permission"
+                          ? "To Date"
+                          : "End Date"}
+                    </span>
+                    <DateFilterInput
+                      ariaLabel={
+                        kind === "leave"
+                          ? "Leave to date"
+                          : kind === "permission"
+                            ? "To date"
+                            : "End date"
+                      }
+                      value={endDateFilter}
+                      onChange={setEndDateFilter}
+                    />
                   </label>
-                </>
-              )}
-              {kind !== "permission" && (
-                <label>
-                  <span>TL Approval</span>
-                  <select
-                    value={teamLeadFilter}
-                    onChange={(event) => setTeamLeadFilter(event.target.value)}
+                  {kind === "leave" && (
+                    <>
+                      <label>
+                        <span>Leave Type</span>
+                        <select
+                          value={typeFilter}
+                          onChange={(event) =>
+                            setTypeFilter(event.target.value)
+                          }
+                        >
+                          <option value="all">Select</option>
+                          <option value="Casual">Casual</option>
+                          <option value="Sick">Sick</option>
+                          <option value="Earned">Earned</option>
+                          <option value="Marriage">Marriage</option>
+                          <option value="Paternity">Paternity</option>
+                          <option value="Maternity">Maternity</option>
+                        </select>
+                      </label>
+                      <label>
+                        <span>LOP</span>
+                        <select
+                          value={lopFilter}
+                          onChange={(event) => setLopFilter(event.target.value)}
+                        >
+                          <option value="all">Select</option>
+                          <option value="yes">Yes</option>
+                          <option value="no">No</option>
+                        </select>
+                      </label>
+                    </>
+                  )}
+                  {kind !== "permission" && (
+                    <label>
+                      <span>TL Approval</span>
+                      <select
+                        value={teamLeadFilter}
+                        onChange={(event) =>
+                          setTeamLeadFilter(event.target.value)
+                        }
+                      >
+                        <option value="all">Select</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Approved">Approved</option>
+                        <option value="Rejected">Rejected</option>
+                        <option value="Not sent">Not sent</option>
+                      </select>
+                    </label>
+                  )}
+                  {(kind === "leave" || kind === "wfh") && (
+                    <label>
+                      <span>HR Approval</span>
+                      <select
+                        value={hrFilter}
+                        onChange={(event) => setHrFilter(event.target.value)}
+                      >
+                        <option value="all">Select</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Approved">Approved</option>
+                        <option value="Rejected">Rejected</option>
+                        <option value="Not sent">Not sent</option>
+                      </select>
+                    </label>
+                  )}
+                </div>
+                <div className="request-filter-drawer__actions">
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={clearFilters}
                   >
-                    <option value="all">Select</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Approved">Approved</option>
-                    <option value="Rejected">Rejected</option>
-                    <option value="Not sent">Not sent</option>
-                  </select>
-                </label>
-              )}
-              {(kind === "leave" || kind === "wfh") && (
-                <label>
-                  <span>HR Approval</span>
-                  <select
-                    value={hrFilter}
-                    onChange={(event) => setHrFilter(event.target.value)}
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={applyFilters}
                   >
-                    <option value="all">Select</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Approved">Approved</option>
-                    <option value="Rejected">Rejected</option>
-                    <option value="Not sent">Not sent</option>
-                  </select>
-                </label>
-              )}
-            </div>
-            <div className="request-filter-drawer__actions">
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={clearFilters}
-              >
-                Clear
-              </button>
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={applyFilters}
-              >
-                {kind === "wfh" ? "Apply" : "Apply Filter"}
-              </button>
-            </div>
-          </aside>
-        )}
-      </section>
+                    {kind === "wfh" ? "Apply" : "Apply Filter"}
+                  </button>
+                </div>
+              </aside>
+            )}
+          </section>
+        </>
+      )}
     </div>
   );
 }

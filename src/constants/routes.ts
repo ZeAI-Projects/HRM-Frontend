@@ -2,6 +2,7 @@ export const ROUTES = {
   ROOT: "/",
   LOGIN: "/login",
   DASHBOARD: "/dashboard",
+  TEAM_DIRECTORY: "/team-directory",
   LEAVES: "/leaves",
   LEAVES_REQUEST: "/leaves/request",
   LEAVES_DETAIL: "/leaves/:requestId",
@@ -17,6 +18,7 @@ export const ROUTES = {
   RECRUITMENT_IJP: "/recruitment/ijp",
   RECRUITMENT_REFERRALS: "/recruitment/referrals",
   RECRUITMENT_TRAINING: "/recruitment/training",
+  RECRUITMENT_TRAINING_TEAM: "/recruitment/training/:programId/team",
   ANNOUNCEMENTS: "/announcements",
   PAYROLL: "/payroll",
   POLICIES: "/policies",
@@ -26,3 +28,7 @@ export const ROUTES = {
 } as const;
 
 export type AppRoute = (typeof ROUTES)[keyof typeof ROUTES];
+
+/** HR Executive: team status view for one training programme. */
+export const trainingTeamPath = (programId: string) =>
+  `/recruitment/training/${encodeURIComponent(programId)}/team`;

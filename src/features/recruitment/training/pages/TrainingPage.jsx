@@ -25,7 +25,12 @@ const INITIAL_TASK_SUBMISSIONS = {
   },
 };
 
-export default function TrainingPage({ onBack }) {
+/**
+ * Props: onBack(); onViewTeam(program) – HR Executive only. When provided, "View More" opens the
+ * team status view for that programme instead of the learner details dialog
+ * (the role is decided by the route, not here).
+ */
+export default function TrainingPage({ onBack, onViewTeam }) {
   const [dialog, setDialog] = useState(null);
   const [page, setPage] = useState(1);
   const [completedTasks, setCompletedTasks] = useState(
@@ -174,7 +179,11 @@ export default function TrainingPage({ onBack }) {
                     type="button"
                     className="ijp-btn ijp-btn--soft"
                     aria-label={`View details for ${program.title}`}
-                    onClick={() => setDialog({ type: "details", program })}
+                    onClick={() =>
+                      onViewTeam
+                        ? onViewTeam(program)
+                        : setDialog({ type: "details", program })
+                    }
                   >
                     View More
                   </button>

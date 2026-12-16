@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 import {
   BarChartSquareIcon,
   CalendarIcon,
@@ -12,6 +12,7 @@ import { PageBackButton } from "@/components/common/PageBackButton";
 import { PaginationControls } from "@/components/common/PaginationControls";
 import { SortableTableHeader } from "@/components/common/SortableTableHeader";
 import { ROUTES } from "@/constants/routes";
+import { useAppSelector } from "@/hooks/useAppSelector";
 import { PERFORMANCE_FEEDBACK_RECORDS } from "@/features/performance/data/performanceFeedback.data";
 import { performanceDashboardService } from "@/features/performance/services/performanceDashboardService";
 import type {
@@ -21,9 +22,19 @@ import type {
 } from "@/features/performance/types/performanceDashboard.types";
 import type {
   FeedbackReviewStatus,
+  PerformanceFeedbackDetails,
   PerformanceFeedbackRecord,
   PerformanceReviewStage,
 } from "@/features/performance/types/performanceFeedback.types";
+import {
+  HR_APPRAISAL_EMPLOYEES,
+  HR_APPRAISAL_PERIODS,
+  HR_APPRAISAL_RECORDS,
+  HR_APPRAISAL_STATUSES,
+  HR_APPRAISERS,
+  type HrAppraisalRecord,
+  type HrAppraisalStatus,
+} from "@/features/performance/data/hrAppraisals.data";
 import {
   compareNumberValues,
   compareTextValues,
@@ -43,16 +54,16 @@ interface PerformancePageProps {
 }
 
 const APPRAISALS = [
-  { type: "Salary Revision", appraisal: "10%", by: "Alex Martin", created: "27 Jul 2026" },
-  { type: "Promotion", appraisal: "Senior Manager", by: "Alex Martin", created: "12 May 2026" },
-  { type: "Salary Revision", appraisal: "5%", by: "Alex Martin", created: "10 March 2026" },
-  { type: "Salary Revision", appraisal: "2%", by: "Alex Martin", created: "05 Jan 2026" },
-  { type: "Salary Revision", appraisal: "3%", by: "Alex Martin", created: "15 Dec 2026" },
-  { type: "Promotion", appraisal: "Manager", by: "Alex Martin", created: "13 Dec 2026" },
-  { type: "Salary Revision", appraisal: "4%", by: "Alex Martin", created: "12 Dec 2026" },
-  { type: "Salary Revision", appraisal: "6%", by: "Alex Martin", created: "08 Nov 2026" },
-  { type: "Salary Revision", appraisal: "7%", by: "Alex Martin", created: "22 Oct 2026" },
-  { type: "Promotion", appraisal: "Senior Associate", by: "Alex Martin", created: "19 Sep 2026" },
+  { type: "Salary Revision", appraisal: "10%", by: "Gray Williams", created: "27 Jul 2026" },
+  { type: "Promotion", appraisal: "Senior Manager", by: "Gray Williams", created: "12 May 2026" },
+  { type: "Salary Revision", appraisal: "5%", by: "Gray Williams", created: "10 March 2026" },
+  { type: "Salary Revision", appraisal: "2%", by: "Gray Williams", created: "05 Jan 2026" },
+  { type: "Salary Revision", appraisal: "3%", by: "Gray Williams", created: "15 Dec 2026" },
+  { type: "Promotion", appraisal: "Manager", by: "Gray Williams", created: "13 Dec 2026" },
+  { type: "Salary Revision", appraisal: "4%", by: "Gray Williams", created: "12 Dec 2026" },
+  { type: "Salary Revision", appraisal: "6%", by: "Gray Williams", created: "08 Nov 2026" },
+  { type: "Salary Revision", appraisal: "7%", by: "Gray Williams", created: "22 Oct 2026" },
+  { type: "Promotion", appraisal: "Senior Associate", by: "Gray Williams", created: "19 Sep 2026" },
 ] as const;
 
 const ALL_APPRAISALS: Array<{ type: "Salary Revision" | "Promotion"; appraisal: string; by: string; created: string }> =
@@ -61,7 +72,7 @@ for (let index = 11; index <= 90; index += 1) {
   ALL_APPRAISALS.push({
     type: index % 4 === 0 ? "Promotion" : "Salary Revision",
     appraisal: index % 4 === 0 ? "Manager" : `${(index % 8) + 2}%`,
-    by: "Alex Martin",
+    by: "Gray Williams",
     created: `0${(index % 9) + 1} Oct 2026`,
   });
 }
@@ -216,7 +227,7 @@ function GridFilterPopover({
           <aside
             id={popoverId}
             ref={popoverRef}
-            className="grid-filter-popover"
+            className={`grid-filter-popover${label === "Feedback" ? " grid-filter-popover--feedback" : ""}`}
             role="dialog"
             aria-label={`${label} filters`}
             style={{
@@ -263,13 +274,24 @@ function GridFilterPopover({
 }
 
 export function PerformancePage({ view }: PerformancePageProps) {
+  const role = useAppSelector((state) => state.auth.session.user.role);
   if (view === "dashboard") return <PerformanceDashboard />;
   if (view === "performance") return <FeedbackGrid />;
-  return <AppraisalsGrid />;
+  return role === "hr_executive" ? <HrAppraisalsPage /> : <AppraisalsGrid />;
 }
 
 function PerformanceDashboard() {
+  const user = useAppSelector((state) => state.auth.session.user);
+  const isHrExecutive = user.role === "hr_executive";
   const [period, setPeriod] = useState<PerformancePeriod>("6");
+  const [audience, setAudience] = useState<"my" | "team-leads" | "employees">("my");
+  const [selectedLeads, setSelectedLeads] = useState(["Alex Martin", "Divya Menon"]);
+  const [selectedResources, setSelectedResources] = useState([
+    "Maya Chen",
+    "John Doe",
+    "Ravi Kumar",
+    "Neha Paul",
+  ]);
   const [dashboard, setDashboard] = useState<PerformanceDashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
@@ -301,28 +323,75 @@ function PerformanceDashboard() {
   return (
     <div className="performance-page performance-dashboard">
       <header className="performance-dashboard__heading">
-        <PageBackButton
-          to={ROUTES.DASHBOARD}
-          ariaLabel="Back to Dashboard"
-        />
+        <PageBackButton to={ROUTES.DASHBOARD} ariaLabel="Back to Dashboard" />
         <div>
           <h1>Performance Dashboard</h1>
-          <p>Track your monthly PACE-20 score and feedback from your Team Lead and HR.</p>
+          <p>
+            {isHrExecutive
+              ? "Track your monthly PACE-20 score and feedback from HR."
+              : "Track your monthly PACE-20 score and feedback from your Team Lead and HR."}
+          </p>
         </div>
-        <div className="performance-dashboard__periods" role="group" aria-label="Reporting period">
-          {(["3", "6", "12"] as const).map((range) => (
-            <button
-              type="button"
-              className={period === range ? "is-active" : ""}
-              aria-pressed={period === range}
-              key={range}
-              onClick={() => setPeriod(range)}
-            >
-              Last {range} months
-            </button>
-          ))}
-        </div>
+        {!isHrExecutive && (
+          <PerformancePeriodSelector period={period} onChange={setPeriod} />
+        )}
       </header>
+
+      {isHrExecutive && (
+        <div className="performance-dashboard__audience-row">
+          <nav className="performance-dashboard__audience-tabs" aria-label="Performance dashboard view">
+            {([
+              ["my", "My Dashboard"],
+              ["team-leads", "Team Lead Dashboard"],
+              ["employees", "Employee Dashboard"],
+            ] as const).map(([value, label]) => (
+              <button
+                type="button"
+                key={value}
+                className={audience === value ? "is-active" : ""}
+                aria-current={audience === value ? "page" : undefined}
+                onClick={() => setAudience(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+          <div className="performance-dashboard__audience-controls">
+            {audience === "team-leads" && (
+              <PerformanceMultiSelect
+                title="Team Leads"
+                noun="team leads"
+                options={[
+                  { name: "Alex Martin", id: "AM", detail: "12 resources" },
+                  { name: "Priya Raman", id: "PR", detail: "9 resources" },
+                  { name: "Karthik S", id: "KS", detail: "8 resources" },
+                  { name: "Divya Menon", id: "DM", detail: "10 resources" },
+                ]}
+                selected={selectedLeads}
+                onChange={setSelectedLeads}
+                searchPlaceholder="Search team lead"
+              />
+            )}
+            {audience === "employees" && (
+              <PerformanceMultiSelect
+                title="Resources"
+                noun="resources"
+                options={[
+                  { name: "Maya Chen", id: "ZeAI002" },
+                  { name: "John Doe", id: "ZeAI001" },
+                  { name: "Sana Iqbal", id: "ZeAI011" },
+                  { name: "Ravi Kumar", id: "ZeAI103" },
+                  { name: "Neha Paul", id: "ZeAI121" },
+                ]}
+                selected={selectedResources}
+                onChange={setSelectedResources}
+                searchPlaceholder="Search name or employee ID"
+              />
+            )}
+            <PerformancePeriodSelector period={period} onChange={setPeriod} />
+          </div>
+        </div>
+      )}
 
       {isLoading && <p className="performance-dashboard__status" role="status">Loading performance dashboard…</p>}
       {error && (
@@ -334,14 +403,470 @@ function PerformanceDashboard() {
         </div>
       )}
       {dashboard?.period === period && (
-        <PerformanceDashboardContent data={dashboard} />
+        !isHrExecutive || audience === "employees" ? (
+          selectedResources.length > 0 ? (
+            <PerformanceDashboardContent
+              data={adjustDashboardForResources(dashboard, selectedResources)}
+              executiveResourceView={isHrExecutive}
+            />
+          ) : (
+            <PerformanceSelectionEmpty label="resources" />
+          )
+        ) : audience === "team-leads" ? (
+          selectedLeads.length > 0 ? (
+            <TeamLeadDashboardContent period={period} selectedLeads={selectedLeads} />
+          ) : (
+            <PerformanceSelectionEmpty label="team leads" />
+          )
+        ) : (
+          <HrDashboardContent period={period} />
+        )
       )}
     </div>
   );
 }
 
-function PerformanceDashboardContent({ data }: { data: PerformanceDashboardData }) {
+function PerformancePeriodSelector({
+  period,
+  onChange,
+}: {
+  period: PerformancePeriod;
+  onChange: (period: PerformancePeriod) => void;
+}) {
+  return (
+    <div className="performance-dashboard__periods" role="group" aria-label="Reporting period">
+      {(["3", "6", "12"] as const).map((range) => (
+        <button
+          type="button"
+          className={period === range ? "is-active" : ""}
+          aria-pressed={period === range}
+          key={range}
+          onClick={() => onChange(range)}
+        >
+          Last {range} months
+        </button>
+      ))}
+    </div>
+  );
+}
+
+interface PerformanceFilterOption {
+  name: string;
+  id: string;
+  detail?: string;
+}
+
+function PerformanceMultiSelect({
+  title,
+  noun,
+  options,
+  selected,
+  onChange,
+  searchPlaceholder,
+}: {
+  title: string;
+  noun: string;
+  options: PerformanceFilterOption[];
+  selected: string[];
+  onChange: (selected: string[]) => void;
+  searchPlaceholder: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [draft, setDraft] = useState(selected);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+
+  const visibleOptions = options.filter((option) =>
+    `${option.name} ${option.id}`.toLowerCase().includes(search.toLowerCase()),
+  );
+
+  return (
+    <div className="performance-dashboard__multi-select" ref={rootRef}>
+      <button
+        type="button"
+        className="performance-dashboard__multi-select-trigger"
+        aria-label={`${title}: ${selected.length} ${noun} selected`}
+        aria-expanded={open}
+        onClick={() => {
+          setDraft(selected);
+          setOpen((value) => !value);
+        }}
+      >
+        <span>{selected.length} {noun}</span>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7 5 5 5-5" /></svg>
+      </button>
+      {open && (
+        <div className="performance-dashboard__multi-select-menu">
+          <label className="performance-dashboard__multi-select-search">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder}
+            />
+          </label>
+          <div className="performance-dashboard__multi-select-options">
+            {visibleOptions.map((option) => (
+              <label key={option.name}>
+                <input
+                  type="checkbox"
+                  checked={draft.includes(option.name)}
+                  onChange={() =>
+                    setDraft((current) =>
+                      current.includes(option.name)
+                        ? current.filter((name) => name !== option.name)
+                        : [...current, option.name],
+                    )
+                  }
+                />
+                <span className="performance-dashboard__multi-select-avatar">{option.id.slice(0, 2).toUpperCase()}</span>
+                <strong>{option.name}</strong>
+                <small>{option.detail ?? option.id}</small>
+              </label>
+            ))}
+            {visibleOptions.length === 0 && <p>No matches.</p>}
+          </div>
+          <footer>
+            <button type="button" onClick={() => setDraft(options.map((option) => option.name))}>Select all</button>
+            <button type="button" onClick={() => setDraft([])}>Clear</button>
+            <button
+              type="button"
+              className="is-apply"
+              onClick={() => {
+                onChange(draft);
+                setSearch("");
+                setOpen(false);
+              }}
+            >
+              Apply
+            </button>
+          </footer>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const OVERVIEW_MONTHS = ["May", "Jun", "Jul", "Aug", "Sep", "Oct"];
+const OVERVIEW_MONTHS_12 = ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr", ...OVERVIEW_MONTHS];
+const HR_OVERVIEW = {
+  trend: [68, 70, 72, 74, 76, 75, 73, 77, 81, 74, 77, 88],
+  employeePerformance: [5.4, 5.6, 5.7, 5.8, 5.9, 5.7, 5.8, 6.1, 6.4, 6.0, 6.2, 6.4],
+  productivity: [2.7, 2.8, 2.9, 3.0, 3.1, 3.2, 3.0, 3.1, 3.3, 2.9, 3.1, 3.0],
+  accountability: [1.9, 2.0, 2.1, 2.2, 2.1, 2.2, 2.2, 2.3, 2.4, 2.2, 2.3, 2.4],
+  quality: [1.9, 2.0, 2.1, 2.2, 2.1, 2.2, 2.2, 2.3, 2.4, 2.2, 2.3, 2.4],
+  leadership: [1.2, 1.3, 1.4, 1.5, 1.4, 1.6, 1.4, 1.5, 1.6, 1.4, 1.4, 1.7],
+};
+const TEAM_LEAD_OVERVIEW = {
+  trend: [67, 69, 71, 73, 75, 74, 72, 76, 81, 74, 77, 79],
+  employeePerformance: [5.2, 5.4, 5.5, 5.6, 5.7, 5.5, 5.6, 5.9, 6.2, 5.8, 5.9, 6.1],
+  productivity: [2.7, 2.8, 3.0, 2.9, 3.1, 3.0, 3.0, 3.2, 3.4, 3.0, 3.1, 3.2],
+  accountability: [1.9, 2.0, 2.1, 2.0, 2.2, 2.1, 2.1, 2.2, 2.4, 2.2, 2.3, 2.4],
+  quality: [1.9, 2.0, 2.1, 2.0, 2.2, 2.1, 2.1, 2.2, 2.4, 2.2, 2.3, 2.4],
+  leadership: [2.0, 2.1, 2.2, 2.1, 2.3, 2.2, 2.2, 2.3, 2.4, 2.3, 2.4, 2.4],
+};
+
+function getPeriodSeries(values: number[], period: PerformancePeriod) {
+  return values.slice(-Number(period));
+}
+
+function HrDashboardContent({ period }: { period: PerformancePeriod }) {
+  const months = getPeriodMonths(period);
+  const series = (values: number[]) => getPeriodSeries(values, period);
+  return (
+    <div className="performance-dashboard__executive-view">
+      <section className="performance-dashboard__executive-kpis" aria-label="HR performance summary">
+        <ExecutiveKpi title={<>Performance<br />percentage</>} value="88%" note="PACE-20 · 17.5 / 20" icon={<BarChartSquareIcon />} />
+        <ExecutiveKpi title={<>Department average<br />PACE-20</>} value="80%" icon={<TrendLineIcon />} />
+        <ExecutiveKpi title={<>Attendance<br />percentage</>} value="94%" note={`For last ${period} months`} icon={<CalendarIcon />} />
+      </section>
+      <div className="performance-dashboard__executive-main-grid">
+        <ScoreMetricCard title="Performance trend" subtitle={`Monthly manager PACE-20 percentage, ${performanceDateRange(period)}.`} values={series(HR_OVERVIEW.trend)} months={months} max={100} suffix="%" kind="bar" axisTicks={5} wide />
+        <RadarBreakdownCard />
+      </div>
+      <section className="performance-dashboard__executive-chart-grid" aria-label="Department performance metrics">
+        <ScoreMetricCard title="Department Employee Performance" subtitle="Line · out of 8 (axis starts at 4)" values={series(HR_OVERVIEW.employeePerformance)} months={months} max={8} min={4} kind="line" averageSuffix="/ 8" />
+        <ScoreMetricCard title="Department Productivity" subtitle="Bar · out of 4 (axis starts at 0)" values={series(HR_OVERVIEW.productivity)} months={months} max={4} kind="bar" averageSuffix="/ 4" />
+        <ScoreMetricCard title="Team Leader Accountability" subtitle="Lollipop · out of 3 (axis starts at 1.5)" values={series(HR_OVERVIEW.accountability)} months={months} max={3} min={1.5} kind="lollipop" averageSuffix="/ 3" />
+        <ScoreMetricCard title="Quality & Operational Efficiency" subtitle="Area · out of 3 (axis starts at 1.5)" values={series(HR_OVERVIEW.quality)} months={months} max={3} min={1.5} kind="area" averageSuffix="/ 3" />
+        <LeadershipDonut value={series(HR_OVERVIEW.leadership).at(-1) ?? 1.7} average={series(HR_OVERVIEW.leadership)} />
+        <TeamLeadersCard />
+      </section>
+      <FeedbackSummary />
+    </div>
+  );
+}
+
+function TeamLeadDashboardContent({ period, selectedLeads }: { period: PerformancePeriod; selectedLeads: string[] }) {
+  const months = getPeriodMonths(period);
+  const selectedAverageOffset = selectedLeads.reduce((sum, name) =>
+    sum + ({ "Alex Martin": 0.1, "Priya Raman": 0.3, "Karthik S": -0.3, "Divya Menon": -0.1 }[name] ?? 0), 0) / selectedLeads.length;
+  const series = (values: number[]) => getPeriodSeries(values, period).map((value) => Number(Math.max(0, value + selectedAverageOffset).toFixed(1)));
+  return (
+    <div className="performance-dashboard__executive-view">
+      <section className="performance-dashboard__executive-kpis" aria-label="Team lead performance summary">
+        <ExecutiveKpi title={<>Performance<br />percentage</>} value="88%" note="PACE-20 · 17.5 / 20" icon={<BarChartSquareIcon />} />
+        <ExecutiveKpi title={<>Productivity<br />percentage</>} value="80%" note="From Production / Delivery · 4 / 5" icon={<TrendLineIcon />} />
+        <ExecutiveKpi title={<>Attendance<br />percentage</>} value="94%" note={`For last ${period} months`} icon={<CalendarIcon />} />
+      </section>
+      <div className="performance-dashboard__executive-main-grid is-team-lead">
+        <ScoreMetricCard title="Performance trend" subtitle={`Monthly leadership PACE-20 percentage, ${performanceDateRange(period)}.`} values={series(TEAM_LEAD_OVERVIEW.trend)} months={months} max={100} suffix="%" kind="bar" axisTicks={5} wide />
+        <ScoreBreakdownList />
+      </div>
+      <section className="performance-dashboard__executive-chart-grid" aria-label="Team performance metrics">
+        <ScoreMetricCard title="Team Employee Performance" subtitle="Line · out of 8 (axis starts at 4)" values={series(TEAM_LEAD_OVERVIEW.employeePerformance)} months={months} max={8} min={4} kind="line" averageSuffix="/ 8" />
+        <ScoreMetricCard title="Team Productivity" subtitle="Bar · out of 4 (axis starts at 0)" values={series(TEAM_LEAD_OVERVIEW.productivity)} months={months} max={4} kind="bar" averageSuffix="/ 4" />
+        <ScoreMetricCard title="Team Quality" subtitle="Lollipop · out of 3 (axis starts at 1.5)" values={series(TEAM_LEAD_OVERVIEW.quality)} months={months} max={3} min={1.5} kind="lollipop" averageSuffix="/ 3" />
+        <LeadershipDonut title="Team Attendance & Discipline" value={1.6} average={[1.4, 1.5, 1.7, 1.4, 1.5, 1.6]} />
+        <ScoreMetricCard title="Team Management & Development" subtitle="Area · out of 3 (axis starts at 1.5)" values={series(TEAM_LEAD_OVERVIEW.leadership)} months={months} max={3} min={1.5} kind="area" averageSuffix="/ 3" />
+        <TeamSnapshotCard />
+      </section>
+    </div>
+  );
+}
+
+function PerformanceSelectionEmpty({ label }: { label: string }) {
+  return <div className="performance-dashboard__selection-empty card"><strong>No {label} selected</strong><span>Open the selector and choose at least one {label.slice(0, -1)} to see the dashboard.</span></div>;
+}
+
+function adjustDashboardForResources(data: PerformanceDashboardData, selected: string[]): PerformanceDashboardData {
+  const offsets: Record<string, number> = {
+    "Maya Chen": 0.1,
+    "John Doe": -0.1,
+    "Ravi Kumar": 0.2,
+    "Neha Paul": -0.2,
+    "Sana Iqbal": 0.35,
+  };
+  const averageOffset = selected.reduce((sum, name) => sum + (offsets[name] ?? 0), 0) / selected.length;
+  return {
+    ...data,
+    months: data.months.map((month) => ({
+      ...month,
+      pacePercentage: Math.max(0, Math.min(100, Math.round(month.pacePercentage + averageOffset * 10))),
+      attendance: Math.max(0, Math.min(5, Number((month.attendance + averageOffset).toFixed(1)))),
+      punctuality: Math.max(0, Math.min(5, Number((month.punctuality + averageOffset).toFixed(1)))),
+      delivery: Math.max(0, Math.min(5, Number((month.delivery + averageOffset).toFixed(1)))),
+      quality: Math.max(0, Math.min(5, Number((month.quality + averageOffset).toFixed(1)))),
+    })),
+  };
+}
+
+function getPeriodMonths(period: PerformancePeriod) {
+  return OVERVIEW_MONTHS_12.slice(-Number(period));
+}
+
+function performanceDateRange(period: PerformancePeriod) {
+  if (period === "12") return "Nov 2025 to Oct 2026";
+  if (period === "3") return "Aug to Oct 2026";
+  return "May to Oct 2026";
+}
+
+function ExecutiveKpi({ title, value, note, icon }: { title: ReactNode; value: string; note?: string; icon: ReactNode }) {
+  return (
+    <article className="performance-dashboard__executive-kpi card">
+      <span>{icon}</span>
+      <div><h2>{title}</h2></div>
+      <strong>{value}</strong>
+      {note && <p>{note}</p>}
+    </article>
+  );
+}
+
+function ScoreMetricCard({
+  title,
+  subtitle,
+  values,
+  months,
+  max,
+  min = 0,
+  suffix = "",
+  averageSuffix,
+  kind,
+  axisTicks = 4,
+  wide = false,
+}: {
+  title: string;
+  subtitle: string;
+  values: number[];
+  months: string[];
+  max: number;
+  min?: number;
+  suffix?: string;
+  averageSuffix?: string;
+  kind: "bar" | "line" | "lollipop" | "area";
+  axisTicks?: number;
+  wide?: boolean;
+}) {
+  const [active, setActive] = useState<number | null>(null);
+  const width = wide ? 520 : 400;
+  const left = 34;
+  const right = wide ? 510 : 390;
+  const top = 18;
+  const bottom = 132;
+  const x = (index: number) => left + (values.length <= 1 ? 0 : (index / (values.length - 1)) * (right - left));
+  const y = (value: number) => bottom - ((value - min) / (max - min)) * (bottom - top);
+  const points = values.map((value, index) => `${x(index)},${y(value)}`).join(" ");
+  const average = values.reduce((sum, value) => sum + value, 0) / Math.max(values.length, 1);
+  const gradientId = `score-area-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+  return (
+    <article className="performance-dashboard__executive-chart card">
+      <header><h2>{title}</h2><p>{subtitle}</p></header>
+      <div className="performance-dashboard__executive-chart-wrap">
+        <svg viewBox={`0 0 ${width} 164`} role="group" aria-label={`${title}, average ${average.toFixed(1)}${averageSuffix ?? ""}`} onMouseLeave={() => setActive(null)}>
+          {Array.from({ length: axisTicks + 1 }, (_, step) => {
+            const value = min + ((max - min) * step) / axisTicks;
+            const yPosition = y(value);
+            return <g key={step}><line x1={left} x2={right} y1={yPosition} y2={yPosition} className="performance-dashboard__executive-gridline" /><text x="23" y={yPosition + 3} textAnchor="end" className="performance-dashboard__executive-axis">{Number(value.toFixed(1))}{suffix}</text></g>;
+          })}
+          {kind === "area" && <><defs><linearGradient id={gradientId} x1="0" y1={top} x2="0" y2={bottom} gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#743de3" stopOpacity=".28" /><stop offset="1" stopColor="#743de3" stopOpacity=".02" /></linearGradient></defs><polygon points={`${left},${bottom} ${points} ${right},${bottom}`} fill={`url(#${gradientId})`} /></>}
+          {kind === "bar" && values.map((value, index) => {
+            const barWidth = wide ? 40 : 32;
+            return <rect key={index} x={x(index) - barWidth / 2} y={y(value)} width={barWidth} height={bottom - y(value)} rx="5" className={`performance-dashboard__executive-bar${active === index ? " is-active" : ""}`} onMouseEnter={() => setActive(index)} onFocus={() => setActive(index)} onClick={() => setActive(index)} tabIndex={0} role="button" aria-label={`${months[index]}: ${value}${suffix}`} />;
+          })}
+          {(kind === "line" || kind === "area") && <polyline points={points} className="performance-dashboard__executive-line" />}
+          {kind === "lollipop" && values.map((value, index) => <g key={index} role="button" tabIndex={0} aria-label={`${months[index]}: ${value}${averageSuffix ?? ""}`} onMouseEnter={() => setActive(index)} onFocus={() => setActive(index)} onClick={() => setActive(index)}><line x1={x(index)} x2={x(index)} y1={y(value)} y2={bottom} className="performance-dashboard__executive-lollipop" /><circle cx={x(index)} cy={y(value)} r={active === index ? 6 : 5} className="performance-dashboard__executive-point" /></g>)}
+          {(kind === "line" || kind === "area") && values.map((value, index) => <g key={index} role="button" tabIndex={0} aria-label={`${months[index]}: ${value}${averageSuffix ?? ""}`} onMouseEnter={() => setActive(index)} onFocus={() => setActive(index)} onClick={() => setActive(index)}><circle cx={x(index)} cy={y(value)} r={active === index ? 6 : 4} className="performance-dashboard__executive-point" /></g>)}
+          {kind === "bar" && values.map((value, index) => <text key={`label-${index}`} x={x(index)} y={y(value) - 7} textAnchor="middle" className="performance-dashboard__executive-value">{value}{suffix}</text>)}
+          {months.map((month, index) => <text key={`${month}-${index}`} x={x(index)} y="153" textAnchor="middle" className="performance-dashboard__executive-axis">{month}</text>)}
+          {active !== null && <g className="performance-dashboard__executive-tooltip"><rect x={Math.max(35, Math.min(x(active) - 40, 315))} y={Math.max(0, y(values[active]) - 29)} width="82" height="21" rx="6" /><text x={Math.max(76, Math.min(x(active) + 1, 356))} y={Math.max(14, y(values[active]) - 15)} textAnchor="middle">{months[active]} · {values[active]}{suffix || averageSuffix}</text></g>}
+        </svg>
+      </div>
+      <footer>{periodRangeFromLabels(months.length)} average {average.toFixed(1)} {averageSuffix ?? suffix}</footer>
+    </article>
+  );
+}
+
+function periodRangeFromLabels(length: number) {
+  return `${length}-month`;
+}
+
+function RadarBreakdownCard() {
+  const rows = [
+    ["Department Employee Performance", 6.4, 8],
+    ["Department Productivity", 3, 4],
+    ["Team Leader Accountability", 2.5, 3],
+    ["Quality & Efficiency", 2.4, 3],
+    ["Leadership & Development", 1.7, 2],
+  ] as const;
+  const centerX = 140;
+  const centerY = 110;
+  const radius = 77;
+  const radarPoints = (scale: number) => rows.map((_, index) => {
+    const angle = -Math.PI / 2 + (index * 2 * Math.PI) / rows.length;
+    return `${centerX + Math.cos(angle) * radius * scale},${centerY + Math.sin(angle) * radius * scale}`;
+  }).join(" ");
+  const scorePoints = rows.map(([, value, max], index) => {
+    const angle = -Math.PI / 2 + (index * 2 * Math.PI) / rows.length;
+    return `${centerX + Math.cos(angle) * radius * (value / max)},${centerY + Math.sin(angle) * radius * (value / max)}`;
+  }).join(" ");
+  return (
+    <article className="performance-dashboard__radar-card card">
+      <header><h2>Oct 2026 score breakdown</h2><p>Radar · each axis shown as % of its maximum</p></header>
+      <div className="performance-dashboard__radar-layout">
+        <svg viewBox="0 0 280 220" role="img" aria-label="October performance category radar chart">
+          {[0.25, 0.5, 0.75, 1].map((scale) => <polygon key={scale} points={radarPoints(scale)} className="performance-dashboard__radar-grid" />)}
+          {rows.map((_, index) => { const angle = -Math.PI / 2 + (index * 2 * Math.PI) / rows.length; return <line key={index} x1={centerX} y1={centerY} x2={centerX + Math.cos(angle) * radius} y2={centerY + Math.sin(angle) * radius} className="performance-dashboard__radar-grid" />; })}
+          <polygon points={scorePoints} className="performance-dashboard__radar-score" />
+          {rows.map((row, index) => { const angle = -Math.PI / 2 + (index * 2 * Math.PI) / rows.length; return <circle key={row[0]} cx={centerX + Math.cos(angle) * radius * (row[1] / row[2])} cy={centerY + Math.sin(angle) * radius * (row[1] / row[2])} r="3.5" className="performance-dashboard__radar-dot" />; })}
+          <text x="140" y="13" textAnchor="middle" className="performance-dashboard__radar-label">Employees</text>
+          <text x="275" y="83" textAnchor="end" className="performance-dashboard__radar-label">Productivity</text>
+          <text x="190" y="211" textAnchor="middle" className="performance-dashboard__radar-label">TL accountability</text>
+          <text x="90" y="211" textAnchor="middle" className="performance-dashboard__radar-label">Quality</text>
+          <text x="5" y="83" textAnchor="start" className="performance-dashboard__radar-label">Leadership</text>
+        </svg>
+        <dl>{rows.map(([label, score, max]) => <div key={label}><dt>{label === "Department Employee Performance" ? "Dept Employee Performance" : label === "Department Productivity" ? "Dept Productivity" : label}</dt><dd>{score} / {max}</dd></div>)}<div className="is-total"><dt>Total</dt><dd>16.0 / 20</dd></div></dl>
+      </div>
+    </article>
+  );
+}
+
+function ScoreBreakdownList() {
+  const rows = [["Team Employee Performance", "6.1 / 8", "38.1%"], ["Team Productivity", "3.2 / 4", "16.0%"], ["Team Quality & Errors", "2.4 / 3", "15.0%"], ["Team Attendance & Discipline", "1.6 / 2", "10.0%"], ["Team Mgmt & Development", "2.4 / 3", "15.0%"]];
+  return <article className="performance-dashboard__score-list card"><header><h2>Oct 2026 team score breakdown</h2><p>Team average · maximum score by category</p></header>{rows.map(([label, score, percent]) => <div key={label}><span>{label}</span><strong>{score}</strong><b>{percent}</b></div>)}<footer>Total 15.7 / 20</footer></article>;
+}
+
+function LeadershipDonut({ title = "Leadership, Planning & Development", value, average }: { title?: string; value: number; average: number[] }) {
+  const mean = average.reduce((sum, score) => sum + score, 0) / average.length;
+  return <article className="performance-dashboard__executive-chart performance-dashboard__donut-card card"><header><h2>{title}</h2><p>Donut · this month's score out of 2</p></header><div className="performance-dashboard__donut" style={{ "--donut-progress": `${(value / 2) * 100}%` } as React.CSSProperties}><strong>{value.toFixed(1)}/2</strong><span>Oct 2026</span></div><footer>6-month average {mean.toFixed(1)} / 2</footer></article>;
+}
+
+function TeamLeadersCard() {
+  const leaders = [["Alex Martin", "15.3", "15.7", "Good"], ["Rahul P.", "16.4", "16.9", "Excellent"], ["Sneha R.", "14.2", "14.5", "Good"]];
+  return <article className="performance-dashboard__team-leaders card"><header><h2>Team Leaders under me</h2><p>Oct 2026 leadership score</p></header><table><thead><tr><th>Leader</th><th>Team avg</th><th>Score</th><th>Rating</th></tr></thead><tbody>{leaders.map(([name, avg, score, rating]) => <tr key={name}><td>{name}</td><td>{avg}</td><td>{score}</td><td>{rating}</td></tr>)}</tbody></table></article>;
+}
+
+function TeamSnapshotCard() {
+  return <article className="performance-dashboard__team-snapshot card"><header><h2>Team snapshot</h2><p>Oct 2026</p></header><div><span>Employees scored</span><strong>5</strong></div><div><span>Below 60% (needs coaching)</span><strong>1</strong></div><div><span>Reviews pending</span><strong>2</strong></div><div><span>Open score disputes</span><strong>1</strong></div></article>;
+}
+
+function FeedbackSummary() {
+  return (
+    <section className="performance-dashboard__feedback card">
+      <SectionHeading
+        icon={<FeedbackIcon />}
+        title="Latest feedback"
+        subtitle="Review month: October 2026."
+      />
+      <span className="performance-dashboard__completed">Completed</span>
+      <div className="performance-dashboard__feedback-grid">
+        <article>
+          <h3>MANAGING DIRECTOR</h3>
+          <p>
+            Department results improved against last month. Focus on closing the
+            gap in Team Leader accountability for the lowest scoring team.
+          </p>
+        </article>
+        <article>
+          <h3>VALIDATION</h3>
+          <p>
+            Department scores were verified against records. Documented coaching
+            is needed for members with consistently low scores.
+          </p>
+        </article>
+      </div>
+    </section>
+  );
+}
+
+function PerformanceDashboardContent({
+  data,
+  executiveResourceView = false,
+}: {
+  data: PerformanceDashboardData;
+  executiveResourceView?: boolean;
+}) {
   const months = data.months;
+  const average = (values: number[]) =>
+    values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
+  const overallAverage = average(months.map((month) => month.pacePercentage));
+  const latestMonth = months[months.length - 1];
+  const overallPercentage = executiveResourceView
+    ? latestMonth.pacePercentage
+    : Math.round(overallAverage);
+  const productivityAverage = executiveResourceView
+    ? latestMonth.delivery
+    : average(months.map((month) => month.delivery));
+  const attendanceAverage = executiveResourceView
+    ? latestMonth.punctuality
+    : average(months.map((month) => month.attendance));
+  const productivityPercentage = Math.round((productivityAverage / 5) * 100);
+  const attendancePercentage = Math.round((attendanceAverage / 5) * 100);
+  const paceScore = executiveResourceView
+    ? data.breakdown.reduce(
+        (total, item) => total + Number(item.score.split("/")[0].trim()),
+        0,
+      ).toFixed(1)
+    : ((overallAverage / 100) * 20).toFixed(1);
   const firstMonth = months[0];
   const lastMonth = months[months.length - 1];
   const dateRange =
@@ -354,15 +879,15 @@ function PerformanceDashboardContent({ data }: { data: PerformanceDashboardData 
       <section className="performance-dashboard__kpis" aria-label="Performance score summary">
         <article className="performance-dashboard__kpi card">
           <span className="performance-dashboard__kpi-icon"><BarChartSquareIcon /></span>
-          <div><h2>OVERALL PERFORMANCE PERCENTAGE</h2><strong>88%</strong><p>PACE-20 · 17.5 / 20</p></div>
+          <div><h2>OVERALL PERFORMANCE</h2><strong>{overallPercentage}%</strong><p>PACE-20 · {paceScore} / 20 average</p></div>
         </article>
         <article className="performance-dashboard__kpi card">
           <span className="performance-dashboard__kpi-icon"><TrendLineIcon /></span>
-          <div><h2>PRODUCTIVITY PERCENTAGE</h2><strong>80%</strong><p>From Production / Delivery · 4 / 5</p></div>
+          <div><h2>PRODUCTIVITY</h2><strong>{productivityPercentage}%</strong><p>Production / Delivery · {productivityAverage.toFixed(1)} / 5 average</p></div>
         </article>
         <article className="performance-dashboard__kpi card">
           <span className="performance-dashboard__kpi-icon" aria-hidden="true"><CalendarIcon /></span>
-          <div><h2>ATTENDANCE PERCENTAGE</h2><strong>94%</strong><p>For last 6 months</p></div>
+          <div><h2>ATTENDANCE</h2><strong>{attendancePercentage}%</strong><p>Attendance score · {attendanceAverage.toFixed(1)} / 5 average</p></div>
         </article>
       </section>
 
@@ -411,27 +936,29 @@ function PerformanceDashboardContent({ data }: { data: PerformanceDashboardData 
         />
       </section>
 
-      <section className="performance-dashboard__feedback card" aria-labelledby="latest-feedback-title">
-        <SectionHeading
-          icon={<FeedbackIcon />}
-          title="Latest Feedback"
-          subtitle="Review month: October 2026."
-          id="latest-feedback-title"
-        />
-        <span className="performance-dashboard__completed">Completed</span>
-        <div className="performance-dashboard__feedback-grid">
-          {data.latestFeedback.map((feedback) => (
-            <article key={feedback.role}>
-              <h3>{feedback.role}</h3>
-              <div className="performance-dashboard__feedback-name">
-                <strong>{feedback.name}</strong>
-                <b>{feedback.score}</b>
-              </div>
-              <p>{feedback.comments}</p>
-            </article>
-          ))}
-        </div>
-      </section>
+      {!executiveResourceView && (
+        <section className="performance-dashboard__feedback card" aria-labelledby="latest-feedback-title">
+          <SectionHeading
+            icon={<FeedbackIcon />}
+            title="Latest Feedback"
+            subtitle="Review month: October 2026."
+            id="latest-feedback-title"
+          />
+          <span className="performance-dashboard__completed">Completed</span>
+          <div className="performance-dashboard__feedback-grid">
+            {data.latestFeedback.map((feedback) => (
+              <article key={feedback.role}>
+                <h3>{feedback.role}</h3>
+                <div className="performance-dashboard__feedback-name">
+                  <strong>{feedback.name}</strong>
+                  <b>{feedback.score}</b>
+                </div>
+                <p>{feedback.comments}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
     </>
   );
 }
@@ -748,6 +1275,7 @@ function BreakdownCard({
                 aria-describedby={isActive("attendance", index) ? tooltipId : undefined}
                 onMouseEnter={() => showTooltipFor(index, "attendance")}
                 onFocus={() => showTooltipFor(index, "attendance")}
+                onClick={() => showTooltipFor(index, "attendance")}
               >
                 <rect
                   x={x - 11}
@@ -778,6 +1306,7 @@ function BreakdownCard({
                 aria-describedby={isActive(series, index) ? tooltipId : undefined}
                 onMouseEnter={() => showTooltipFor(index, series)}
                 onFocus={() => showTooltipFor(index, series)}
+                onClick={() => showTooltipFor(index, series)}
               >
                 <circle
                   cx={xForIndex(index)}
@@ -825,6 +1354,7 @@ function BreakdownCard({
               aria-describedby={isActive("quality", index) ? tooltipId : undefined}
               onMouseEnter={() => showTooltipFor(index, "quality")}
               onFocus={() => showTooltipFor(index, "quality")}
+              onClick={() => showTooltipFor(index, "quality")}
             >
               <line
                 x1={xForIndex(index)}
@@ -1029,6 +1559,8 @@ function monthSortValue(value: string): number | null {
 const FEEDBACK_STATUS_ORDER = ["Not sent", "Pending", "Completed", "Rejected"];
 
 type FeedbackSortKey =
+  | "employee"
+  | "overall"
   | "month"
   | "attendance"
   | "paceScore"
@@ -1046,6 +1578,10 @@ function feedbackSortValue(
   key: FeedbackSortKey,
 ): SortValue {
   switch (key) {
+    case "employee":
+      return row.employeeName;
+    case "overall":
+      return prioritySortValue(getOverallReviewStatus(row), FEEDBACK_STATUS_ORDER);
     case "month":
       return monthSortValue(row.month);
     case "attendance":
@@ -1070,6 +1606,13 @@ function toDateInputValue(value: string): string {
 }
 
 function FeedbackGrid() {
+  const user = useAppSelector((state) => state.auth.session.user);
+  const isHrExecutive = user.role === "hr_executive";
+  const [activeGrid, setActiveGrid] = useState<"team" | "feedback">(
+    "feedback",
+  );
+  const isHrTeamGrid = isHrExecutive && activeGrid === "team";
+  const isHrFeedbackGrid = isHrExecutive && activeGrid === "feedback";
   const [search, setSearch] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
   const [tlFilter, setTlFilter] = useState("all");
@@ -1085,9 +1628,42 @@ function FeedbackGrid() {
   const [selected, setSelected] = useState<PerformanceFeedbackRecord | null>(
     null,
   );
+  const teamMembers = [
+    ["Priya Nair", "ZeAI115"],
+    ["Alex Johnson", "ZeAI005"],
+    ["Maya Chen", "ZeAI002"],
+    ["Sofia Williams", "ZeAI006"],
+    ["Ravi Patel", "ZeAI007"],
+    ["Martin Marques", "ZeAI008"],
+  ] as const;
+  const reviewMonths = [
+    "October 2026", "September 2026", "August 2026", "July 2026",
+    "June 2026", "May 2026", "April 2026", "March 2026",
+    "February 2026", "January 2026", "December 2025", "November 2025",
+  ];
+  const [hrSubmissions, setHrSubmissions] = useState<
+    Record<string, PerformanceFeedbackDetails>
+  >({});
+  const baseRecords = isHrExecutive && activeGrid === "team"
+    ? PERFORMANCE_FEEDBACK_RECORDS.slice(0, reviewMonths.length).map((record, index) => ({
+        ...record,
+        employeeName: teamMembers[index % teamMembers.length][0],
+        employeeId: teamMembers[index % teamMembers.length][1],
+        month: reviewMonths[index],
+      }))
+    : PERFORMANCE_FEEDBACK_RECORDS;
+  const sourceRecords: PerformanceFeedbackRecord[] = isHrTeamGrid
+    ? baseRecords.map((record) => {
+        const submitted = hrSubmissions[`${record.employeeId}-${record.month}`];
+        return submitted ? applyHrSubmission(record, submitted) : record;
+      })
+    : baseRecords;
+  const teamTotal = sourceRecords.length;
+  const teamCompleted = sourceRecords.filter((r) => r.hr.status === "Completed").length;
+  const teamPending = sourceRecords.filter((r) => r.hr.status === "Pending").length;
   const filtered = useMemo(
     () =>
-      PERFORMANCE_FEEDBACK_RECORDS.filter(
+      sourceRecords.filter(
         (row) => {
           const monthOrdinal = getMonthOrdinal(row.month);
           const startMonthOrdinal = startDateFilter
@@ -1097,9 +1673,11 @@ function FeedbackGrid() {
             ? getMonthOrdinal(endDateFilter)
             : null;
           return (
-            row.month.toLowerCase().includes(search.toLowerCase()) &&
+            (isHrExecutive && activeGrid === "team"
+              ? `${row.employeeName} ${row.employeeId} ${row.month}`
+              : row.month).toLowerCase().includes(search.toLowerCase()) &&
             (tlFilter === "all" || row.teamLead.status === tlFilter) &&
-            (hrFilter === "all" || row.hr.status === hrFilter) &&
+            (hrFilter === "all" || (isHrExecutive && activeGrid === "feedback" ? getOverallReviewStatus(row) : row.hr.status) === hrFilter) &&
             (!startDateFilter ||
               (monthOrdinal !== null &&
                 startMonthOrdinal !== null &&
@@ -1111,8 +1689,17 @@ function FeedbackGrid() {
           );
         },
       ),
-    [endDateFilter, hrFilter, search, startDateFilter, tlFilter],
+    [activeGrid, endDateFilter, hrFilter, isHrExecutive, search, sourceRecords, startDateFilter, tlFilter],
   );
+  function submitHrFeedback(details: PerformanceFeedbackDetails) {
+    if (!selected) return;
+    setHrSubmissions((current) => ({
+      ...current,
+      [`${selected.employeeId}-${selected.month}`]: details,
+    }));
+    setSelected(null);
+  }
+
   function toggleSort(key: FeedbackSortKey) {
     setPage(1);
     setSort((current) => {
@@ -1132,7 +1719,7 @@ function FeedbackGrid() {
         filtered,
         sort?.direction ?? null,
         (row) => (sort ? feedbackSortValue(row, sort.key) : null),
-        compareNumberValues,
+        sort?.key === "employee" ? compareTextValues : compareNumberValues,
       ),
     [filtered, sort],
   );
@@ -1155,20 +1742,46 @@ function FeedbackGrid() {
         />
         <div>
           <h1>Performance Management</h1>
-          <p>Employee Performance Reviews &amp; Monthly Feedback</p>
+          <p>{isHrExecutive ? "My historical monthly feedback reviews" : "Employee Performance Reviews & Monthly Feedback"}</p>
         </div>
       </header>
 
-      <section className="performance-grid-card card">
+      {isHrTeamGrid && (
+        <div className="hr-stat-grid">
+          <article className="hr-stat-card">
+            <span className="hr-stat-card__icon"><BarChartSquareIcon /></span>
+            <div><h2>Total Performance Reviews</h2><small>No of Feedback Reviews</small></div>
+            <strong>{teamTotal}</strong>
+          </article>
+          <article className="hr-stat-card">
+            <span className="hr-stat-card__icon hr-stat-card__icon--green"><TrendLineIcon /></span>
+            <div><h2>Completed Feedback</h2><small>No of HR Feedback Completed</small></div>
+            <strong>{teamCompleted}</strong>
+          </article>
+          <article className="hr-stat-card">
+            <span className="hr-stat-card__icon hr-stat-card__icon--amber"><CalendarIcon /></span>
+            <div><h2>Pending Feedback</h2><small>No of HR Feedback Pending</small></div>
+            <strong>{teamPending}</strong>
+          </article>
+        </div>
+      )}
+
+      <section className={`performance-grid-card card${isHrExecutive ? " performance-grid-card--hr" : ""}${isHrTeamGrid ? " performance-grid-card--team performance-grid-card--inset" : ""}`}>
         <div className="performance-grid-card__head">
           <div>
-            <h2>My Feedback</h2>
-            <p>10 reviews per page · My Historical Monthly Feedback Reviews</p>
+            {isHrExecutive && (
+              <nav className="performance-grid-tabs" aria-label="Performance grid view">
+                <button type="button" className={activeGrid === "feedback" ? "is-active" : ""} aria-pressed={activeGrid === "feedback"} onClick={() => { setActiveGrid("feedback"); setPage(1); setSearch(""); }}>My Performance</button>
+                <button type="button" className={activeGrid === "team" ? "is-active" : ""} aria-pressed={activeGrid === "team"} onClick={() => { setActiveGrid("team"); setPage(1); setSearch(""); }}>Team Performance</button>
+              </nav>
+            )}
+            <h2>{isHrExecutive && activeGrid === "team" ? "Team Performance" : "My Feedback"}</h2>
+            <p>{isHrExecutive && activeGrid === "team" ? "Team member performance reviews and monthly feedback" : "10 reviews per page · My Historical Monthly Feedback Reviews"}</p>
           </div>
           <div className="performance-grid-actions">
             <label className="performance-search">
-              <span aria-hidden="true">⌕</span>
-              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by Month" />
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg>
+              <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder={isHrExecutive && activeGrid === "team" ? "Search employee name, ID or month" : "Search by month"} />
             </label>
             <GridFilterPopover
               label="Feedback"
@@ -1187,7 +1800,7 @@ function FeedbackGrid() {
                 setDraftEndDateFilter("");
               }}
               onApply={() => {
-                setTlFilter(draftTlFilter);
+                setTlFilter(isHrFeedbackGrid ? "all" : draftTlFilter);
                 setHrFilter(draftHrFilter);
                 setStartDateFilter(draftStartDateFilter);
                 setEndDateFilter(draftEndDateFilter);
@@ -1210,32 +1823,44 @@ function FeedbackGrid() {
                   onChange={setDraftEndDateFilter}
                 />
               </label>
-              <label>
-                <span>TL Feedback</span>
-                <select
-                  value={draftTlFilter}
-                  onChange={(event) => setDraftTlFilter(event.target.value)}
-                >
-                  <option value="all">Select</option>
-                  <option value="Completed">Completed</option>
-                  <option value="Pending">Pending</option>
-                  <option value="Not sent">Not sent</option>
-                  <option value="Rejected">Rejected</option>
-                </select>
-              </label>
-              <label>
-                <span>HR Feedback</span>
-                <select
-                  value={draftHrFilter}
-                  onChange={(event) => setDraftHrFilter(event.target.value)}
-                >
-                  <option value="all">Select</option>
-                  <option value="Completed">Completed</option>
-                  <option value="Pending">Pending</option>
-                  <option value="Not sent">Not sent</option>
-                  <option value="Rejected">Rejected</option>
-                </select>
-              </label>
+              {isHrFeedbackGrid ? (
+                <label>
+                  <span>HR Approval</span>
+                  <select
+                    value={draftHrFilter}
+                    onChange={(event) => setDraftHrFilter(event.target.value)}
+                  >
+                    <option value="all">Select</option>
+                    <option value="Completed">Approved</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Not sent">Not sent</option>
+                    <option value="Rejected">Rejected</option>
+                  </select>
+                </label>
+              ) : (
+                <>
+                  <label>
+                    <span>TL Feedback</span>
+                    <select value={draftTlFilter} onChange={(event) => setDraftTlFilter(event.target.value)}>
+                      <option value="all">Select</option>
+                      <option value="Completed">Completed</option>
+                      <option value="Pending">Pending</option>
+                      <option value="Not sent">Not sent</option>
+                      <option value="Rejected">Rejected</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>HR Feedback</span>
+                    <select value={draftHrFilter} onChange={(event) => setDraftHrFilter(event.target.value)}>
+                      <option value="all">Select</option>
+                      <option value="Completed">Completed</option>
+                      <option value="Pending">Pending</option>
+                      <option value="Not sent">Not sent</option>
+                      <option value="Rejected">Rejected</option>
+                    </select>
+                  </label>
+                </>
+              )}
             </GridFilterPopover>
           </div>
         </div>
@@ -1243,21 +1868,30 @@ function FeedbackGrid() {
           <table className="performance-table">
             <thead>
               <tr>
+                {isHrExecutive && activeGrid === "team" && renderSortHeader("Employee", "employee")}
                 {renderSortHeader("Month", "month")}
                 {renderSortHeader("Attendance", "attendance")}
                 {renderSortHeader("PACE-20 Score", "paceScore")}
                 {renderSortHeader("PACE-20 Percentage", "percentage")}
-                {renderSortHeader("TL Feedback", "teamLead")}
-                {renderSortHeader("HR Feedback", "hr")}
+                {isHrFeedbackGrid ? renderSortHeader("HR Approval", "overall") : isHrTeamGrid ? renderSortHeader("HR Feedback", "hr") : <>{renderSortHeader("TL Feedback", "teamLead")}{renderSortHeader("HR Feedback", "hr")}</>}
                 <th>Action</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.month} onClick={() => setSelected(row)}>
+                <tr key={`${row.employeeId}-${row.month}`} onClick={() => setSelected(row)}>
+                  {isHrExecutive && activeGrid === "team" && <td><strong className="performance-employee-name">{row.employeeName}</strong><small className="performance-employee-id">{row.employeeId}</small></td>}
                   <td>{row.month}</td><td>{row.attendance}</td><td>{row.paceScore}</td><td>{row.percentage}</td>
-                  <td><FeedbackStatusBadge status={row.teamLead.status} /></td>
-                  <td><FeedbackStatusBadge status={row.hr.status} /></td>
+                  {isHrFeedbackGrid ? (
+                    <td>{(() => { const overall = getOverallReviewStatus(row); return <FeedbackStatusBadge status={overall} label={overall === "Completed" ? "Approved" : overall} />; })()}</td>
+                  ) : isHrTeamGrid ? (
+                    <td><FeedbackStatusBadge status={row.hr.status} /></td>
+                  ) : (
+                    <>
+                      <td><FeedbackStatusBadge status={row.teamLead.status} /></td>
+                      <td><FeedbackStatusBadge status={row.hr.status} /></td>
+                    </>
+                  )}
                   <td><button type="button" className="btn-secondary performance-view-details" onClick={(event) => { event.stopPropagation(); setSelected(row); }}>View Details</button></td>
                 </tr>
               ))}
@@ -1270,9 +1904,31 @@ function FeedbackGrid() {
         </div>
       </section>
 
-      {selected && (
-        <FeedbackModal record={selected} onClose={() => setSelected(null)} />
-      )}
+      {selected &&
+        (isHrFeedbackGrid ? (
+          <HrMyFeedbackModal
+            record={selected}
+            user={user}
+            onClose={() => setSelected(null)}
+          />
+        ) : isHrTeamGrid && HR_TEAM_LEAD_IDS.includes(selected.employeeId) ? (
+          <HrTeamLeadFeedbackModal
+            record={selected}
+            reviewer={user}
+            onClose={() => setSelected(null)}
+            onSubmit={submitHrFeedback}
+          />
+        ) : (
+          <FeedbackModal
+            record={selected}
+            onClose={() => setSelected(null)}
+            hrEntry={
+              isHrTeamGrid
+                ? { reviewer: user.name, onSubmit: submitHrFeedback }
+                : undefined
+            }
+          />
+        ))}
     </div>
   );
 }
@@ -1395,10 +2051,36 @@ function FeedbackFlow({
 function FeedbackModal({
   record,
   onClose,
+  hrEntry,
 }: {
   record: PerformanceFeedbackRecord;
   onClose: () => void;
+  hrEntry?: {
+    reviewer: string;
+    onSubmit: (details: PerformanceFeedbackDetails) => void;
+  };
 }) {
+  const [hrScore, setHrScore] = useState("");
+  const [hrDescription, setHrDescription] = useState("");
+  const [hrError, setHrError] = useState<string | null>(null);
+  const canSubmitHr = Boolean(hrEntry) && record.hr.status === "Pending";
+
+  function submitHrFeedback() {
+    const score = Number(hrScore);
+    if (hrScore.trim() === "" || !Number.isInteger(score) || score < 0 || score > 3) {
+      setHrError("Enter a whole-number HR review score between 0 and 3.");
+      return;
+    }
+    if (!hrDescription.trim()) {
+      setHrError("Enter HR feedback for this employee.");
+      return;
+    }
+    hrEntry?.onSubmit({
+      reviewer: hrEntry.reviewer,
+      score: `${score}/3`,
+      description: hrDescription.trim(),
+    });
+  }
   const overallStatus = getOverallReviewStatus(record);
   const allReviewsCompleted =
     record.teamLead.status === "Completed" && record.hr.status === "Completed";
@@ -1410,13 +2092,17 @@ function FeedbackModal({
         <header>
           <div>
             <h2 id="feedback-modal-title">Employee Feedback Details</h2>
-            <p>View My Performance And Feedback.</p>
+            <p>{canSubmitHr ? "Review employee performance and submit HR feedback." : "View My Performance And Feedback."}</p>
           </div>
           <div className="performance-feedback-modal__header-actions">
-            <div className="performance-feedback-modal__current-status">
-              <span>Current Review Status</span>
+            {hrEntry ? (
               <FeedbackStatusBadge status={overallStatus} />
-            </div>
+            ) : (
+              <div className="performance-feedback-modal__current-status">
+                <span>Current Review Status</span>
+                <FeedbackStatusBadge status={overallStatus} />
+              </div>
+            )}
             <button type="button" onClick={onClose} aria-label="Close">×</button>
           </div>
         </header>
@@ -1426,7 +2112,7 @@ function FeedbackModal({
             <label><span>Employee Name</span><strong>{record.employeeName}</strong></label>
             <label><span>Employee ID</span><strong>{record.employeeId}</strong></label>
             <label><span>Month</span><strong>{record.month}</strong></label>
-            <label><span>Working Days</span><strong>{record.workingDays}</strong></label>
+            <label><span>{hrEntry ? "Present Days" : "Working Days"}</span><strong>{record.workingDays}</strong></label>
             <label><span>Attendance &amp; Punctuality</span><strong>{record.attendancePunctuality}</strong></label>
             <label><span>Production / Delivery</span><strong>{record.productionDelivery}</strong></label>
             <label><span>Quality</span><strong>{record.quality}</strong></label>
@@ -1448,7 +2134,7 @@ function FeedbackModal({
               ) : (
                 <FeedbackStatusBadge
                   status={record.hr.status}
-                  label={reviewStageSummary(record.hr)}
+                  label={canSubmitHr ? "Pending Entry" : reviewStageSummary(record.hr)}
                 />
               )}
             </label>
@@ -1480,16 +2166,60 @@ function FeedbackModal({
             stage={record.teamLead}
             role="Team Lead"
           />
-          <ReviewFeedbackSection title="HR Feedback" stage={record.hr} role="HR" />
+          {canSubmitHr ? (
+            <>
+              <h3>HR Feedback Entry</h3>
+              <section className="hr-feedback-entry">
+                <div className="hr-feedback-entry__score">
+                  <label>
+                    <span>HR REVIEW SCORE</span>
+                    <small>Maximum score: 3</small>
+                    <input
+                      type="number"
+                      min={0}
+                      max={3}
+                      step={1}
+                      inputMode="numeric"
+                      placeholder="Enter score / 3"
+                      value={hrScore}
+                      onChange={(event) => { setHrScore(event.target.value); setHrError(null); }}
+                    />
+                  </label>
+                  <div>
+                    <span>HR REVIEW STATUS</span>
+                    <FeedbackStatusBadge status="Pending" />
+                  </div>
+                </div>
+                <label className="hr-feedback-entry__text">
+                  <span>HR FEEDBACK DESCRIPTION</span>
+                  <textarea
+                    rows={4}
+                    placeholder="Enter HR feedback for this employee..."
+                    value={hrDescription}
+                    onChange={(event) => { setHrDescription(event.target.value); setHrError(null); }}
+                  />
+                </label>
+                {hrError && <p className="hr-form-error" role="alert">{hrError}</p>}
+              </section>
+            </>
+          ) : (
+            <ReviewFeedbackSection title="HR Feedback" stage={record.hr} role="HR" />
+          )}
           <h3>Feedback Flow</h3>
           <FeedbackFlow teamLead={record.teamLead} hr={record.hr} />
         </div>
+        {canSubmitHr && (
+          <footer className="hr-modal-footer">
+            <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
+            <button type="button" className="btn-primary" onClick={submitHrFeedback}>Submit</button>
+          </footer>
+        )}
       </section>
     </div>
   );
 }
 
-function AppraisalsGrid() {
+function AppraisalsGrid({ tabs }: { tabs?: ReactNode }) {
   const [filterOpen, setFilterOpen] = useState(false);
   const [search, setSearch] = useState("");
   const defaultFilters = {
@@ -1558,11 +2288,19 @@ function AppraisalsGrid() {
         />
         <div><h1>Appraisal Management</h1><p>Employee Appraisals and Review Administration.</p></div>
       </header>
-      <section className="performance-grid-card card">
+      <section className={`performance-grid-card card${tabs ? " performance-grid-card--inset" : ""}`}>
         <div className="performance-grid-card__head">
-          <div><h2>My Appraisals</h2><p>10 records per page · Historical appraisal records</p></div>
+          <div>{tabs}<h2>My Appraisals</h2><p>10 records per page · Historical appraisal records</p></div>
           <div className="performance-grid-actions">
-            <label className="performance-search"><span aria-hidden="true">⌕</span><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search" /></label>
+            <label className="performance-search">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
+              <input
+                value={search}
+                onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+                placeholder="Search type, appraisal, appraised by"
+                aria-label="Search my appraisals"
+              />
+            </label>
             <GridFilterPopover
               label="Appraisals"
               open={filterOpen}
@@ -1622,7 +2360,7 @@ function AppraisalsGrid() {
                   }
                 >
                   <option value="all">Select</option>
-                  <option value="Alex Martin">Alex Martin</option>
+                  <option value="Gray Williams">Gray Williams</option>
                 </select>
               </label>
             </GridFilterPopover>
@@ -1658,5 +2396,675 @@ function AppraisalsGrid() {
         </div>
       )}
     </div>
+  );
+}
+
+
+type HrAppraisalSortKey =
+  | "employeeId"
+  | "employeeName"
+  | "domain"
+  | "period"
+  | "appraiser"
+  | "status";
+
+interface HrAppraisalSort {
+  key: HrAppraisalSortKey;
+  direction: Exclude<SortDirection, null>;
+}
+
+function hrAppraisalStatusClass(status: HrAppraisalStatus): string {
+  return `feedback-status feedback-status--${status.toLowerCase().replace(/\s+/g, "-")}`;
+}
+
+function HrAppraisalsGrid({
+  tabs,
+  records,
+  setRecords,
+}: {
+  tabs?: ReactNode;
+  records: HrAppraisalRecord[];
+  setRecords: Dispatch<SetStateAction<HrAppraisalRecord[]>>;
+}) {
+  const user = useAppSelector((state) => state.auth.session.user);
+  const defaultFilters = { domain: "all", period: "all", appraiser: "all", status: "all" };
+  const [search, setSearch] = useState("");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [appliedFilters, setAppliedFilters] = useState(defaultFilters);
+  const [draftFilters, setDraftFilters] = useState(defaultFilters);
+  const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<HrAppraisalSort | null>(null);
+  const [modal, setModal] = useState<
+    { mode: "create" } | { mode: "edit"; record: HrAppraisalRecord } | null
+  >(null);
+
+  const domains = useMemo(() => Array.from(new Set(records.map((r) => r.domain))).sort(), [records]);
+  const appraisers = useMemo(
+    () => Array.from(new Set<string>([...HR_APPRAISERS, user.name, ...records.map((r) => r.appraiser)])).sort(),
+    [records, user.name],
+  );
+
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return records.filter(
+      (row) =>
+        (!query ||
+          `${row.employeeName} ${row.employeeId} ${row.domain}`.toLowerCase().includes(query)) &&
+        (appliedFilters.domain === "all" || row.domain === appliedFilters.domain) &&
+        (appliedFilters.period === "all" || row.period === appliedFilters.period) &&
+        (appliedFilters.appraiser === "all" || row.appraiser === appliedFilters.appraiser) &&
+        (appliedFilters.status === "all" || row.status === appliedFilters.status),
+    );
+  }, [appliedFilters, records, search]);
+
+  const sorted = useMemo(
+    () =>
+      sortRows(
+        filtered,
+        sort?.direction ?? null,
+        (row) => (sort ? row[sort.key] : null),
+        compareTextValues,
+      ),
+    [filtered, sort],
+  );
+
+  const pageCount = Math.max(1, Math.ceil(sorted.length / 10));
+  const currentPage = Math.min(page, pageCount);
+  const rows = sorted.slice((currentPage - 1) * 10, currentPage * 10);
+  const total = records.length;
+  const pending = records.filter((r) => r.status === "Pending").length;
+  const completed = records.filter((r) => r.status === "Completed").length;
+
+  function toggleSort(key: HrAppraisalSortKey) {
+    setPage(1);
+    setSort((current) => {
+      if (!current || current.key !== key) return { key, direction: "ascending" };
+      if (current.direction === "ascending") return { key, direction: "descending" };
+      return null;
+    });
+  }
+  const renderSortHeader = (label: string, key: HrAppraisalSortKey) => (
+    <SortableTableHeader
+      label={label}
+      direction={sort?.key === key ? sort.direction : null}
+      onSort={() => toggleSort(key)}
+    />
+  );
+
+  function saveRecord(record: HrAppraisalRecord) {
+    setRecords((current) =>
+      current.some((r) => r.id === record.id)
+        ? current.map((r) => (r.id === record.id ? record : r))
+        : [record, ...current],
+    );
+    setPage(1);
+    setModal(null);
+  }
+
+  return (
+    <div className="performance-page">
+      <header className="performance-heading">
+        <PageBackButton to={ROUTES.DASHBOARD} ariaLabel="Back to Dashboard" />
+        <div>
+          <h1>Appraisal Management</h1>
+          <p>Employee Appraisals and Review Administration.</p>
+        </div>
+        <button type="button" className="btn-primary" onClick={() => setModal({ mode: "create" })}>
+          Create Appraisal
+        </button>
+      </header>
+
+      <div className="hr-stat-grid hr-stat-grid--simple">
+        <article className="hr-stat-card hr-stat-card--simple"><h2>Total Appraisals</h2><strong>{total}</strong><small>Illustrative sample</small></article>
+        <article className="hr-stat-card hr-stat-card--simple"><h2>Pending Appraisals</h2><strong>{pending}</strong><small>Illustrative sample</small></article>
+        <article className="hr-stat-card hr-stat-card--simple"><h2>Completed Appraisals</h2><strong>{completed}</strong><small>Illustrative sample</small></article>
+      </div>
+
+      <section className="performance-grid-card performance-grid-card--inset card">
+        <div className="performance-grid-card__head">
+          <div>
+            {tabs}
+            <h2>Employee Appraisal Records</h2>
+            <p>10 requests per page · Historical appraisal records</p>
+          </div>
+          <div className="performance-grid-actions">
+            <label className="performance-search">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
+              <input
+                value={search}
+                onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+                placeholder="Search employee, id, Domain"
+                aria-label="Search appraisals"
+              />
+            </label>
+            <GridFilterPopover
+              label="Appraisals"
+              open={filterOpen}
+              onOpenChange={setFilterOpen}
+              onBeforeOpen={() => setDraftFilters({ ...appliedFilters })}
+              onClear={() => setDraftFilters({ ...defaultFilters })}
+              onApply={() => { setAppliedFilters({ ...draftFilters }); setPage(1); }}
+            >
+              <label>
+                <span>Domain</span>
+                <select value={draftFilters.domain} onChange={(e) => setDraftFilters({ ...draftFilters, domain: e.target.value })}>
+                  <option value="all">Select</option>
+                  {domains.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </label>
+              <label>
+                <span>Review Period</span>
+                <select value={draftFilters.period} onChange={(e) => setDraftFilters({ ...draftFilters, period: e.target.value })}>
+                  <option value="all">Select</option>
+                  {HR_APPRAISAL_PERIODS.map((p) => <option key={p} value={p}>{p}</option>)}
+                </select>
+              </label>
+              <label>
+                <span>Appraiser</span>
+                <select value={draftFilters.appraiser} onChange={(e) => setDraftFilters({ ...draftFilters, appraiser: e.target.value })}>
+                  <option value="all">Select</option>
+                  {appraisers.map((a) => <option key={a} value={a}>{a}</option>)}
+                </select>
+              </label>
+              <label>
+                <span>Status</span>
+                <select value={draftFilters.status} onChange={(e) => setDraftFilters({ ...draftFilters, status: e.target.value })}>
+                  <option value="all">Select</option>
+                  {HR_APPRAISAL_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </label>
+            </GridFilterPopover>
+          </div>
+        </div>
+
+        <div className="performance-table-wrap">
+          <table className="performance-table hr-appraisal-table">
+            <thead>
+              <tr>
+                {renderSortHeader("Employee ID", "employeeId")}
+                {renderSortHeader("Employee Name", "employeeName")}
+                {renderSortHeader("Domain", "domain")}
+                {renderSortHeader("Review Period", "period")}
+                {renderSortHeader("Appraiser", "appraiser")}
+                {renderSortHeader("Status", "status")}
+                <SortableTableHeader label="Action" sortable={false} />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.length === 0 ? (
+                <tr><td colSpan={7} className="hr-appraisal-empty">No appraisals match your search or filters.</td></tr>
+              ) : (
+                rows.map((row) => (
+                  <tr key={row.id}>
+                    <td>{row.employeeId}</td>
+                    <td>{row.employeeName}</td>
+                    <td>{row.domain}</td>
+                    <td>{row.period}</td>
+                    <td>{row.appraiser}</td>
+                    <td><span className={hrAppraisalStatusClass(row.status)}>{row.status}</span></td>
+                    <td>
+                      <button
+                        type="button"
+                        className="hr-appraisal-kebab"
+                        aria-label={`View appraisal details for ${row.employeeName}`}
+                        onClick={() => setModal({ mode: "edit", record: row })}
+                      >
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="4" r="1.6" /><circle cx="10" cy="10" r="1.6" /><circle cx="10" cy="16" r="1.6" /></svg>
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+        <div className="performance-pagination">
+          <span>Showing {sorted.length ? (currentPage - 1) * 10 + 1 : 0}-{Math.min(currentPage * 10, sorted.length)} of {sorted.length} appraisals</span>
+          <PaginationControls page={currentPage} pageCount={pageCount} onPageChange={setPage} />
+        </div>
+      </section>
+
+      {modal && (
+        <HrAppraisalModal
+          mode={modal.mode}
+          record={modal.mode === "edit" ? modal.record : undefined}
+          appraisers={appraisers}
+          defaultAppraiser={user.name}
+          onClose={() => setModal(null)}
+          onSave={saveRecord}
+        />
+      )}
+    </div>
+  );
+}
+
+function HrAppraisalModal({
+  mode,
+  record,
+  appraisers,
+  defaultAppraiser,
+  onClose,
+  onSave,
+}: {
+  mode: "create" | "edit";
+  record?: HrAppraisalRecord;
+  appraisers: string[];
+  defaultAppraiser: string;
+  onClose: () => void;
+  onSave: (record: HrAppraisalRecord) => void;
+}) {
+  const isCreate = mode === "create";
+  const [employeeId, setEmployeeId] = useState(record?.employeeId ?? "");
+  const [period, setPeriod] = useState<string>(record?.period ?? HR_APPRAISAL_PERIODS[0]);
+  const [appraiser, setAppraiser] = useState(record?.appraiser ?? defaultAppraiser);
+  const [status, setStatus] = useState<HrAppraisalStatus>(record?.status ?? "Pending");
+  const [summary, setSummary] = useState(record?.summary ?? "");
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
+  const employee = HR_APPRAISAL_EMPLOYEES.find((e) => e.id === employeeId);
+
+  function submit() {
+    if (isCreate && !employee) {
+      setError("Select an employee for this appraisal.");
+      return;
+    }
+    if (!summary.trim()) {
+      setError("Enter a review summary.");
+      return;
+    }
+    if (isCreate && employee) {
+      onSave({
+        id: `APR-${Date.now()}`,
+        employeeId: employee.id,
+        employeeName: employee.name,
+        domain: employee.domain,
+        period,
+        appraiser,
+        status,
+        summary: summary.trim(),
+      });
+    } else if (record) {
+      onSave({ ...record, status, summary: summary.trim() });
+    }
+  }
+
+  return (
+    <div className="performance-modal-backdrop" role="presentation" onMouseDown={onClose}>
+      <section
+        className="performance-feedback-modal hr-appraisal-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="hr-appraisal-modal-title"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <header>
+          <div>
+            <h2 id="hr-appraisal-modal-title">{isCreate ? "Create Appraisal" : "Appraisal Details"}</h2>
+            <p>{isCreate ? "Add a new employee appraisal record" : "Selected employee appraisal record"}</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close">×</button>
+        </header>
+        <div className="performance-feedback-modal__body">
+          <div className="performance-summary-grid">
+            <label>
+              <span>Employee Name</span>
+              {isCreate ? (
+                <select value={employeeId} onChange={(e) => { setEmployeeId(e.target.value); setError(null); }}>
+                  <option value="">Select employee</option>
+                  {HR_APPRAISAL_EMPLOYEES.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+                </select>
+              ) : (
+                <strong>{record?.employeeName}</strong>
+              )}
+            </label>
+            <label><span>Employee ID</span><strong>{employee?.id ?? record?.employeeId ?? "—"}</strong></label>
+            <label><span>Department</span><strong>{employee?.domain ?? record?.domain ?? "—"}</strong></label>
+            <label>
+              <span>Review Period</span>
+              {isCreate ? (
+                <select value={period} onChange={(e) => setPeriod(e.target.value)}>
+                  {HR_APPRAISAL_PERIODS.map((p) => <option key={p} value={p}>{p}</option>)}
+                </select>
+              ) : (
+                <strong>{record?.period}</strong>
+              )}
+            </label>
+            <label>
+              <span>Appraiser</span>
+              {isCreate ? (
+                <select value={appraiser} onChange={(e) => setAppraiser(e.target.value)}>
+                  {appraisers.map((a) => <option key={a} value={a}>{a}</option>)}
+                </select>
+              ) : (
+                <strong>{record?.appraiser}</strong>
+              )}
+            </label>
+            <label>
+              <span>Appraisal Status</span>
+              <select value={status} onChange={(e) => setStatus(e.target.value as HrAppraisalStatus)}>
+                {HR_APPRAISAL_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </label>
+            <label className="hr-appraisal-modal__wide">
+              <span>Review Summary</span>
+              <textarea
+                rows={4}
+                value={summary}
+                placeholder="Enter a summary of the employee's review"
+                onChange={(e) => { setSummary(e.target.value); setError(null); }}
+              />
+            </label>
+          </div>
+          {error && <p className="hr-form-error" role="alert">{error}</p>}
+        </div>
+        <footer className="hr-modal-footer">
+          <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn-primary" onClick={submit}>{isCreate ? "Create" : "Save Changes"}</button>
+        </footer>
+      </section>
+    </div>
+  );
+}
+
+
+/* ---------- HR Executive feedback popups ---------- */
+
+/** Team members who are team leads: HR scores them directly (no Team Lead review stage). */
+const HR_TEAM_LEAD_IDS: string[] = ["ZeAI002"];
+
+const HR_SCORE_CATEGORIES = [
+  { key: "teamPerformance", label: "Team Employee Performance", max: 8 },
+  { key: "productivity", label: "Productivity & Target Achievement", max: 4 },
+  { key: "quality", label: "Quality & Error Management", max: 3 },
+  { key: "attendance", label: "Attendance & Discipline", max: 2 },
+  { key: "management", label: "Team Management & Employee Development", max: 3 },
+] as const;
+const HR_SCORE_TOTAL = 20;
+
+/** Mock fallback until the API returns category scores: spreads a PACE-20 total across the categories. */
+function splitPaceScore(total: number): Record<string, number> {
+  const target = Math.min(HR_SCORE_TOTAL, Math.max(0, Math.round(total)));
+  const scores = HR_SCORE_CATEGORIES.map((c) => Math.floor((target * c.max) / HR_SCORE_TOTAL));
+  let rest = target - scores.reduce((sum, n) => sum + n, 0);
+  for (let i = 0; rest > 0; i = (i + 1) % scores.length) {
+    if (scores[i] < HR_SCORE_CATEGORIES[i].max) {
+      scores[i] += 1;
+      rest -= 1;
+    }
+  }
+  return Object.fromEntries(HR_SCORE_CATEGORIES.map((c, i) => [c.key, scores[i]]));
+}
+
+function applyHrSubmission(
+  record: PerformanceFeedbackRecord,
+  submitted: PerformanceFeedbackDetails,
+): PerformanceFeedbackRecord {
+  const next: PerformanceFeedbackRecord = {
+    ...record,
+    hr: { status: "Completed", feedback: submitted },
+  };
+  if (!submitted.categoryScores) return next;
+  const total = Object.values(submitted.categoryScores).reduce((sum, n) => sum + n, 0);
+  return {
+    ...next,
+    paceScore: total,
+    percentage: `${((total / HR_SCORE_TOTAL) * 100).toFixed(1)} %`,
+  };
+}
+
+function HrCategoryScoreBoxes({ scores }: { scores: Record<string, number> }) {
+  return (
+    <>
+      {HR_SCORE_CATEGORIES.map((category) => (
+        <label key={category.key}>
+          <span>{category.label}</span>
+          <strong>{scores[category.key] ?? 0}/{category.max}</strong>
+        </label>
+      ))}
+    </>
+  );
+}
+
+/** Category scores shown on the HR Executive's own review (given by the HR Manager); maxes sum to 20. */
+const HR_MY_SCORE_CATEGORIES = [
+  { key: "teamPerformance", label: "Overall Department Employee Performance", max: 8 },
+  { key: "productivity", label: "Department Productivity & Target Achievement", max: 4 },
+  { key: "quality", label: "Manager Performance & Accountability", max: 3 },
+  { key: "attendance", label: "Department Quality & Operational Efficiency", max: 3 },
+  { key: "management", label: "Leadership, Planning & Employee Development", max: 2 },
+] as const;
+
+/** "My" popup: the HR Executive's own monthly review, given by the HR Manager. */
+function HrMyFeedbackModal({
+  record,
+  user,
+  onClose,
+}: {
+  record: PerformanceFeedbackRecord;
+  user: { name: string; id: string };
+  onClose: () => void;
+}) {
+  const completed = record.hr.status === "Completed";
+  const stored = record.hr.status === "Completed" ? record.hr.feedback.categoryScores : undefined;
+  // Mock fallback: spread the PACE-20 total over the categories when no per-category scores exist.
+  const fallback = (() => {
+    const target = Math.min(HR_SCORE_TOTAL, Math.max(0, Math.round(record.paceScore)));
+    const scores = HR_MY_SCORE_CATEGORIES.map((c) => Math.floor((target * c.max) / HR_SCORE_TOTAL));
+    let rest = target - scores.reduce((sum, n) => sum + n, 0);
+    for (let i = 0; rest > 0; i = (i + 1) % scores.length) {
+      if (scores[i] < HR_MY_SCORE_CATEGORIES[i].max) { scores[i] += 1; rest -= 1; }
+    }
+    return Object.fromEntries(HR_MY_SCORE_CATEGORIES.map((c, i) => [c.key, scores[i]]));
+  })();
+  const scores = completed ? stored ?? fallback : null;
+  const pendingText = feedbackStatusLabel(record.hr.status, "Pending HR Review");
+  const value = (content: ReactNode) =>
+    completed ? <strong>{content}</strong> : <strong className="hr-pending-value">{pendingText}</strong>;
+
+  return (
+    <div className="performance-modal-backdrop" role="presentation" onMouseDown={onClose}>
+      <section className="performance-feedback-modal" role="dialog" aria-modal="true" aria-labelledby="hr-my-feedback-title" onMouseDown={(event) => event.stopPropagation()}>
+        <header>
+          <div>
+            <h2 id="hr-my-feedback-title">HR Manager Feedback Details</h2>
+            <p>View employee performance and feedback.</p>
+          </div>
+          <div className="performance-feedback-modal__header-actions">
+            <FeedbackStatusBadge status={record.hr.status} label={feedbackStatusLabel(record.hr.status, "Pending")} />
+            <button type="button" onClick={onClose} aria-label="Close">×</button>
+          </div>
+        </header>
+        <div className="performance-feedback-modal__body">
+          <h3>Performance Summary</h3>
+          <div className="performance-summary-grid">
+            <label><span>Employee Name</span><strong>{user.name}</strong></label>
+            <label><span>Employee ID</span><strong>{user.id}</strong></label>
+            <label><span>Month</span><strong>{record.month}</strong></label>
+            <label><span>Present Days</span><strong>{record.workingDays}</strong></label>
+            {HR_MY_SCORE_CATEGORIES.map((category) => (
+              <label key={category.key}>
+                <span>{category.label}</span>
+                {value(`${scores?.[category.key] ?? 0}/${category.max}`)}
+              </label>
+            ))}
+            <label><span>Attendance Percentage</span><strong>{record.attendance}</strong></label>
+            <label><span>PACE-20 Percentage</span>{value(record.percentage)}</label>
+          </div>
+          <ReviewFeedbackSection title="HR Feedback" stage={record.hr} role="HR" />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/** "Team" popup for a team lead: HR enters five category scores and a description. */
+function HrTeamLeadFeedbackModal({
+  record,
+  reviewer,
+  onClose,
+  onSubmit,
+}: {
+  record: PerformanceFeedbackRecord;
+  reviewer: { name: string; id: string };
+  onClose: () => void;
+  onSubmit: (details: PerformanceFeedbackDetails) => void;
+}) {
+  const [scores, setScores] = useState<Record<string, string>>({});
+  const [description, setDescription] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const status = record.hr.status;
+  const canSubmit = status === "Pending";
+  const completed = record.hr.status === "Completed";
+  const pendingText = canSubmit ? "Pending HR Entry" : feedbackStatusLabel(status, "Pending HR Entry");
+  const value = (content: ReactNode) =>
+    completed ? <strong>{content}</strong> : <strong className="hr-pending-value">{pendingText}</strong>;
+
+  function submit() {
+    const entered: Record<string, number> = {};
+    for (const category of HR_SCORE_CATEGORIES) {
+      const raw = (scores[category.key] ?? "").trim();
+      const score = Number(raw);
+      if (raw === "" || !Number.isInteger(score) || score < 0 || score > category.max) {
+        setError(`${category.label}: enter a whole number from 0 to ${category.max}.`);
+        return;
+      }
+      entered[category.key] = score;
+    }
+    if (!description.trim()) {
+      setError("Enter the HR feedback description.");
+      return;
+    }
+    const total = Object.values(entered).reduce((sum, n) => sum + n, 0);
+    onSubmit({
+      reviewer: reviewer.name,
+      score: `${total}/${HR_SCORE_TOTAL}`,
+      description: description.trim(),
+      categoryScores: entered,
+    });
+  }
+
+  return (
+    <div className="performance-modal-backdrop" role="presentation" onMouseDown={onClose}>
+      <section className="performance-feedback-modal" role="dialog" aria-modal="true" aria-labelledby="hr-lead-feedback-title" onMouseDown={(event) => event.stopPropagation()}>
+        <header>
+          <div>
+            <h2 id="hr-lead-feedback-title">Employee Feedback Details</h2>
+            <p>{canSubmit ? "Review employee performance and submit HR feedback." : "View employee performance and HR feedback."}</p>
+          </div>
+          <div className="performance-feedback-modal__header-actions">
+            <FeedbackStatusBadge status={status} label={feedbackStatusLabel(status, "Pending")} />
+            <button type="button" onClick={onClose} aria-label="Close">×</button>
+          </div>
+        </header>
+        <div className="performance-feedback-modal__body">
+          <h3>Performance Summary</h3>
+          <div className="performance-summary-grid">
+            <label><span>Employee Name</span><strong>{record.employeeName}</strong></label>
+            <label><span>Employee ID</span><strong>{record.employeeId}</strong></label>
+            <label><span>Month</span><strong>{record.month}</strong></label>
+            <label><span>Present Days</span><strong>{record.workingDays}</strong></label>
+            <label><span>PACE-20 Percentage</span>{value(record.percentage)}</label>
+            <label><span>PACE-20 Total (out of 20)</span>{value(record.paceScore)}</label>
+            <label style={{ gridColumn: 2 }}><span>Attendance Percentage</span>{value(record.attendance)}</label>
+          </div>
+
+          {canSubmit ? (
+            <>
+              <h3>HR Feedback Entry</h3>
+              <section className="hr-lead-entry">
+                <div className="hr-lead-entry__by">
+                  <span>Feedback by</span>
+                  <strong>{reviewer.name} – {reviewer.id}</strong>
+                </div>
+                <div className="hr-score-grid">
+                  {HR_SCORE_CATEGORIES.map((category) => (
+                    <label key={category.key}>
+                      <span>{category.label} <i className="hr-req" aria-hidden="true">*</i></span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={category.max}
+                        step={1}
+                        inputMode="numeric"
+                        required
+                        placeholder={`Enter score / ${category.max}`}
+                        value={scores[category.key] ?? ""}
+                        onChange={(event) => {
+                          setScores((current) => ({ ...current, [category.key]: event.target.value }));
+                          setError(null);
+                        }}
+                      />
+                    </label>
+                  ))}
+                </div>
+                <label>
+                  <span>HR Feedback Description <i className="hr-req" aria-hidden="true">*</i></span>
+                  <textarea
+                    rows={4}
+                    required
+                    placeholder="Enter feedback description..."
+                    value={description}
+                    onChange={(event) => { setDescription(event.target.value); setError(null); }}
+                  />
+                </label>
+                {error && <p className="hr-form-error" role="alert">{error}</p>}
+              </section>
+            </>
+          ) : completed && record.hr.status === "Completed" ? (
+            <>
+              <h3>HR Feedback</h3>
+              <section className="hr-lead-entry hr-lead-entry--readonly">
+                <div className="hr-lead-entry__by">
+                  <span>Feedback by</span>
+                  <strong>{record.hr.feedback.reviewer}</strong>
+                </div>
+                <div className="hr-score-grid">
+                  <HrCategoryScoreBoxes scores={record.hr.feedback.categoryScores ?? splitPaceScore(record.paceScore)} />
+                </div>
+                <div className="hr-lead-entry__desc">
+                  <span>HR Feedback Description</span>
+                  <p>{record.hr.feedback.description}</p>
+                </div>
+              </section>
+            </>
+          ) : (
+            <ReviewFeedbackSection title="HR Feedback" stage={record.hr} role="HR" />
+          )}
+        </div>
+        {canSubmit && (
+          <footer className="hr-modal-footer">
+            <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
+            <button type="button" className="btn-primary" onClick={submit}>Submit</button>
+          </footer>
+        )}
+      </section>
+    </div>
+  );
+}
+
+
+/** HR Executive appraisals: toggle between their own appraisals and their team's. */
+function HrAppraisalsPage() {
+  const [activeGrid, setActiveGrid] = useState<"my" | "team">("my");
+  // Held here so appraisals created or edited on the team tab survive switching tabs.
+  const [records, setRecords] = useState<HrAppraisalRecord[]>(HR_APPRAISAL_RECORDS);
+  const tabs = (
+    <nav className="performance-grid-tabs" aria-label="Appraisals grid view">
+      <button type="button" className={activeGrid === "my" ? "is-active" : ""} aria-pressed={activeGrid === "my"} onClick={() => setActiveGrid("my")}>My Appraisals</button>
+      <button type="button" className={activeGrid === "team" ? "is-active" : ""} aria-pressed={activeGrid === "team"} onClick={() => setActiveGrid("team")}>Team Appraisals</button>
+    </nav>
+  );
+  return activeGrid === "my" ? (
+    <AppraisalsGrid tabs={tabs} />
+  ) : (
+    <HrAppraisalsGrid tabs={tabs} records={records} setRecords={setRecords} />
   );
 }

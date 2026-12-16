@@ -27,6 +27,7 @@ import {
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { formatMinutesToHm } from "@/utils/formatters";
+import { TeamDashboardPage } from "@/features/dashboard/pages/TeamDashboardPage";
 import "./DashboardPage.css";
 
 export function DashboardPage() {
@@ -36,6 +37,7 @@ export function DashboardPage() {
     id: number;
     message: string;
   } | null>(null);
+  const [dashboardView, setDashboardView] = useState<"my" | "team">("my");
   const attendanceToastId = useRef(0);
 
   const {
@@ -47,6 +49,7 @@ export function DashboardPage() {
     summaryRange,
     birthdayIndex,
   } = useAppSelector((s) => s.dashboard);
+  const user = useAppSelector((s) => s.auth.session.user);
 
   const handleBirthdayChange = useCallback(
     (index: number) => dispatch(setBirthdayIndex(index)),
@@ -56,7 +59,10 @@ export function DashboardPage() {
     attendanceToastId.current += 1;
     setAttendanceToast({ id: attendanceToastId.current, message });
   }, []);
-  const dismissAttendanceToast = useCallback(() => setAttendanceToast(null), []);
+  const dismissAttendanceToast = useCallback(
+    () => setAttendanceToast(null),
+    [],
+  );
 
   useEffect(() => {
     dispatch(fetchDashboard());
@@ -90,15 +96,60 @@ export function DashboardPage() {
     );
   }
 
+  if (user.role === "hr_executive" && dashboardView === "team") {
+    return (
+      <div className="dashboard-page dashboard-page--team">
+        <div
+          className="dashboard-view-switch"
+          role="tablist"
+          aria-label="Dashboard view"
+        >
+          <button
+            role="tab"
+            aria-selected={false}
+            onClick={() => setDashboardView("my")}
+          >
+            My Dashboard
+          </button>
+          <button role="tab" aria-selected={true} className="is-active">
+            Team Dashboard
+          </button>
+        </div>
+        <TeamDashboardPage />
+      </div>
+    );
+  }
+
   const totalMonthHours = formatMinutesToHm(
     snapshot.attendance.weeklyMinutesBase + snapshot.attendance.todayMinutes,
   );
 
   return (
     <div className="dashboard-page">
+      {user.role === "hr_executive" && (
+        <div
+          className="dashboard-view-switch"
+          role="tablist"
+          aria-label="Dashboard view"
+        >
+          <button role="tab" aria-selected={true} className="is-active">
+            My Dashboard
+          </button>
+          <button
+            role="tab"
+            aria-selected={false}
+            onClick={() => setDashboardView("team")}
+          >
+            Team Dashboard
+          </button>
+        </div>
+      )}
       {error && <StatusBanner tone="error" message={error} />}
 
-      <section className="dash-top-row" aria-label="Employee greeting and attendance">
+      <section
+        className="dash-top-row"
+        aria-label="Employee greeting and attendance"
+      >
         <div className="welcome-card">
           <div className="welcome-card__icon" aria-hidden="true">
             <BarChartSquareIcon />
@@ -108,7 +159,9 @@ export function DashboardPage() {
             <p>{snapshot.snapshotDateLabel}</p>
             <div className="welcome-card__meta">
               <span className="role-pill">{snapshot.employee.role}</span>
-              <span className="emp-id-text">Employee ID: {snapshot.employee.id}</span>
+              <span className="emp-id-text">
+                Employee ID: {snapshot.employee.id}
+              </span>
             </div>
           </div>
         </div>
@@ -233,7 +286,10 @@ export function DashboardPage() {
         />
       </section>
 
-      <section className="dash-bottom-grid" aria-label="Schedule insights and company updates">
+      <section
+        className="dash-bottom-grid"
+        aria-label="Schedule insights and company updates"
+      >
         <WorkScheduleCard
           attendance={snapshot.attendance}
           scheduledShift={snapshot.employee.scheduledShift}

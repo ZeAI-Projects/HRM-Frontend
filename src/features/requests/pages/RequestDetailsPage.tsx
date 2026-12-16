@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { CheckIcon, CloseIcon, ListMenuIcon } from "@/assets/icons";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { ROUTES } from "@/constants/routes";
@@ -123,6 +123,10 @@ function approvalFlowMessage(
 export function RequestDetailsPage({ kind }: RequestDetailsPageProps) {
   const { requestId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const requestOverride = (
+    location.state as { requestOverride?: EmployeeRequest } | null
+  )?.requestOverride;
   const [request, setRequest] = useState<EmployeeRequest | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -132,9 +136,9 @@ export function RequestDetailsPage({ kind }: RequestDetailsPageProps) {
     setError(null);
     try {
       const allRequests = await requestService.getRequests();
-      const match = allRequests.find(
-        (item) => item.id === requestId && item.kind === kind,
-      );
+      const match =
+        requestOverride ??
+        allRequests.find((item) => item.id === requestId && item.kind === kind);
       setRequest(match ?? null);
     } catch (loadError) {
       setError(
@@ -145,7 +149,7 @@ export function RequestDetailsPage({ kind }: RequestDetailsPageProps) {
     } finally {
       setLoading(false);
     }
-  }, [kind, requestId]);
+  }, [kind, requestId, requestOverride]);
 
   useEffect(() => {
     void loadRequest();
@@ -202,7 +206,7 @@ export function RequestDetailsPage({ kind }: RequestDetailsPageProps) {
   const titleByKind: Record<RequestKind, string> = {
     leave: "Leave Details",
     permission: "Permission Details",
-    wfh: "WFH Details",
+    wfh: "Work From Home Request Details",
   };
   const summaryTitleByKind: Record<RequestKind, string> = {
     leave: "Request Summary",
@@ -378,7 +382,7 @@ export function RequestDetailsPage({ kind }: RequestDetailsPageProps) {
           {kind === "wfh" && (
             <dl className="request-detail-summary__fields">
               <SummaryField
-                label="WFH Title"
+                label="Request Title"
                 value={request.title}
                 className="request-detail-summary__field--full"
               />

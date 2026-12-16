@@ -8,6 +8,8 @@ export interface PerformanceFeedbackDetails {
   reviewer: string;
   score: string;
   description: string;
+  /** Per-category HR scores (keyed by category), when HR scores categories individually. */
+  categoryScores?: Record<string, number>;
 }
 
 export type PerformanceReviewStage =
