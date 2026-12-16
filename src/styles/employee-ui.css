@@ -624,3 +624,153 @@ html body
   font-size: 13px;
   font-weight: 700;
 }
+
+/* ------------------------------------------------------------------
+   Table / list panel + search bar consistency (reference: Leave &
+   Permission). Panel title 20px, panel subtitle 12px, search bar
+   390 x 42, 10px radius, 1px input border.
+   ------------------------------------------------------------------ */
+.app-shell--employee
+  :is(
+    .payroll-list__header h2,
+    .ijp-card__head h2,
+    .holiday-calendar__heading h2,
+    .performance-grid-card__head h2
+  ) {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.app-shell--employee
+  :is(
+    .payroll-list__header p,
+    .ijp-card__head p,
+    .holiday-calendar__heading p,
+    .performance-grid-card__head p,
+    .profile-section-card__heading p,
+    .requests-page--wfh .requests-panel__heading p
+  ) {
+  margin: 3px 0 0;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.app-shell--employee .performance-search,
+.app-shell--employee .payroll-search,
+.app-shell--employee .ijp-search,
+.app-shell--employee .policies-search {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 390px;
+  width: 390px;
+  max-width: 100%;
+  height: 42px;
+}
+
+/* Wrapper-bordered searches (label draws the border) */
+.app-shell--employee .performance-search,
+.app-shell--employee .ijp-search {
+  gap: 8px;
+  padding: 0 13px;
+  border: 1px solid var(--color-border-input);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.app-shell--employee .performance-search input,
+.app-shell--employee .ijp-search input {
+  font-size: 13.3333px;
+}
+
+.app-shell--employee .performance-search:focus-within,
+.app-shell--employee .ijp-search:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(112, 56, 223, 0.12);
+}
+
+/* Input-bordered searches (input draws the border, icon is absolute) */
+.app-shell--employee .payroll-search input,
+.app-shell--employee .policies-search input {
+  height: 42px;
+  padding: 0 13px 0 42px;
+  border: 1px solid var(--color-border-input);
+  border-radius: 10px;
+  font-size: 13.3333px;
+}
+
+.app-shell--employee .payroll-search input:focus,
+.app-shell--employee .policies-search input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(112, 56, 223, 0.12);
+}
+
+.app-shell--employee .payroll-search svg,
+.app-shell--employee .policies-search svg {
+  left: 13px;
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 720px) {
+  .app-shell--employee .performance-search,
+  .app-shell--employee .payroll-search,
+  .app-shell--employee .ijp-search,
+  .app-shell--employee .policies-search {
+    width: 100%;
+    flex-basis: 100%;
+  }
+}
+
+/* Whole-row "view details" grids (same feel as the Leave grid rows) */
+tr.row-clickable {
+  cursor: pointer;
+}
+
+tr.row-clickable:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+/* Popup cards: keep scrolling inside the card and show a slim scrollbar so it is clearly scrollable */
+.app-shell--employee
+  :is(
+    .performance-feedback-modal,
+    .ijp-modal__body,
+    .policies-modal__content,
+    .request-details-card,
+    .request-confirmation-modal,
+    .profile-document-preview,
+    .offboarding-confirmation-dialog
+  ) {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-input) transparent;
+  -ms-overflow-style: auto;
+}
+
+.app-shell--employee .performance-feedback-modal::-webkit-scrollbar,
+.app-shell--employee .ijp-modal__body::-webkit-scrollbar,
+.app-shell--employee .policies-modal__content::-webkit-scrollbar,
+.app-shell--employee .request-details-card::-webkit-scrollbar,
+.app-shell--employee .request-confirmation-modal::-webkit-scrollbar,
+.app-shell--employee .profile-document-preview::-webkit-scrollbar,
+.app-shell--employee .offboarding-confirmation-dialog::-webkit-scrollbar {
+  display: block;
+  width: 8px;
+}
+
+.app-shell--employee .performance-feedback-modal::-webkit-scrollbar-thumb,
+.app-shell--employee .ijp-modal__body::-webkit-scrollbar-thumb,
+.app-shell--employee .policies-modal__content::-webkit-scrollbar-thumb,
+.app-shell--employee .request-details-card::-webkit-scrollbar-thumb,
+.app-shell--employee .request-confirmation-modal::-webkit-scrollbar-thumb,
+.app-shell--employee .profile-document-preview::-webkit-scrollbar-thumb,
+.app-shell--employee .offboarding-confirmation-dialog::-webkit-scrollbar-thumb {
+  background: var(--color-border-input);
+  border-radius: 8px;
+}

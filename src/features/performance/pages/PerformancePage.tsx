@@ -37,6 +37,7 @@ import {
   type SortDirection,
   type SortValue,
 } from "@/utils/sorting";
+import { rowActivationProps } from "@/utils/rowActivation";
 import "./PerformancePage.css";
 
 export type PerformanceView = "dashboard" | "performance" | "appraisals";
@@ -1364,7 +1365,7 @@ function FeedbackGrid() {
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.month} onClick={() => openFeedbackRecord(row)}>
+                <tr key={row.month} {...rowActivationProps(() => openFeedbackRecord(row), `View ${row.month} feedback details`)}>
                   <td>
                     <button
                       type="button"
@@ -1775,7 +1776,7 @@ function AppraisalsGrid() {
         <div className="performance-table-wrap">
           <table className="performance-table appraisal-table">
             <thead><tr>{renderSortHeader("Appraisal Type", "type")}{renderSortHeader("Appraisal", "appraisal")}{renderSortHeader("Appraised By", "by")}{renderSortHeader("Created At", "created")}<SortableTableHeader label="Action" sortable={false} /></tr></thead>
-            <tbody>{rows.map((row) => <tr key={`${row.type}-${row.created}-${row.appraisal}`} onClick={() => handleOpenAppraisalPdf(row)}><td>{row.type}</td><td>{row.appraisal}</td><td>{row.by}</td><td>{row.created}</td><td><button type="button" className="btn-secondary performance-view-details" onClick={(event) => { event.stopPropagation(); handleOpenAppraisalPdf(row); }}>View Details</button></td></tr>)}</tbody>
+            <tbody>{rows.map((row) => <tr key={`${row.type}-${row.created}-${row.appraisal}`} {...rowActivationProps(() => handleOpenAppraisalPdf(row), `View ${row.type} appraisal`)}><td>{row.type}</td><td>{row.appraisal}</td><td>{row.by}</td><td>{row.created}</td><td><button type="button" className="btn-secondary performance-view-details" onClick={(event) => { event.stopPropagation(); handleOpenAppraisalPdf(row); }}>View Details</button></td></tr>)}</tbody>
           </table>
         </div>
         <div className="performance-pagination">

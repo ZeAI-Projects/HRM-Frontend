@@ -8,6 +8,19 @@ const API_TASKS = [
     options: ["POST", "GET", "PATCH", "DELETE"],
     answer: 1,
     explanation: "GET is used to retrieve a representation of a resource.",
+    feedback: {
+      employeeName: "John Doe",
+      employeeId: "ZeAI001",
+      status: "Reviewed",
+      reviewer: "Maya Chen",
+      submittedOn: "2026-11-01",
+      score: 4,
+      scoreOutOf: 5,
+      scorePercent: 80,
+      title: "Detailed Feedback - Choose the Right Request",
+      message:
+        "You demonstrated a strong understanding of the leadership concepts and effectively applied them throughout the programme. Your ability to communicate clearly, take initiative and collaborate with others was commendable. Continue focusing on strategic decision-making and proactively handling challenging situations to improve further.",
+    },
   },
   {
     title: "Validate Response Body",

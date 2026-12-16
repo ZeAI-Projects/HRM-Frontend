@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useModalScrollAssist } from "@/hooks/useModalScrollAssist";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   BellIcon,
@@ -101,6 +102,8 @@ export function AppLayout() {
       void dispatch(fetchNotifications());
     }
   }, [dispatch, isEmployee]);
+
+  useModalScrollAssist(isEmployee);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);

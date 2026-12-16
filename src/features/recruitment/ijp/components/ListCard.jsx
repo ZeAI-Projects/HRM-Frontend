@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { rowActivationProps } from '@/utils/rowActivation';
 import { FilterIcon, SearchIcon, SortIcon } from './icons';
 import FilterPopover from './FilterPopover';
 import Pagination from './Pagination';
@@ -10,7 +11,7 @@ import { fetchFilterOptions } from '../services/ijpApi';
  * Shared card used by both tabs: title, search, filter, sortable table, states, pagination.
  * `columns`: [{ key, label, sortable, render?, className? }]
  */
-export default function ListCard({ title, subtitle, list, columns, renderActions, actionsWidth, countLabel, emptyTitle, emptyMessage }) {
+export default function ListCard({ title, subtitle, list, columns, renderActions, onRowClick, actionsWidth, countLabel, emptyTitle, emptyMessage }) {
   const [filterOpen, setFilterOpen] = useState(false);
   // filter options are fetched lazily, on first open
   const [optionsWanted, setOptionsWanted] = useState(false);
@@ -86,7 +87,7 @@ export default function ListCard({ title, subtitle, list, columns, renderActions
               </td></tr>
             ) : (
               list.items.map((row) => (
-                <tr key={row.id}>
+                <tr key={row.id} {...(onRowClick ? rowActivationProps(() => onRowClick(row), `View ${row.title ?? 'job'} details`) : {})}>
                   {columns.map((c) => (
                     <td key={c.key} className={c.className} title={typeof row[c.key] === 'string' ? row[c.key] : undefined}>
                       {c.render ? c.render(row) : row[c.key] ?? '—'}

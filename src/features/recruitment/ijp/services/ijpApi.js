@@ -65,14 +65,21 @@ export async function fetchEmployeeProfile({ signal } = {}) {
   return MOCK_EMPLOYEE_PROFILE;
 }
 
-/** multipart/form-data: fitStatement, resume (file), confirmed */
+/**
+ * Demo submission result; applications are not persisted until the backend endpoint is available.
+ * When it is, POST multipart/form-data (fitStatement, resume, confirmed) to IJP_ENDPOINTS.apply(jobId).
+ */
 export async function submitApplication(jobId, { fitStatement, resume, confirmed }) {
-  const form = new FormData();
-  form.append('fitStatement', fitStatement.trim());
-  form.append('resume', resume);
-  form.append('confirmed', String(!!confirmed));
-  const res = await request(IJP_ENDPOINTS.apply(jobId), { method: 'POST', body: form });
-  return res.data?.data ?? res.data;
+  return {
+    id: `demo-application-${Date.now()}`,
+    jobId,
+    fitStatement: fitStatement.trim(),
+    resumeName: resume?.name,
+    confirmed: !!confirmed,
+    confirmationEmail: MOCK_EMPLOYEE_PROFILE.email,
+    submittedAt: new Date().toISOString(),
+    demo: true,
+  };
 }
 
 export async function downloadResume(applicationId, fileName = 'resume') {

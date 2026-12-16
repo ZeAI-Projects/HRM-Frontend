@@ -50,7 +50,7 @@ export default function ReferralDetailsModal({ referral, job, onClose }) {
         <h3>Submitted referral</h3>
         <div className="ijp-answer">
           <span className="ijp-label ijp-label--caps">
-            Why are they a good fit?
+            Why are you a good fit?
           </span>
           <p className="ijp-text">{referral.recommendationReason || "—"}</p>
           {referral.resumeName && (

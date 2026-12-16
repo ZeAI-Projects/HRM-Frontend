@@ -326,6 +326,19 @@
   border: 1px solid #e9e3fa;
   border-radius: 14px;
   background: #fcfbff;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+a.policy-document:hover {
+  border-color: var(--policies-primary);
+  background: #f6f1ff;
+}
+
+a.policy-document:focus-visible {
+  outline: 2px solid var(--policies-primary);
+  outline-offset: 2px;
 }
 
 .policy-document h4 {

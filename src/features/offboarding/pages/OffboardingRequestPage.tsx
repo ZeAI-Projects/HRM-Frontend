@@ -37,6 +37,22 @@ type OffboardingDialog =
   | "revoked"
   | null;
 
+type OffboardingFieldErrors = Partial<
+  Record<
+    "resignationDate" | "proposedLastWorkingDay" | "reason" | "comments" | "confirmed",
+    string
+  >
+>;
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <span className="offboarding-field-error" id={id} role="alert">
+      {message}
+    </span>
+  );
+}
+
 export function OffboardingRequestPage() {
   const navigate = useNavigate();
   const [pageMode, setPageMode] = useState<OffboardingPageMode>("form");
@@ -47,6 +63,7 @@ export function OffboardingRequestPage() {
     ...OFFBOARDING_DOCUMENTS,
   ]);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<OffboardingFieldErrors>({});
   const [dialog, setDialog] = useState<OffboardingDialog>(null);
   const [request, setRequest] = useState<OffboardingRequestReceipt | null>(
     null,
@@ -93,6 +110,36 @@ export function OffboardingRequestPage() {
     value: OffboardingFormValues[K],
   ) {
     setValues((current) => ({ ...current, [key]: value }));
+    setFieldErrors((current) => {
+      if (!current[key as keyof OffboardingFieldErrors]) return current;
+      const next = { ...current };
+      delete next[key as keyof OffboardingFieldErrors];
+      return next;
+    });
+  }
+
+  function validateForm(): OffboardingFieldErrors {
+    const errors: OffboardingFieldErrors = {};
+    if (!values.resignationDate) {
+      errors.resignationDate = "Select a resignation date.";
+    }
+    if (!values.proposedLastWorkingDay) {
+      errors.proposedLastWorkingDay = "Select a proposed last working day.";
+    } else if (
+      values.resignationDate &&
+      values.proposedLastWorkingDay < values.resignationDate
+    ) {
+      errors.proposedLastWorkingDay =
+        "Last working day cannot be before the resignation date.";
+    }
+    if (!values.reason) errors.reason = "Select a reason for resignation.";
+    if (!values.comments.trim()) {
+      errors.comments = "Enter detailed comments or additional information.";
+    }
+    if (!values.confirmed) {
+      errors.confirmed = "Confirm that the information provided is accurate.";
+    }
+    return errors;
   }
 
   function handleDocumentChange(event: ChangeEvent<HTMLInputElement>) {
@@ -111,6 +158,16 @@ export function OffboardingRequestPage() {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmissionError(null);
+    const errors = validateForm();
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLElement>(".offboarding-request-form [aria-invalid='true']")
+          ?.focus(),
+      );
+      return;
+    }
     setDialog("submit-confirmation");
   }
 
@@ -183,6 +240,7 @@ export function OffboardingRequestPage() {
         setDocuments([...OFFBOARDING_DOCUMENTS]);
         setRequest(null);
         setSubmissionError(null);
+        setFieldErrors({});
       }
       setPageMode("form");
       return;
@@ -259,6 +317,7 @@ export function OffboardingRequestPage() {
           <form
             className="offboarding-request-form card"
             onSubmit={handleSubmit}
+            noValidate
           >
             <div className="offboarding-request-form__heading">
               <h2>Initiate Off-boarding Request</h2>
@@ -278,7 +337,10 @@ export function OffboardingRequestPage() {
                     onChange={(event) =>
                       updateValue("resignationDate", event.target.value)
                     }
-                    required
+                    aria-invalid={Boolean(fieldErrors.resignationDate)}
+                    aria-describedby={
+                      fieldErrors.resignationDate ? "resignation-date-error" : undefined
+                    }
                   />
                   <button
                     type="button"
@@ -291,6 +353,10 @@ export function OffboardingRequestPage() {
                     <CalendarIcon />
                   </button>
                 </span>
+                <FieldError
+                  id="resignation-date-error"
+                  message={fieldErrors.resignationDate}
+                />
               </label>
 
               <label className="offboarding-field">
@@ -305,7 +371,10 @@ export function OffboardingRequestPage() {
                     onChange={(event) =>
                       updateValue("proposedLastWorkingDay", event.target.value)
                     }
-                    required
+                    aria-invalid={Boolean(fieldErrors.proposedLastWorkingDay)}
+                    aria-describedby={
+                      fieldErrors.proposedLastWorkingDay ? "last-working-day-error" : undefined
+                    }
                   />
                   <button
                     type="button"
@@ -318,6 +387,10 @@ export function OffboardingRequestPage() {
                     <CalendarIcon />
                   </button>
                 </span>
+                <FieldError
+                  id="last-working-day-error"
+                  message={fieldErrors.proposedLastWorkingDay}
+                />
               </label>
 
               <label className="offboarding-field offboarding-field--wide">
@@ -329,7 +402,8 @@ export function OffboardingRequestPage() {
                   onChange={(event) =>
                     updateValue("reason", event.target.value)
                   }
-                  required
+                  aria-invalid={Boolean(fieldErrors.reason)}
+                  aria-describedby={fieldErrors.reason ? "reason-error" : undefined}
                 >
                   <option value="" disabled>
                     Select a reason
@@ -344,6 +418,7 @@ export function OffboardingRequestPage() {
                   Options: Career Growth, Higher Studies, Personal Reasons,
                   Relocation, Other
                 </small>
+                <FieldError id="reason-error" message={fieldErrors.reason} />
               </label>
 
               <label className="offboarding-field offboarding-field--wide">
@@ -355,9 +430,11 @@ export function OffboardingRequestPage() {
                   onChange={(event) =>
                     updateValue("comments", event.target.value)
                   }
-                  required
+                  aria-invalid={Boolean(fieldErrors.comments)}
+                  aria-describedby={fieldErrors.comments ? "comments-error" : undefined}
                   rows={3}
                 />
+                <FieldError id="comments-error" message={fieldErrors.comments} />
               </label>
             </div>
 
@@ -407,13 +484,15 @@ export function OffboardingRequestPage() {
                 onChange={(event) =>
                   updateValue("confirmed", event.target.checked)
                 }
-                required
+                aria-invalid={Boolean(fieldErrors.confirmed)}
+                aria-describedby={fieldErrors.confirmed ? "confirmed-error" : undefined}
               />
               <span>
                 I confirm that the information provided in this Offboarding
                 request is accurate.
               </span>
             </label>
+            <FieldError id="confirmed-error" message={fieldErrors.confirmed} />
 
             {submissionError && (
               <StatusBanner tone="error" message={submissionError} />
@@ -595,7 +674,7 @@ export function OffboardingRequestPage() {
                 : dialog === "discard-confirmation"
                   ? "You have unsaved changes. Are you sure you want to leave this form?"
                   : dialog === "submitted"
-                    ? "Your offboarding request has been submitted successfully. HR will review it soon."
+                    ? "Your offboarding request has been submitted successfully. It will be reviewed by your HR."
                     : dialog === "revoke-confirmation"
                       ? "Are you sure you want to revoke this offboarding request?"
                       : "Your offboarding request has been revoked successfully. It will not be processed by HR."}
@@ -609,8 +688,8 @@ export function OffboardingRequestPage() {
             </p>
             {dialog === "submitted" && (
               <div className="offboarding-confirmation-dialog__status">
-                <span>Status</span>
-                <strong>Pending approval</strong>
+                <i aria-hidden="true" />
+                <strong>Status: Pending approval</strong>
               </div>
             )}
             {(dialog === "submit-confirmation" ||

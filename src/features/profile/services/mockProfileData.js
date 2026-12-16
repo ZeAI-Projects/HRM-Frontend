@@ -8,7 +8,7 @@ export const MOCK_PROFILE = {
     status: "Active",
     phone: "+91 98765 43210",
     location: "Chennai, India",
-    domain: "Resource & Development",
+    domain: "Research & Development",
     joinedDate: "18 Feb 2022",
     department: "Human Resources",
     manager: "Priya Nair",

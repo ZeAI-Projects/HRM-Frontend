@@ -232,6 +232,21 @@
   resize: vertical;
 }
 
+.offboarding-field [aria-invalid="true"] {
+  border-color: var(--color-red-text);
+}
+
+.offboarding-field-error {
+  color: var(--color-red-text);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.offboarding-confirmation + .offboarding-field-error {
+  display: block;
+  margin-top: 6px;
+}
+
 .offboarding-date-input {
   position: relative;
 }
@@ -912,19 +927,23 @@
   justify-content: center;
   gap: 10px;
   margin: 18px 0 0;
-  padding: 12px 16px;
-  color: var(--color-text-secondary);
-  background: var(--color-surface-subtle);
+  padding: 14px 16px;
+  background: var(--color-pill-bg);
   border-radius: 10px;
-  font-size: 11px;
+}
+
+.offboarding-confirmation-dialog__status i {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: #e8a33a;
 }
 
 .offboarding-confirmation-dialog__status strong {
-  padding: 5px 12px;
-  color: var(--color-amber-text);
-  background: var(--color-amber-bg);
-  border-radius: 999px;
-  font-size: 10px;
+  color: var(--color-heading);
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .offboarding-confirmation-dialog--success

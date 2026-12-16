@@ -1,4 +1,5 @@
-import { ArrowLeftIcon } from "@/assets/icons";
+import { useEffect, useState } from "react";
+import { ArrowLeftIcon, CheckIcon, CloseIcon } from "@/assets/icons";
 import { MOCK_SALARY_SLIP_DETAILS } from "../services/mockPayrollData";
 
 function formatCurrency(amount) {
@@ -10,6 +11,13 @@ function formatCurrency(amount) {
 
 export default function SalarySlipDetailsPage({ slip, onBack }) {
   const details = MOCK_SALARY_SLIP_DETAILS;
+  const [mailSent, setMailSent] = useState(false);
+
+  useEffect(() => {
+    if (!mailSent) return undefined;
+    const timeoutId = window.setTimeout(() => setMailSent(false), 5000);
+    return () => window.clearTimeout(timeoutId);
+  }, [mailSent]);
 
   return (
     <div className="payroll-page payroll-slip-page">
@@ -29,13 +37,20 @@ export default function SalarySlipDetailsPage({ slip, onBack }) {
         <button
           type="button"
           className="payroll-slip-page__download"
-          aria-label="Print or save salary slip as PDF"
-          title="Print or save salary slip as PDF"
-          onClick={() => window.print()}
+          aria-label="Send salary slip to my email"
+          title="Send salary slip to my email"
+          onClick={() => setMailSent(true)}
         >
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path
-              d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M5 17v3h14v-3"
+              d="M12 4v10m0 0-4-4m4 4 4-4"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M5 16v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"
               stroke="currentColor"
               strokeWidth="1.8"
               strokeLinecap="round"
@@ -150,6 +165,25 @@ export default function SalarySlipDetailsPage({ slip, onBack }) {
           </p>
         </div>
       </article>
+      {mailSent && (
+        <div className="payroll-toast" role="status" aria-live="polite">
+          <span className="payroll-toast__icon" aria-hidden="true">
+            <CheckIcon width={12} height={12} />
+          </span>
+          <span className="payroll-toast__content">
+            <span className="payroll-toast__title">Success</span>
+            <span className="payroll-toast__message">Mail sent successfully.</span>
+          </span>
+          <button
+            type="button"
+            className="payroll-toast__dismiss"
+            aria-label="Dismiss mail confirmation"
+            onClick={() => setMailSent(false)}
+          >
+            <CloseIcon width={12} height={12} />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

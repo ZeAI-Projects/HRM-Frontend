@@ -18,6 +18,7 @@ export default function MyApplicationsTab({ list, onView }) {
       countLabel="applications"
       emptyTitle="You haven't applied for any roles yet"
       emptyMessage="Browse the available job postings and apply for roles that match your profile."
+      onRowClick={onView}
       renderActions={(row) => (
         <button type="button" className="ijp-btn ijp-btn--soft ijp-btn--sm" onClick={() => onView(row)}>View Details</button>
       )}

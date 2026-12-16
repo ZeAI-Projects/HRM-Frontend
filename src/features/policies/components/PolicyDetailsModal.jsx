@@ -2,6 +2,9 @@ import { useEffect, useId, useRef } from "react";
 import { CloseIcon } from "@/assets/icons";
 import PolicyDocumentIcon from "./PolicyDocumentIcon";
 
+// Sample PDF served from /public until real policy files are available.
+const SAMPLE_POLICY_PDF = "/sample-policy.pdf";
+
 export default function PolicyDetailsModal({ policy, onClose }) {
   const titleId = useId();
   const closeButtonRef = useRef(null);
@@ -64,7 +67,14 @@ export default function PolicyDetailsModal({ policy, onClose }) {
             </h3>
             <div className="policies-modal__document-list">
               {policy.documents.map((document) => (
-                <article className="policy-document" key={document.id}>
+                <a
+                  className="policy-document"
+                  key={document.id}
+                  href={SAMPLE_POLICY_PDF}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Open ${document.name} in a new tab`}
+                >
                   <span className="policy-document-icon" aria-hidden="true">
                     <PolicyDocumentIcon />
                   </span>
@@ -74,7 +84,7 @@ export default function PolicyDetailsModal({ policy, onClose }) {
                       {document.type} · {document.caption}
                     </p>
                   </div>
-                </article>
+                </a>
               ))}
             </div>
           </section>

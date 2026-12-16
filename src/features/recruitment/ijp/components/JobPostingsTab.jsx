@@ -22,6 +22,7 @@ export default function JobPostingsTab({ list, onView, onApply }) {
       countLabel="job postings"
       emptyTitle="No open job postings"
       emptyMessage="There are no internal job postings available right now. Please check back later."
+      onRowClick={onView}
       renderActions={(row) => (
         <>
           <button type="button" className="ijp-btn ijp-btn--soft ijp-btn--sm" onClick={() => onView(row)}>View Details</button>

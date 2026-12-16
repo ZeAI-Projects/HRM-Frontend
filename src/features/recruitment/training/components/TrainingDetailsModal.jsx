@@ -1,5 +1,8 @@
 import Modal from "../../ijp/components/Modal";
 
+// Only the first task's feedback can be opened; feedback for the later tasks stays disabled.
+const FEEDBACK_ENABLED_TASK_COUNT = 1;
+
 export default function TrainingDetailsModal({
   program,
   completed,
@@ -109,6 +112,8 @@ export default function TrainingDetailsModal({
             const status =
               rawStatus === "Available" ? "Yet To Start" : rawStatus;
             const isCompleted = status === "Completed";
+            const canViewFeedback =
+              isCompleted && index < FEEDBACK_ENABLED_TASK_COUNT;
             return (
               <li className="training-module-list__item" key={task.title}>
                 <span className="training-module-list__num">
@@ -135,11 +140,11 @@ export default function TrainingDetailsModal({
                   type="button"
                   className="training-feedback-button"
                   onClick={() => onViewFeedback(index)}
-                  disabled={!isCompleted}
+                  disabled={!canViewFeedback}
                   aria-label={
-                    isCompleted
+                    canViewFeedback
                       ? `View feedback for ${task.title}`
-                      : `Feedback unlocks once ${task.title} is completed`
+                      : `Feedback is not available for ${task.title}`
                   }
                 >
                   View Feedback

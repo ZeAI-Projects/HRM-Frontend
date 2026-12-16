@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { rowActivationProps } from "@/utils/rowActivation";
 import IjpJobDetailsModal from "../../ijp/components/JobDetailsModal";
 import FilterPopover from "../../ijp/components/FilterPopover";
 import Pagination from "../../ijp/components/Pagination";
@@ -342,7 +343,18 @@ export default function JobReferralsPage({ onBack }) {
                 </tr>
               ) : (
                 pageRows.map((row) => (
-                  <tr key={row.id}>
+                  <tr
+                    key={row.id}
+                    {...rowActivationProps(
+                      () =>
+                        setModal(
+                          tab === "jobs"
+                            ? { type: "job", job: row }
+                            : { type: "details", referral: row },
+                        ),
+                      `View ${row.title ?? row.candidateName ?? "item"} details`,
+                    )}
+                  >
                     {(tab === "jobs" ? JOB_COLUMNS : REFERRAL_COLUMNS).map(
                       (column) => (
                         <td
