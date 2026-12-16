@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { ArrowLeftIcon } from "@/assets/icons";
 import { FirstIcon, LastIcon, NextIcon, PrevIcon } from "../../recruitment/ijp/components/icons";
 import PayrollFilterPopover from "../components/PayrollFilterPopover";
@@ -40,6 +41,8 @@ function sortPayrollSlips(slips, sort) {
 }
 
 export default function FinancePayrollPage({ onBack }) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const slipId = searchParams.get("slipId");
   const [selectedSlip, setSelectedSlip] = useState(null);
   const [financialYear, setFinancialYear] = useState(DEFAULT_FINANCIAL_YEAR);
   const [searchTerm, setSearchTerm] = useState("");
@@ -49,6 +52,23 @@ export default function FinancePayrollPage({ onBack }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [sort, setSort] = useState({ key: "", direction: "asc" });
   const filterContainerRef = useRef(null);
+
+  useEffect(() => {
+    if (!slipId) return;
+    const slip = MOCK_PAYROLL_SLIPS.find(
+      (item) => item.id === slipId && item.status === "Paid",
+    );
+    if (slip) setSelectedSlip(slip);
+  }, [slipId]);
+
+  function closeSelectedSlip() {
+    setSelectedSlip(null);
+    if (slipId) {
+      const nextSearchParams = new URLSearchParams(searchParams);
+      nextSearchParams.delete("slipId");
+      setSearchParams(nextSearchParams, { replace: true });
+    }
+  }
 
   const filteredSlips = useMemo(
     () => filterPayrollSlips(MOCK_PAYROLL_SLIPS, { searchTerm, ...filters }),
@@ -117,7 +137,7 @@ export default function FinancePayrollPage({ onBack }) {
     return (
       <SalarySlipDetailsPage
         slip={selectedSlip}
-        onBack={() => setSelectedSlip(null)}
+        onBack={closeSelectedSlip}
       />
     );
   }

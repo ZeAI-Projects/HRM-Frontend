@@ -22,30 +22,48 @@ interface FeedbackRecordSeed {
 
 const FEEDBACK_RECORD_SEEDS: FeedbackRecordSeed[] = [
   {
+    month: "December 2026",
+    attendance: "95.0 %",
+    paceScore: 13,
+    percentage: "65 %",
+    workingDays: "22/23",
+    attendancePunctuality: "4.5/5",
+    productionDelivery: "4/5",
+    quality: "4.5/5",
+    teamLeadStatus: "Pending",
+    hrStatus: "Pending",
+  },
+  {
     month: "November 2026",
     attendance: "94.6 %",
-    paceScore: 18,
-    percentage: "94.6 %",
+    paceScore: 17.5,
+    percentage: "87.5 %",
     workingDays: "29/30",
-    attendancePunctuality: "5/5",
+    attendancePunctuality: "4.5/5",
     productionDelivery: "4/5",
-    quality: "4/5",
+    quality: "4.5/5",
     teamLeadStatus: "Completed",
-    hrStatus: "Pending",
+    hrStatus: "Completed",
     teamLeadFeedback: {
-      reviewer: "Maya Chen",
+      reviewer: "Alex Martin",
       score: "2/2",
       description:
-        "Consistently completed assigned tasks and maintained good delivery quality throughout November.",
+        "Consistently delivered sprint commitments on time and took ownership of the design handoff.",
+    },
+    hrFeedback: {
+      reviewer: "Meera Nair",
+      score: "2.5/3",
+      description:
+        "Good attendance and professional conduct. Plan leaves in advance to avoid last-minute gaps.",
     },
   },
   {
     month: "October 2026",
-    attendance: "74.6 %",
+    attendance: "86.4 %",
     paceScore: 16,
-    percentage: "74.6 %",
-    workingDays: "29/30",
-    attendancePunctuality: "5/5",
+    percentage: "80 %",
+    workingDays: "19/22",
+    attendancePunctuality: "4/5",
     productionDelivery: "4/5",
     quality: "4/5",
     teamLeadStatus: "Completed",
@@ -65,30 +83,42 @@ const FEEDBACK_RECORD_SEEDS: FeedbackRecordSeed[] = [
   },
   {
     month: "September 2026",
-    attendance: "92.1 %",
-    paceScore: 17,
-    percentage: "92.1 %",
-    workingDays: "21/22",
+    attendance: "90.9 %",
+    paceScore: 16,
+    percentage: "80 %",
+    workingDays: "20/22",
     attendancePunctuality: "4/5",
     productionDelivery: "3.5/5",
     quality: "4/5",
-    teamLeadStatus: "Pending",
-    hrStatus: "Not sent",
+    teamLeadStatus: "Completed",
+    hrStatus: "Completed",
+    teamLeadFeedback: {
+      reviewer: "Maya Chen",
+      score: "2/2",
+      description:
+        "Maintained steady sprint output and supported peer reviews across September deliverables.",
+    },
+    hrFeedback: {
+      reviewer: "Meera Nair",
+      score: "2.5/3",
+      description:
+        "Consistent attendance record and constructive team collaboration throughout September.",
+    },
   },
   {
     month: "August 2026",
-    attendance: "84.6 %",
-    paceScore: 18,
-    percentage: "84.6 %",
-    workingDays: "22/23",
-    attendancePunctuality: "4.5/5",
-    productionDelivery: "4/5",
-    quality: "4.5/5",
+    attendance: "87.0 %",
+    paceScore: 16,
+    percentage: "80 %",
+    workingDays: "20/23",
+    attendancePunctuality: "4/5",
+    productionDelivery: "3.5/5",
+    quality: "4/5",
     teamLeadStatus: "Completed",
     hrStatus: "Completed",
     teamLeadFeedback: {
       reviewer: "Noah Singh",
-      score: "1.5/2",
+      score: "2/2",
       description:
         "Met the main monthly objectives and collaborated effectively with the team.",
     },
@@ -101,55 +131,85 @@ const FEEDBACK_RECORD_SEEDS: FeedbackRecordSeed[] = [
   },
   {
     month: "July 2026",
-    attendance: "98.6 %",
-    paceScore: 19,
-    percentage: "98.6 %",
-    workingDays: "23/23",
-    attendancePunctuality: "5/5",
-    productionDelivery: "4.5/5",
-    quality: "4/5",
-    teamLeadStatus: "Pending",
-    hrStatus: "Not sent",
-  },
-  {
-    month: "June 2026",
-    attendance: "80.6 %",
-    paceScore: 18,
-    percentage: "80.6 %",
-    workingDays: "20/22",
+    attendance: "95.7 %",
+    paceScore: 17,
+    percentage: "85 %",
+    workingDays: "22/23",
     attendancePunctuality: "4/5",
     productionDelivery: "4/5",
     quality: "4/5",
     teamLeadStatus: "Completed",
-    hrStatus: "Pending",
+    hrStatus: "Completed",
+    teamLeadFeedback: {
+      reviewer: "Noah Singh",
+      score: "2/2",
+      description:
+        "Delivered July release milestones cleanly with thorough quality checks.",
+    },
+    hrFeedback: {
+      reviewer: "Liam Patel",
+      score: "3/3",
+      description:
+        "Strong attendance consistency and proactive coordination with stakeholders.",
+    },
+  },
+  {
+    month: "June 2026",
+    attendance: "90.9 %",
+    paceScore: 16.5,
+    percentage: "82.5 %",
+    workingDays: "20/22",
+    attendancePunctuality: "4.5/5",
+    productionDelivery: "4/5",
+    quality: "4.5/5",
+    teamLeadStatus: "Completed",
+    hrStatus: "Completed",
     teamLeadFeedback: {
       reviewer: "Ethan Brooks",
       score: "1.5/2",
       description:
         "Completed the agreed deliverables and communicated progress clearly in June.",
     },
+    hrFeedback: {
+      reviewer: "Ava Morgan",
+      score: "2/3",
+      description:
+        "Followed workplace policies and maintained reliable attendance in June.",
+    },
   },
   {
     month: "May 2026",
-    attendance: "98.6 %",
-    paceScore: 19,
-    percentage: "98.6 %",
-    workingDays: "22/22",
-    attendancePunctuality: "5/5",
-    productionDelivery: "4.5/5",
+    attendance: "95.5 %",
+    paceScore: 15.5,
+    percentage: "77.5 %",
+    workingDays: "21/22",
+    attendancePunctuality: "4/5",
+    productionDelivery: "3.5/5",
     quality: "4/5",
-    teamLeadStatus: "Pending",
-    hrStatus: "Not sent",
+    teamLeadStatus: "Completed",
+    hrStatus: "Completed",
+    teamLeadFeedback: {
+      reviewer: "Olivia Chen",
+      score: "1.5/2",
+      description:
+        "Handled sprint deliverables responsibly and resolved QA feedback promptly.",
+    },
+    hrFeedback: {
+      reviewer: "Liam Patel",
+      score: "2.5/3",
+      description:
+        "Maintained punctual log-ins and strong workplace conduct in May.",
+    },
   },
   {
     month: "April 2026",
-    attendance: "94.6 %",
-    paceScore: 17,
-    percentage: "94.6 %",
+    attendance: "95.5 %",
+    paceScore: 16.5,
+    percentage: "82.5 %",
     workingDays: "21/22",
     attendancePunctuality: "4.5/5",
-    productionDelivery: "3.5/5",
-    quality: "4/5",
+    productionDelivery: "4/5",
+    quality: "4.5/5",
     teamLeadStatus: "Completed",
     hrStatus: "Completed",
     teamLeadFeedback: {
@@ -167,13 +227,13 @@ const FEEDBACK_RECORD_SEEDS: FeedbackRecordSeed[] = [
   },
   {
     month: "March 2026",
-    attendance: "94.6 %",
-    paceScore: 19,
-    percentage: "94.6 %",
-    workingDays: "22/22",
-    attendancePunctuality: "5/5",
-    productionDelivery: "4.5/5",
-    quality: "4.5/5",
+    attendance: "90.9 %",
+    paceScore: 16,
+    percentage: "80 %",
+    workingDays: "20/22",
+    attendancePunctuality: "4/5",
+    productionDelivery: "3.5/5",
+    quality: "4/5",
     teamLeadStatus: "Completed",
     hrStatus: "Completed",
     teamLeadFeedback: {
@@ -191,15 +251,27 @@ const FEEDBACK_RECORD_SEEDS: FeedbackRecordSeed[] = [
   },
   {
     month: "February 2026",
-    attendance: "94.6 %",
-    paceScore: 16,
-    percentage: "94.6 %",
-    workingDays: "20/20",
+    attendance: "90.0 %",
+    paceScore: 15,
+    percentage: "75 %",
+    workingDays: "18/20",
     attendancePunctuality: "4/5",
-    productionDelivery: "3.5/5",
+    productionDelivery: "3/5",
     quality: "4/5",
-    teamLeadStatus: "Pending",
-    hrStatus: "Not sent",
+    teamLeadStatus: "Completed",
+    hrStatus: "Completed",
+    teamLeadFeedback: {
+      reviewer: "Maya Chen",
+      score: "2/2",
+      description:
+        "Completed core February deliverables and assisted with documentation updates.",
+    },
+    hrFeedback: {
+      reviewer: "Gray Williams",
+      score: "2/3",
+      description:
+        "Consistent attendance and cooperative workplace conduct in February.",
+    },
   },
 ];
 
@@ -253,29 +325,37 @@ const BASE_RECORDS = FEEDBACK_RECORD_SEEDS.map(createRecord);
 function createAdditionalRecord(index: number): PerformanceFeedbackRecord {
   const month = `Review ${index} 2026`;
   const attendanceValue =
-    index % 3 === 0 ? 94.6 : index % 2 === 0 ? 92.1 : 98.6;
-  const teamLeadStatus: FeedbackReviewStatus =
-    index % 3 === 0 ? "Pending" : "Completed";
-  const hrStatus: FeedbackReviewStatus =
-    index % 5 === 0
-      ? "Not sent"
-      : index % 3 === 0
-        ? "Pending"
-        : "Completed";
-  const score = index % 4 === 0 ? 16 : index % 3 === 0 ? 17 : 18;
+    index % 3 === 0 ? 94.6 : index % 2 === 0 ? 92.1 : 95.5;
+  const attScore = 4 + (index % 2) * 0.5;
+  const delScore = 3.5 + (index % 2) * 0.5;
+  const qualScore = 4 + (index % 2) * 0.5;
+  const tlScore = index % 3 === 0 ? 1.5 : 2;
+  const hrScore = 2 + (index % 3) * 0.5;
+  const score = attScore + delScore + qualScore + tlScore + hrScore;
+  const pacePct = Number(((score / 20) * 100).toFixed(1));
 
   return createRecord(
     {
       month,
       attendance: `${attendanceValue} %`,
       paceScore: score,
-      percentage: `${attendanceValue} %`,
+      percentage: `${pacePct} %`,
       workingDays: `${20 + (index % 4)}/${22 + (index % 3)}`,
-      attendancePunctuality: `${3.5 + (index % 4) * 0.5}/5`,
-      productionDelivery: `${3 + (index % 4) * 0.5}/5`,
-      quality: `${3.5 + (index % 4) * 0.5}/5`,
-      teamLeadStatus,
-      hrStatus,
+      attendancePunctuality: `${attScore}/5`,
+      productionDelivery: `${delScore}/5`,
+      quality: `${qualScore}/5`,
+      teamLeadStatus: "Completed",
+      hrStatus: "Completed",
+      teamLeadFeedback: {
+        reviewer: REVIEWERS[index % REVIEWERS.length],
+        score: `${tlScore}/2`,
+        description: `Team Lead feedback for ${month}: monthly goals and collaboration were reviewed.`,
+      },
+      hrFeedback: {
+        reviewer: REVIEWERS[(index + 2) % REVIEWERS.length],
+        score: `${hrScore}/3`,
+        description: `HR feedback for ${month}: attendance and workplace conduct were reviewed.`,
+      },
     },
     index,
   );

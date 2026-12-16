@@ -230,6 +230,7 @@ export function DashboardPage() {
           activeRange={summaryRange}
           ranges={snapshot.ranges}
           onChangeRange={(range) => dispatch(setSummaryRange(range))}
+          summaryMode="present-leaves"
         />
       </section>
 

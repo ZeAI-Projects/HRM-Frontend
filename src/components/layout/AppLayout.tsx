@@ -15,14 +15,16 @@ import { COPYRIGHT_TEXT } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
 import { signOutSession } from "@/features/authentication/authSlice";
 import { getDashboardRouteForRole } from "@/features/authentication/roles";
-import { markAllNotifsRead, markNotifRead } from "@/features/dashboard/dashboardSlice";
+import {
+  fetchNotifications,
+  markAllNotifsRead,
+  markNotifRead,
+} from "@/features/dashboard/dashboardSlice";
 import { markAllTlNotifsRead, markTlNotifRead } from "@/features/teamLead/teamLeadSlice";
-import type { NotificationItem } from "@/features/dashboard/types/dashboard.types";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import "./AppLayout.css";
-
-const EMPTY_NOTIFICATIONS: NotificationItem[] = [];
+import "@/styles/employee-ui.css";
 
 interface NavMenuGroup {
   id: string;
@@ -80,10 +82,11 @@ export function AppLayout() {
   const banner = useAppSelector((s) => s.ui.banner);
   const user = useAppSelector((s) => s.auth.session.user);
   const employeeNotifications = useAppSelector(
-    (s) => s.dashboard.snapshot?.notifications ?? EMPTY_NOTIFICATIONS,
+    (s) => s.dashboard.notifications,
   );
   const tlNotifications = useAppSelector((s) => s.teamLead.notifications);
   const isTeamLead = user.demoRole === "team-lead";
+  const isEmployee = (user.demoRole ?? "employee") === "employee";
   const notifications = isTeamLead ? tlNotifications : employeeNotifications;
 
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -92,6 +95,12 @@ export function AppLayout() {
   const headerRef = useRef<HTMLElement | null>(null);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
+
+  useEffect(() => {
+    if (isEmployee) {
+      void dispatch(fetchNotifications());
+    }
+  }, [dispatch, isEmployee]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -134,7 +143,11 @@ export function AppLayout() {
   }
 
   return (
-    <div className="app-shell">
+    <div
+      className={`app-shell ${
+        isEmployee ? "app-shell--employee" : ""
+      }`}
+    >
       <header className="app-header" ref={headerRef}>
         <div className="app-header__inner">
           <button

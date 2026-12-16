@@ -87,11 +87,25 @@ export function getRequestValidationErrors(
   }
 
   if (draft.kind === "permission") {
-    const hours = Number(draft.hours);
-    if (!Number.isFinite(hours) || hours <= 0)
-      errors.hours = "Enter permission hours greater than zero.";
-    else if (hours > PERMISSION_BALANCE_SUMMARY.available)
+    const rawHours = draft.hours.trim();
+    const isValidDecimalFormat = /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(rawHours);
+    const hours = isValidDecimalFormat ? Number(rawHours) : Number.NaN;
+    const quarterUnits = hours * 4;
+    const isQuarterIncrement =
+      Number.isFinite(hours) &&
+      hours >= 0 &&
+      Math.abs(quarterUnits - Math.round(quarterUnits)) < 1e-6;
+
+    if (!rawHours) {
+      errors.hours = "Enter permission hours.";
+    } else if (!isValidDecimalFormat || !Number.isFinite(hours) || hours < 0) {
+      errors.hours = "Enter a valid non-negative duration in hours.";
+    } else if (!isQuarterIncrement) {
+      errors.hours =
+        "Enter duration in 0.25-hour increments (e.g., 0, 0.25, 0.5, 0.75, 1).";
+    } else if (hours > PERMISSION_BALANCE_SUMMARY.available) {
       errors.hours = `Requested permission hours cannot exceed the ${PERMISSION_BALANCE_SUMMARY.available}-hour available balance.`;
+    }
     if (!draft.startTime || !draft.endTime)
       errors.startTime = "Choose a start and end time.";
     else if (draft.endTime <= draft.startTime)

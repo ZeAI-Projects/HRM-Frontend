@@ -23,7 +23,6 @@ import type {
 } from "@/features/requests/types/request.types";
 import {
   getRequestValidationErrors,
-  getMinimumRequestDate,
   type RequestFieldErrors,
 } from "@/features/requests/validation/requestValidation";
 import { openDatePicker } from "@/utils/datePicker";
@@ -372,9 +371,6 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
     };
   }, [kind, location.key, navigate, requestedEditId]);
 
-  const minimumStartDate = getMinimumRequestDate(kind);
-  const minimumEndDate =
-    draft.startDate > minimumStartDate ? draft.startDate : minimumStartDate;
   const approvalStages =
     kind === "permission"
       ? PERMISSION_APPROVAL_FLOW
@@ -626,9 +622,8 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                   </label>
                   <input
                     id="request-hours"
-                    type="number"
-                    min="0.25"
-                    step="0.25"
+                    type="text"
+                    inputMode="decimal"
                     value={draft.hours}
                     onChange={(event) =>
                       updateDraft("hours", event.target.value)
@@ -654,7 +649,11 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                     ref={startDateInputRef}
                     id="request-start-date"
                     type="date"
-                    min={minimumStartDate}
+                    max={
+                      kind !== "permission" && draft.endDate
+                        ? draft.endDate
+                        : undefined
+                    }
                     value={draft.startDate}
                     aria-invalid={Boolean(fieldErrors.startDate)}
                     aria-describedby={
@@ -667,10 +666,16 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                         startDate: nextDate,
                         ...(kind === "permission" ||
                         (kind === "leave" &&
-                          current.leaveDuration === "half") ||
-                        current.endDate < nextDate
+                          current.leaveDuration === "half")
                           ? { endDate: nextDate }
-                          : {}),
+                          : kind === "wfh" &&
+                              current.endDate &&
+                              nextDate &&
+                              current.endDate < nextDate
+                            ? { endDate: "" }
+                            : kind === "leave" && current.endDate < nextDate
+                              ? { endDate: nextDate }
+                              : {}),
                       }));
                       setFieldErrors((current) => ({
                         ...current,
@@ -704,16 +709,31 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                       ref={endDateInputRef}
                       id="request-end-date"
                       type="date"
-                      min={minimumEndDate}
+                      min={draft.startDate || undefined}
                       max={
                         kind === "leave" && draft.leaveDuration === "half"
                           ? draft.startDate || undefined
                           : undefined
                       }
                       value={draft.endDate}
-                      onChange={(event) =>
-                        updateDraft("endDate", event.target.value)
-                      }
+                      onChange={(event) => {
+                        const nextEndDate = event.target.value;
+                        setDraft((current) => ({
+                          ...current,
+                          endDate: nextEndDate,
+                          ...(kind === "wfh" &&
+                          current.startDate &&
+                          nextEndDate &&
+                          nextEndDate < current.startDate
+                            ? { startDate: "" }
+                            : {}),
+                        }));
+                        setFieldErrors((current) => ({
+                          ...current,
+                          startDate: undefined,
+                          endDate: undefined,
+                        }));
+                      }}
                       aria-invalid={Boolean(fieldErrors.endDate)}
                       aria-describedby={
                         fieldErrors.endDate ? "end-date-error" : undefined
@@ -1213,7 +1233,11 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
             <p>
               {editingRequest
                 ? "Your request has been updated successfully."
-                : "Your request has been submitted successfully and is waiting for Team Lead approval."}
+                : kind === "permission"
+                  ? "Your permission request has been submitted successfully. It will be reviewed by your Team Lead."
+                  : kind === "wfh"
+                    ? "Your WFH request has been submitted successfully. It will be reviewed by your Team Lead and HR."
+                    : "Your leave request has been submitted successfully. It will be reviewed by your Team Lead and HR."}
             </p>
             <div className="request-submitted-status">
               <span aria-hidden="true" />

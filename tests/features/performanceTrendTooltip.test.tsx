@@ -73,73 +73,79 @@ describe("performance trend tooltip", () => {
       ),
     ).toBe(false);
 
-    const mayBar = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="May 2026: 78%"]',
+    const julyBar = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Jul 2026: 85%"]',
     );
-    const juneBar = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="Jun 2026: 83%"]',
+    const novemberBar = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Nov 2026: 88%"]',
     );
-    expect(mayBar).not.toBeNull();
-    expect(juneBar).not.toBeNull();
+    const decemberBar = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Dec 2026: 65%"]',
+    );
+    expect(julyBar).not.toBeNull();
+    expect(novemberBar).not.toBeNull();
+    expect(decemberBar).not.toBeNull();
 
     act(() => {
-      mayBar!.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+      novemberBar!.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
     });
-    const mayTooltip = container.querySelector('[role="tooltip"]');
-    expect(mayTooltip?.textContent).toContain("May 2026");
-    expect(mayTooltip?.textContent).toContain("4 / 5 · 20.0%");
-    expect(mayTooltip?.textContent).toContain("3.5 / 5 · 17.5%");
-    expect(mayTooltip?.textContent).not.toContain("Team Lead Review");
-    expect(mayTooltip?.textContent).not.toContain("HR Review");
+    const novTooltip = container.querySelector('[role="tooltip"]');
+    expect(novTooltip?.textContent).toContain("Nov 2026");
+    expect(novTooltip?.textContent).toContain("17.5 / 20");
+    expect(novTooltip?.textContent).toContain("Attendance & Punctuality");
+    expect(novTooltip?.textContent).toContain("4.5 / 5 · 22.5%");
+    expect(novTooltip?.textContent).toContain("Production / Delivery");
+    expect(novTooltip?.textContent).toContain("Quality");
+    expect(novTooltip?.textContent).toContain("Team Lead Review");
+    expect(novTooltip?.textContent).toContain("HR Review");
 
     act(() => {
-      mayBar!.dispatchEvent(
-        new MouseEvent("mouseout", { bubbles: true, relatedTarget: juneBar }),
+      novemberBar!.dispatchEvent(
+        new MouseEvent("mouseout", { bubbles: true, relatedTarget: decemberBar }),
       );
-      juneBar!.dispatchEvent(
-        new MouseEvent("mouseover", { bubbles: true, relatedTarget: mayBar }),
+      decemberBar!.dispatchEvent(
+        new MouseEvent("mouseover", { bubbles: true, relatedTarget: novemberBar }),
       );
     });
-    const juneTooltip = container.querySelector('[role="tooltip"]');
-    expect(juneTooltip?.textContent).toContain("Jun 2026");
-    expect(juneTooltip?.textContent).toContain("4.5 / 5 · 22.5%");
-    expect(juneTooltip?.textContent).toContain("4 / 5 · 20.0%");
-    expect(juneTooltip?.textContent).not.toContain("May 2026");
-    expect(juneTooltip?.textContent).not.toContain("Team Lead Review");
-    expect(juneTooltip?.textContent).not.toContain("HR Review");
+    const decTooltip = container.querySelector('[role="tooltip"]');
+    expect(decTooltip?.textContent).toContain("Dec 2026");
+    expect(decTooltip?.textContent).toContain("13.0 / 20");
+    expect(decTooltip?.textContent).not.toContain("Nov 2026");
+    expect(decTooltip?.textContent).toContain("Team Lead Review");
+    expect(decTooltip?.textContent).toContain("HR Review");
 
     act(() => {
-      juneBar!.dispatchEvent(
+      decemberBar!.dispatchEvent(
         new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }),
       );
     });
     expect(container.querySelector('[role="tooltip"]')).toBeNull();
   });
 
-  it("shows details on keyboard focus and retains detailed review data only for October", () => {
-    const mayBar = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="May 2026: 78%"]',
+  it("shows details on keyboard focus and displays all five metrics for every month", () => {
+    const julyBar = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Jul 2026: 85%"]',
     );
-    act(() => mayBar?.focus());
+    act(() => julyBar?.focus());
     expect(container.querySelector('[role="tooltip"]')?.textContent).toContain(
-      "May 2026",
+      "Jul 2026",
     );
-    act(() => mayBar?.blur());
+    act(() => julyBar?.blur());
     expect(container.querySelector('[role="tooltip"]')).toBeNull();
 
     const octoberBar = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="Oct 2026: 88%"]',
+      'button[aria-label="Oct 2026: 80%"]',
     );
     act(() => {
       octoberBar?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
     });
     const octoberTooltip = container.querySelector('[role="tooltip"]');
-    expect(octoberTooltip?.textContent).toContain("17.5 / 20");
+    expect(octoberTooltip?.textContent).toContain("16.0 / 20");
     expect(octoberTooltip?.textContent).toContain("Team Lead Review");
     expect(octoberTooltip?.textContent).toContain("HR Review");
   });
 
-  it("uses each monthly chart value without inventing unavailable review scores", () => {
+  it("displays all five metric rows and accurate scores for every hovered month", () => {
     const dashboard = getPerformanceDashboard("6");
     let previousBar: HTMLButtonElement | null = null;
 
@@ -160,41 +166,21 @@ describe("performance trend tooltip", () => {
 
       const tooltip = container.querySelector('[role="tooltip"]');
       const tooltipText = tooltip?.textContent ?? "";
-      const expectedPaceScore =
-        month.label === "Oct" && month.year === 2026
-          ? "17.5 / 20"
-          : `${((month.pacePercentage / 100) * 20).toFixed(1)} / 20`;
-      const expectedBreakdown =
-        month.label === "Oct" && month.year === 2026
-          ? dashboard.breakdown
-          : [
-              {
-                score: `${month.attendance} / 5`,
-                percentage: `${((month.attendance / 5) * 25).toFixed(1)}%`,
-              },
-              {
-                score: `${month.delivery} / 5`,
-                percentage: `${((month.delivery / 5) * 25).toFixed(1)}%`,
-              },
-              {
-                score: `${month.quality} / 5`,
-                percentage: `${((month.quality / 5) * 25).toFixed(1)}%`,
-              },
-            ];
+      const expectedPaceScore = `${(
+        month.attendance +
+        month.delivery +
+        month.quality +
+        month.teamLead +
+        month.hr
+      ).toFixed(1)} / 20`;
 
       expect(tooltipText).toContain(`${month.label} ${month.year}`);
       expect(tooltipText).toContain(expectedPaceScore);
-      for (const item of expectedBreakdown) {
-        expect(tooltipText).toContain(`${item.score} · ${item.percentage}`);
-      }
-
-      if (month.label === "Oct" && month.year === 2026) {
-        expect(tooltipText).toContain("Team Lead Review");
-        expect(tooltipText).toContain("HR Review");
-      } else {
-        expect(tooltipText).not.toContain("Team Lead Review");
-        expect(tooltipText).not.toContain("HR Review");
-      }
+      expect(tooltipText).toContain("Attendance & Punctuality");
+      expect(tooltipText).toContain("Production / Delivery");
+      expect(tooltipText).toContain("Quality");
+      expect(tooltipText).toContain("Team Lead Review");
+      expect(tooltipText).toContain("HR Review");
 
       previousBar = bar;
     }
@@ -222,16 +208,16 @@ describe("performance trend tooltip", () => {
     ).toBeNull();
 
     const attendanceChart = breakdowns[0];
-    const mayAttendanceBar = attendanceChart.querySelector<SVGRectElement>(
-      'g[aria-label="May 2026 attendance: 4 / 5"] rect',
+    const julAttendanceBar = attendanceChart.querySelector<SVGRectElement>(
+      'g[aria-label="Jul 2026 attendance: 4 / 5"] rect',
     );
-    expect(mayAttendanceBar).not.toBeNull();
+    expect(julAttendanceBar).not.toBeNull();
     act(() => {
-      mayAttendanceBar!.dispatchEvent(
+      julAttendanceBar!.dispatchEvent(
         new MouseEvent("mouseover", { bubbles: true }),
       );
     });
-    expect(mayAttendanceBar?.classList.contains("is-active")).toBe(true);
+    expect(julAttendanceBar?.classList.contains("is-active")).toBe(true);
     expect(
       attendanceChart.querySelectorAll(
         ".performance-dashboard__mini-bar.is-active",
@@ -240,23 +226,23 @@ describe("performance trend tooltip", () => {
     expect(
       attendanceChart.querySelector(".performance-dashboard__mini-tooltip")
         ?.textContent,
-    ).toContain("May 2026");
+    ).toContain("Jul 2026");
 
-    const mayPunctualityPoint = attendanceChart.querySelector<SVGGElement>(
-      'g[aria-label="May 2026 punctuality: 4.2 / 5"]',
+    const julPunctualityPoint = attendanceChart.querySelector<SVGGElement>(
+      'g[aria-label="Jul 2026 punctuality: 4.3 / 5"]',
     );
-    expect(mayPunctualityPoint).not.toBeNull();
+    expect(julPunctualityPoint).not.toBeNull();
     act(() => {
-      mayAttendanceBar!.dispatchEvent(
+      julAttendanceBar!.dispatchEvent(
         new MouseEvent("mouseout", {
           bubbles: true,
-          relatedTarget: mayPunctualityPoint,
+          relatedTarget: julPunctualityPoint,
         }),
       );
-      mayPunctualityPoint!.dispatchEvent(
+      julPunctualityPoint!.dispatchEvent(
         new MouseEvent("mouseover", {
           bubbles: true,
-          relatedTarget: mayAttendanceBar,
+          relatedTarget: julAttendanceBar,
         }),
       );
     });
@@ -273,9 +259,9 @@ describe("performance trend tooltip", () => {
     expect(
       attendanceChart.querySelector(".performance-dashboard__mini-tooltip")
         ?.textContent,
-    ).toContain("Punctuality: 4.2 / 5");
+    ).toContain("Punctuality: 4.3 / 5");
     act(() => {
-      mayPunctualityPoint!.dispatchEvent(
+      julPunctualityPoint!.dispatchEvent(
         new MouseEvent("mouseout", {
           bubbles: true,
           relatedTarget: document.body,
@@ -287,12 +273,12 @@ describe("performance trend tooltip", () => {
     ).toBeNull();
 
     const deliveryChart = breakdowns[1];
-    const mayDeliveryPoint = deliveryChart.querySelector<SVGGElement>(
-      'g[aria-label="May 2026 delivery: 3.5 / 5"]',
+    const julDeliveryPoint = deliveryChart.querySelector<SVGGElement>(
+      'g[aria-label="Jul 2026 delivery: 4 / 5"]',
     );
-    expect(mayDeliveryPoint).not.toBeNull();
+    expect(julDeliveryPoint).not.toBeNull();
     act(() => {
-      mayDeliveryPoint!.dispatchEvent(
+      julDeliveryPoint!.dispatchEvent(
         new MouseEvent("mouseover", { bubbles: true }),
       );
     });
@@ -304,22 +290,22 @@ describe("performance trend tooltip", () => {
     expect(
       deliveryChart.querySelector(".performance-dashboard__mini-tooltip")
         ?.textContent,
-    ).toContain("Production / Delivery: 3.5 / 5");
-    const juneDeliveryPoint = deliveryChart.querySelector<SVGGElement>(
-      'g[aria-label="Jun 2026 delivery: 4 / 5"]',
+    ).toContain("Production / Delivery: 4 / 5");
+    const augDeliveryPoint = deliveryChart.querySelector<SVGGElement>(
+      'g[aria-label="Aug 2026 delivery: 3.5 / 5"]',
     );
-    expect(juneDeliveryPoint).not.toBeNull();
+    expect(augDeliveryPoint).not.toBeNull();
     act(() => {
-      mayDeliveryPoint!.dispatchEvent(
+      julDeliveryPoint!.dispatchEvent(
         new MouseEvent("mouseout", {
           bubbles: true,
-          relatedTarget: juneDeliveryPoint,
+          relatedTarget: augDeliveryPoint,
         }),
       );
-      juneDeliveryPoint!.dispatchEvent(
+      augDeliveryPoint!.dispatchEvent(
         new MouseEvent("mouseover", {
           bubbles: true,
-          relatedTarget: mayDeliveryPoint,
+          relatedTarget: julDeliveryPoint,
         }),
       );
     });
@@ -331,9 +317,9 @@ describe("performance trend tooltip", () => {
     expect(
       deliveryChart.querySelector(".performance-dashboard__mini-tooltip")
         ?.textContent,
-    ).toContain("Jun 2026");
+    ).toContain("Aug 2026");
     act(() => {
-      juneDeliveryPoint!.dispatchEvent(
+      augDeliveryPoint!.dispatchEvent(
         new MouseEvent("mouseout", {
           bubbles: true,
           relatedTarget: document.body,
@@ -345,12 +331,12 @@ describe("performance trend tooltip", () => {
     ).toBeNull();
 
     const qualityChart = breakdowns[2];
-    const mayQualityPoint = qualityChart.querySelector<SVGGElement>(
-      'g[aria-label="May 2026 quality: 4 / 5"]',
+    const julQualityPoint = qualityChart.querySelector<SVGGElement>(
+      'g[aria-label="Jul 2026 quality: 4 / 5"]',
     );
-    expect(mayQualityPoint).not.toBeNull();
+    expect(julQualityPoint).not.toBeNull();
     act(() => {
-      mayQualityPoint!.dispatchEvent(
+      julQualityPoint!.dispatchEvent(
         new MouseEvent("mouseover", { bubbles: true }),
       );
     });
@@ -367,10 +353,10 @@ describe("performance trend tooltip", () => {
     expect(
       qualityChart.querySelector(".performance-dashboard__mini-tooltip")
         ?.textContent,
-    ).toContain("May 2026");
+    ).toContain("Jul 2026");
 
     act(() => {
-      mayQualityPoint!.dispatchEvent(
+      julQualityPoint!.dispatchEvent(
         new MouseEvent("mouseout", {
           bubbles: true,
           relatedTarget: document.body,

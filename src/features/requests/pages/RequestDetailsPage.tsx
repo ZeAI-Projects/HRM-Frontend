@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+  type Location,
+} from "react-router-dom";
 import { CheckIcon, CloseIcon, ListMenuIcon } from "@/assets/icons";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { ROUTES } from "@/constants/routes";
 import { requestService } from "@/features/requests/services/requestService";
+import { teamRequestService } from "@/features/teamLead/services/teamRequestService";
 import { formatRequestTime } from "@/features/requests/utils/formatRequestTime";
 import type {
   ApprovalState,
@@ -14,6 +20,7 @@ import "./RequestDetailsPage.css";
 
 interface RequestDetailsPageProps {
   kind: RequestKind;
+  isTeamLead?: boolean;
 }
 
 const ROUTES_BY_KIND: Record<RequestKind, string> = {
@@ -120,18 +127,32 @@ function approvalFlowMessage(
   return "Approval completed by Team Lead. Awaiting HR approval.";
 }
 
-export function RequestDetailsPage({ kind }: RequestDetailsPageProps) {
+export function RequestDetailsPage({
+  kind,
+  isTeamLead = false,
+}: RequestDetailsPageProps) {
   const { requestId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const routeState = location.state as {
+    backgroundLocation?: Pick<Location, "pathname" | "search" | "hash">;
+    requestView?: "my" | "team";
+    teamRequest?: boolean;
+  } | null;
+  const isTeamRequest = isTeamLead && routeState?.teamRequest === true;
   const [request, setRequest] = useState<EmployeeRequest | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [approvalError, setApprovalError] = useState<string | null>(null);
+  const [updatingApproval, setUpdatingApproval] = useState(false);
 
   const loadRequest = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const allRequests = await requestService.getRequests();
+      const allRequests = isTeamRequest
+        ? await teamRequestService.getTeamRequests(kind)
+        : await requestService.getRequests();
       const match = allRequests.find(
         (item) => item.id === requestId && item.kind === kind,
       );
@@ -145,15 +166,46 @@ export function RequestDetailsPage({ kind }: RequestDetailsPageProps) {
     } finally {
       setLoading(false);
     }
-  }, [kind, requestId]);
+  }, [isTeamRequest, kind, requestId]);
 
   useEffect(() => {
     void loadRequest();
   }, [loadRequest]);
 
   const closeDetails = useCallback(() => {
-    navigate(ROUTES_BY_KIND[kind]);
-  }, [kind, navigate]);
+    const backgroundLocation = routeState?.backgroundLocation;
+    navigate(
+      backgroundLocation
+        ? {
+            pathname: backgroundLocation.pathname,
+            search: backgroundLocation.search,
+            hash: backgroundLocation.hash,
+          }
+        : ROUTES_BY_KIND[kind],
+      routeState?.requestView
+        ? { state: { requestView: routeState.requestView } }
+        : undefined,
+    );
+  }, [kind, navigate, routeState?.backgroundLocation, routeState?.requestView]);
+
+  async function updateTeamLeadApproval(decision: "Approved" | "Rejected") {
+    if (!request || updatingApproval) return;
+    setUpdatingApproval(true);
+    setApprovalError(null);
+    try {
+      setRequest(
+        await teamRequestService.updateTeamLeadApproval(request.id, decision),
+      );
+    } catch (updateError) {
+      setApprovalError(
+        updateError instanceof Error
+          ? updateError.message
+          : "Could not update the team request.",
+      );
+    } finally {
+      setUpdatingApproval(false);
+    }
+  }
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -410,6 +462,14 @@ export function RequestDetailsPage({ kind }: RequestDetailsPageProps) {
                 label="Emergency / Alternative Contact"
                 value={request.contactNumber}
               />
+              {isTeamRequest && (
+                <SummaryField
+                  label="Consumed WFH"
+                  value={`${request.consumedWfhDays ?? 0} ${
+                    request.consumedWfhDays === 1 ? "day" : "days"
+                  }`}
+                />
+              )}
             </dl>
           )}
         </section>
@@ -419,7 +479,9 @@ export function RequestDetailsPage({ kind }: RequestDetailsPageProps) {
           aria-labelledby="request-description-heading"
         >
           <h2 id="request-description-heading">
-            {descriptionTitleByKind[kind]}
+            {isTeamRequest && kind === "wfh"
+              ? "Reason"
+              : descriptionTitleByKind[kind]}
           </h2>
           <p>{request.description}</p>
         </section>
@@ -467,6 +529,29 @@ export function RequestDetailsPage({ kind }: RequestDetailsPageProps) {
             {approvalFlowMessage(request, kind)}
           </p>
         </section>
+        {approvalError && <StatusBanner tone="error" message={approvalError} />}
+        {isTeamRequest &&
+          (kind === "leave" || kind === "wfh") &&
+          request.teamLeadApproval === "Pending" && (
+            <footer className="team-request-detail-actions">
+              <button
+                type="button"
+                className="team-request-detail-actions__reject"
+                disabled={updatingApproval}
+                onClick={() => void updateTeamLeadApproval("Rejected")}
+              >
+                Reject
+              </button>
+              <button
+                type="button"
+                className="team-request-detail-actions__approve"
+                disabled={updatingApproval}
+                onClick={() => void updateTeamLeadApproval("Approved")}
+              >
+                Approve
+              </button>
+            </footer>
+          )}
       </article>
     </div>
   );

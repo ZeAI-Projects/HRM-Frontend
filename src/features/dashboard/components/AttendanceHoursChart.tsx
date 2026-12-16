@@ -24,6 +24,12 @@ export function AttendanceHoursChart({
 }: AttendanceHoursChartProps) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const current = ranges[activeRange];
+  const barCount = current.bars.length;
+  const peakHours = Math.max(0, ...current.bars.map((item) => item.hours));
+  const colsStyle =
+    barCount !== 5
+      ? { gridTemplateColumns: `repeat(${barCount}, minmax(0, 1fr))` }
+      : undefined;
   const totalMinutes = Math.round(
     current.bars.reduce((acc, item) => acc + item.hours * 60, 0),
   );
@@ -55,7 +61,7 @@ export function AttendanceHoursChart({
       </div>
 
       <div
-        className="bar-chart"
+        className={`bar-chart bar-chart--${barCount}`}
         role="img"
         aria-label={`Attendance hours bar chart for ${current.label}. Total ${formatMinutesToHm(totalMinutes)}.`}
       >
@@ -75,7 +81,7 @@ export function AttendanceHoursChart({
             <span>8h daily target</span>
           </div>
 
-          <div className="bar-chart__cols">
+          <div className="bar-chart__cols" style={colsStyle}>
             {current.bars.map((bar, idx) => {
               const heightPct = bar.hours > 0 ? Math.max(12, Math.min(100, (bar.hours / maxHours) * 100)) : 0;
               return (
@@ -93,7 +99,7 @@ export function AttendanceHoursChart({
                   <span className="bar-chart__val">{bar.hours}h</span>
                   {heightPct > 0 && (
                     <div
-                      className={`bar-chart__rect ${idx === 2 ? "is-peak" : ""}`}
+                      className={`bar-chart__rect ${bar.hours > 0 && bar.hours === peakHours ? "is-peak" : ""}`}
                       style={{ height: `${heightPct}%` }}
                     />
                   )}
@@ -103,7 +109,7 @@ export function AttendanceHoursChart({
           </div>
         </div>
 
-        <div className="bar-chart__x-axis">
+        <div className="bar-chart__x-axis" style={colsStyle}>
           {current.bars.map((bar) => (
             <span key={bar.label}>{bar.label}</span>
           ))}

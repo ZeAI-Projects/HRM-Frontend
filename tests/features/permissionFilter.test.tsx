@@ -120,7 +120,7 @@ describe("permissions filter drawer", () => {
 
     const applyButton = Array.from(
       drawer?.querySelectorAll<HTMLButtonElement>("button") ?? [],
-    ).find((button) => button.textContent?.trim() === "Apply Filter");
+    ).find((button) => button.textContent?.trim() === "Apply");
     expect(applyButton).toBeDefined();
 
     act(() => {

@@ -38,8 +38,8 @@ const JOB_COLUMNS = [
   },
 ];
 const REFERRAL_COLUMNS = [
-  { key: "referralId", label: "Referral ID" },
   { key: "candidateName", label: "Candidate" },
+  { key: "candidateEmail", label: "Email" },
   { key: "jobTitle", label: "Job Title" },
   { key: "role", label: "Role" },
   {
@@ -84,7 +84,7 @@ export default function JobReferralsPage({ onBack }) {
         tab === "jobs"
           ? [row.title, row.role, row.location]
           : [
-              row.referralId,
+              row.candidateEmail,
               row.candidateName,
               row.jobTitle,
               row.role,
@@ -188,6 +188,7 @@ export default function JobReferralsPage({ onBack }) {
           className={`ijp-tab${tab === "jobs" ? " is-active" : ""}`}
           onClick={() => {
             setTab("jobs");
+            setFilterOpen(false);
             setPage(1);
           }}
         >
@@ -200,6 +201,7 @@ export default function JobReferralsPage({ onBack }) {
           className={`ijp-tab${tab === "referrals" ? " is-active" : ""}`}
           onClick={() => {
             setTab("referrals");
+            setFilterOpen(false);
             setPage(1);
           }}
         >
@@ -227,7 +229,7 @@ export default function JobReferralsPage({ onBack }) {
                 placeholder={
                   tab === "jobs"
                     ? "Search by Job title or role"
-                    : "Search by Referral Id, Candidate, Job title or role"
+                    : "Search by Email, Candidate, Job title or role"
                 }
                 value={search}
                 onChange={(event) => {
@@ -347,7 +349,7 @@ export default function JobReferralsPage({ onBack }) {
                           key={column.key}
                           className={
                             column.key === "title" ||
-                            column.key === "referralId"
+                            column.key === "candidateName"
                               ? "ijp-cell-strong"
                               : undefined
                           }

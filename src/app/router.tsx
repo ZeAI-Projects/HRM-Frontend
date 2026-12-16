@@ -1,4 +1,11 @@
-import { BrowserRouter, Navigate, Route, Routes,useNavigate,useLocation } from "react-router-dom";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ROUTES } from "@/constants/routes";
 import { LoginPage } from "@/features/authentication/pages/LoginPage";
@@ -99,8 +106,6 @@ function ProfileRoute() {
   return <MyProfilePage onBack={onBack} />;
 }
 
-
-
 const DETAIL_ROUTES: Array<{
   path: string;
   listPath: string;
@@ -132,9 +137,12 @@ function AppRoutes() {
   const demoRole = useAppSelector((s) => s.auth.session.user.demoRole);
   const roleDashboardRoute = getDashboardRouteForRole(demoRole);
   const location = useLocation();
-  const detailRoute = DETAIL_ROUTES.find((route) =>
-    location.pathname !== route.requestPath &&
-    new RegExp(`^${route.path.replace(":requestId", "[^/]+")}$`).test(location.pathname),
+  const detailRoute = DETAIL_ROUTES.find(
+    (route) =>
+      location.pathname !== route.requestPath &&
+      new RegExp(`^${route.path.replace(":requestId", "[^/]+")}$`).test(
+        location.pathname,
+      ),
   );
   const listLocation = detailRoute
     ? { ...location, pathname: detailRoute.listPath }
@@ -241,35 +249,59 @@ function AppRoutes() {
           />
 
           {/* Modules not implemented yet remain behind ComingSoonPage. */}
-          <Route path={ROUTES.LEAVES} element={<RequestsPage kind="leave" />} />
+          <Route
+            path={ROUTES.LEAVES}
+            element={
+              <RequestsPage
+                key="leave"
+                kind="leave"
+                showTeamRequests={demoRole === "team-lead"}
+              />
+            }
+          />
           <Route
             path={ROUTES.LEAVES_REQUEST}
-            element={<RequestFormPage kind="leave" />}
+            element={<RequestFormPage key="leave-form" kind="leave" />}
           />
           <Route
             path={ROUTES.PERMISSIONS}
-            element={<RequestsPage kind="permission" />}
+            element={
+              <RequestsPage
+                key="permission"
+                kind="permission"
+                showTeamRequests={demoRole === "team-lead"}
+              />
+            }
           />
           <Route
             path={ROUTES.PERMISSIONS_REQUEST}
-            element={<RequestFormPage kind="permission" />}
+            element={<RequestFormPage key="permission-form" kind="permission" />}
           />
-          <Route path={ROUTES.WFH} element={<RequestsPage kind="wfh" />} />
+          <Route
+            path={ROUTES.WFH}
+            element={
+              <RequestsPage
+                key="wfh"
+                kind="wfh"
+                showTeamRequests={demoRole === "team-lead"}
+              />
+            }
+          />
           <Route
             path={ROUTES.WFH_REQUEST}
-            element={<RequestFormPage kind="wfh" />}
+            element={<RequestFormPage key="wfh-form" kind="wfh" />}
           />
           <Route
             path={ROUTES.PERFORMANCE_DASHBOARD}
-            element={<PerformancePage view="dashboard" />}
+            element={<PerformancePage key="perf-dashboard" view="dashboard" />}
           />
           <Route
             path={ROUTES.PERFORMANCE}
-            element={<PerformancePage view="performance" />}
+            element={<PerformancePage key="perf-feedback" view="performance" />}
           />
           <Route
             path={ROUTES.APPRAISALS}
-            element={<PerformancePage view="appraisals" />}
+            element={<PerformancePage key="perf-appraisals" view="appraisals" />}
           />
           <Route
             path={ROUTES.RECRUITMENT_IJP}
@@ -282,6 +314,10 @@ function AppRoutes() {
           <Route
             path={ROUTES.RECRUITMENT_TRAINING}
             element={<TrainingRoute />}
+          />
+          <Route
+            path={ROUTES.ANNOUNCEMENTS_DETAIL}
+            element={<AnnouncementsPage />}
           />
           <Route path={ROUTES.ANNOUNCEMENTS} element={<AnnouncementsPage />} />
           <Route path={ROUTES.PAYROLL} element={<PayrollRoute />} />
@@ -301,7 +337,12 @@ function AppRoutes() {
           <Routes>
             <Route
               path={detailRoute.path}
-              element={<RequestDetailsPage kind={detailRoute.kind} />}
+              element={
+                <RequestDetailsPage
+                  kind={detailRoute.kind}
+                  isTeamLead={demoRole === "team-lead"}
+                />
+              }
             />
           </Routes>
         </RequireAuth>

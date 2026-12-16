@@ -1,16 +1,29 @@
 import Modal from "../../ijp/components/Modal";
+import { formatDate } from "../../ijp/utils/formatters";
 
 export default function ReferralDetailsModal({ referral, job, onClose }) {
   return (
     <Modal
       title="Referral details"
-      subtitle="Review your candidate referral and hiring progress."
+      subtitle={`My Referral${referral.submittedAt ? ` · Submitted ${formatDate(referral.submittedAt)}` : ""}`}
       onClose={onClose}
       width={920}
     >
       <div className="ijp-summary ijp-summary--stack">
-        <span className="ijp-label ijp-label--caps">Referral ID</span>
-        <p className="ijp-summary__line">{referral.referralId}</p>
+        <span className="ijp-label ijp-label--caps">Referred role</span>
+        <p className="ijp-summary__line">
+          {job
+            ? [
+                job.title,
+                job.role,
+                job.experience,
+                job.location,
+                job.employmentType,
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : "Role no longer available"}
+        </p>
       </div>
       <section className="ijp-section">
         <h3>Candidate information</h3>
@@ -31,37 +44,26 @@ export default function ReferralDetailsModal({ referral, job, onClose }) {
             <dt>Relationship</dt>
             <dd>{referral.relationship}</dd>
           </div>
-          {referral.recommendationReason && (
-            <div>
-              <dt>Why they were recommended</dt>
-              <dd>{referral.recommendationReason}</dd>
-            </div>
-          )}
-          {referral.resumeName && (
-            <div>
-              <dt>Resume</dt>
-              <dd>{referral.resumeName}</dd>
-            </div>
-          )}
         </dl>
       </section>
       <section className="ijp-section">
-        <h3>Referred position</h3>
-        <div className="ijp-role-box">
-          <strong>{job?.title ?? "Role no longer available"}</strong>
-          {job && (
-            <span>
-              {job.role} · {job.location} · {job.employmentType}
-            </span>
+        <h3>Submitted referral</h3>
+        <div className="ijp-answer">
+          <span className="ijp-label ijp-label--caps">
+            Why are they a good fit?
+          </span>
+          <p className="ijp-text">{referral.recommendationReason || "—"}</p>
+          {referral.resumeName && (
+            <span className="ijp-text">Resume: {referral.resumeName}</span>
           )}
         </div>
       </section>
-      <div className="referral-last-update">
-        <strong>Last update</strong>
-        <span>
+      <div className="ijp-next">
+        <span className="ijp-label ijp-label--caps">Next step</span>
+        <p>
           {referral.lastUpdated ?? referral.submittedAt} ·{" "}
           {referral.updateNote ?? `Status: ${referral.status}`}
-        </span>
+        </p>
       </div>
     </Modal>
   );

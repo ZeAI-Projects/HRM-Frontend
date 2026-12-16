@@ -86,7 +86,7 @@ const REQUEST_GRID_HEADERS: Array<{
   {
     kind: "permission",
     headers: [
-      "Request Title",
+      "Permission Title",
       "Description",
       "Date",
       "Time From",
@@ -316,7 +316,7 @@ describe("sortable request and performance grids", () => {
       "Month",
       "Attendance",
       "PACE-20 Score",
-      "PACE-20 Percentage",
+      "PACE-20%",
       "TL Feedback",
       "HR Feedback",
       "Action",
@@ -338,7 +338,7 @@ describe("sortable request and performance grids", () => {
     expect(columnText(".performance-table", 4)[0]).toBe("Pending");
 
     clickSort("HR Feedback");
-    expect(columnText(".performance-table", 5)[0]).toBe("Not sent");
+    expect(columnText(".performance-table", 5)[0]).toBe("Pending");
   });
 
   it("sorts the four Appraisals columns in both directions", () => {

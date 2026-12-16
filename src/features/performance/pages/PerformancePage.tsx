@@ -3,10 +3,12 @@ import type { ReactNode } from "react";
 import {
   BarChartSquareIcon,
   CalendarIcon,
+  CheckIcon,
   CloseIcon,
   TrendLineIcon,
 } from "@/assets/icons";
 import { createPortal } from "react-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { DateFilterInput } from "@/components/common/DateFilterInput";
 import { PageBackButton } from "@/components/common/PageBackButton";
 import { PaginationControls } from "@/components/common/PaginationControls";
@@ -14,6 +16,7 @@ import { SortableTableHeader } from "@/components/common/SortableTableHeader";
 import { ROUTES } from "@/constants/routes";
 import { PERFORMANCE_FEEDBACK_RECORDS } from "@/features/performance/data/performanceFeedback.data";
 import { performanceDashboardService } from "@/features/performance/services/performanceDashboardService";
+import { openAppraisalPdf } from "@/features/performance/utils/appraisalPdf";
 import type {
   PerformanceDashboardData,
   PerformanceMonth,
@@ -43,16 +46,16 @@ interface PerformancePageProps {
 }
 
 const APPRAISALS = [
-  { type: "Salary Revision", appraisal: "10%", by: "Alex Martin", created: "27 Jul 2026" },
-  { type: "Promotion", appraisal: "Senior Manager", by: "Alex Martin", created: "12 May 2026" },
-  { type: "Salary Revision", appraisal: "5%", by: "Alex Martin", created: "10 March 2026" },
-  { type: "Salary Revision", appraisal: "2%", by: "Alex Martin", created: "05 Jan 2026" },
-  { type: "Salary Revision", appraisal: "3%", by: "Alex Martin", created: "15 Dec 2026" },
-  { type: "Promotion", appraisal: "Manager", by: "Alex Martin", created: "13 Dec 2026" },
-  { type: "Salary Revision", appraisal: "4%", by: "Alex Martin", created: "12 Dec 2026" },
-  { type: "Salary Revision", appraisal: "6%", by: "Alex Martin", created: "08 Nov 2026" },
-  { type: "Salary Revision", appraisal: "7%", by: "Alex Martin", created: "22 Oct 2026" },
-  { type: "Promotion", appraisal: "Senior Associate", by: "Alex Martin", created: "19 Sep 2026" },
+  { type: "Salary Revision", appraisal: "10%", by: "Gray Williams", created: "27 Jul 2026" },
+  { type: "Promotion", appraisal: "Senior Manager", by: "Gray Williams", created: "12 May 2026" },
+  { type: "Salary Revision", appraisal: "5%", by: "Gray Williams", created: "10 March 2026" },
+  { type: "Salary Revision", appraisal: "2%", by: "Gray Williams", created: "05 Jan 2026" },
+  { type: "Salary Revision", appraisal: "3%", by: "Gray Williams", created: "15 Dec 2026" },
+  { type: "Promotion", appraisal: "Manager", by: "Gray Williams", created: "13 Dec 2026" },
+  { type: "Salary Revision", appraisal: "4%", by: "Gray Williams", created: "12 Dec 2026" },
+  { type: "Salary Revision", appraisal: "6%", by: "Gray Williams", created: "08 Nov 2026" },
+  { type: "Salary Revision", appraisal: "7%", by: "Gray Williams", created: "22 Oct 2026" },
+  { type: "Promotion", appraisal: "Senior Associate", by: "Gray Williams", created: "19 Sep 2026" },
 ] as const;
 
 const ALL_APPRAISALS: Array<{ type: "Salary Revision" | "Promotion"; appraisal: string; by: string; created: string }> =
@@ -61,7 +64,7 @@ for (let index = 11; index <= 90; index += 1) {
   ALL_APPRAISALS.push({
     type: index % 4 === 0 ? "Promotion" : "Salary Revision",
     appraisal: index % 4 === 0 ? "Manager" : `${(index % 8) + 2}%`,
-    by: "Alex Martin",
+    by: "Gray Williams",
     created: `0${(index % 9) + 1} Oct 2026`,
   });
 }
@@ -112,6 +115,10 @@ function GridFilterPopover({
   const [position, setPosition] = useState<{ top: number; left: number } | null>(
     null,
   );
+  const appShell = triggerRef.current?.closest(".app-shell");
+  const isEmployee = appShell
+    ? appShell.classList.contains("app-shell--employee")
+    : true;
   const popoverId = `grid-filter-${label.toLowerCase()}`;
 
   useLayoutEffect(() => {
@@ -216,7 +223,7 @@ function GridFilterPopover({
           <aside
             id={popoverId}
             ref={popoverRef}
-            className="grid-filter-popover"
+            className={`grid-filter-popover ${isEmployee ? "employee-portal" : ""}`.trim()}
             role="dialog"
             aria-label={`${label} filters`}
             style={{
@@ -340,29 +347,76 @@ function PerformanceDashboard() {
   );
 }
 
+const FULL_MONTH_LABELS: Record<string, string> = {
+  Jan: "January",
+  Feb: "February",
+  Mar: "March",
+  Apr: "April",
+  May: "May",
+  Jun: "June",
+  Jul: "July",
+  Aug: "August",
+  Sep: "September",
+  Oct: "October",
+  Nov: "November",
+  Dec: "December",
+};
+
+function formatBreakdownScore(value: number, max: number): string {
+  const formatted = Number.isInteger(value) ? String(value) : String(Number(value.toFixed(1)));
+  return `${formatted} / ${max}`;
+}
+
+function formatBreakdownPercentage(value: number, max: number, weight: number): string {
+  const pct = (value / max) * weight;
+  return `${Number.isInteger(pct) ? String(pct) : Number(pct.toFixed(1))}%`;
+}
+
 function PerformanceDashboardContent({ data }: { data: PerformanceDashboardData }) {
   const months = data.months;
   const firstMonth = months[0];
   const lastMonth = months[months.length - 1];
+  const completedMonths = months.filter(
+    (month) => month.teamLead > 0 || month.hr > 0,
+  );
+  const referenceMonth =
+    completedMonths[completedMonths.length - 1] ?? lastMonth;
   const dateRange =
     firstMonth.year === lastMonth.year
       ? `${firstMonth.label} to ${lastMonth.label} ${lastMonth.year}`
       : `${firstMonth.label} ${firstMonth.year} to ${lastMonth.label} ${lastMonth.year}`;
+  const latestPaceTotal =
+    referenceMonth.attendance +
+    referenceMonth.delivery +
+    referenceMonth.quality +
+    referenceMonth.teamLead +
+    referenceMonth.hr;
+  const latestPaceOutOf20 = Number.isInteger(latestPaceTotal)
+    ? String(latestPaceTotal)
+    : Number(latestPaceTotal.toFixed(1));
+  const productivityPercentage = Math.round((referenceMonth.delivery / 5) * 100);
+  const attendancePercentage = Math.round(
+    (months.reduce((sum, month) => sum + month.attendance, 0) /
+      (months.length * 5)) *
+      100,
+  );
+  const latestMonthName =
+    FULL_MONTH_LABELS[referenceMonth.label] ?? referenceMonth.label;
 
   return (
     <>
       <section className="performance-dashboard__kpis" aria-label="Performance score summary">
         <article className="performance-dashboard__kpi card">
           <span className="performance-dashboard__kpi-icon"><BarChartSquareIcon /></span>
-          <div><h2>OVERALL PERFORMANCE PERCENTAGE</h2><strong>88%</strong><p>PACE-20 · 17.5 / 20</p></div>
+          <div><h2>OVERALL PERFORMANCE PERCENTAGE</h2><strong>{referenceMonth.pacePercentage}%</strong><p>PACE-20 · {latestPaceOutOf20} / 20</p></div>
         </article>
         <article className="performance-dashboard__kpi card">
           <span className="performance-dashboard__kpi-icon"><TrendLineIcon /></span>
-          <div><h2>PRODUCTIVITY PERCENTAGE</h2><strong>80%</strong><p>From Production / Delivery · 4 / 5</p></div>
+          <div><h2>PRODUCTIVITY PERCENTAGE</h2><strong>{productivityPercentage}%</strong><p>From Production / Delivery · {referenceMonth.delivery} / 5</p></div>
         </article>
         <article className="performance-dashboard__kpi card">
           <span className="performance-dashboard__kpi-icon" aria-hidden="true"><CalendarIcon /></span>
-          <div><h2>ATTENDANCE PERCENTAGE</h2><strong>94%</strong><p>For last 6 months</p></div>
+          <div><h2>ATTENDANCE PERCENTAGE</h2><strong>{attendancePercentage}%</strong><p>For last {data.period} months</p></div>
         </article>
       </section>
 
@@ -415,7 +469,7 @@ function PerformanceDashboardContent({ data }: { data: PerformanceDashboardData 
         <SectionHeading
           icon={<FeedbackIcon />}
           title="Latest Feedback"
-          subtitle="Review month: October 2026."
+          subtitle={`Review month: ${latestMonthName} ${referenceMonth.year}.`}
           id="latest-feedback-title"
         />
         <span className="performance-dashboard__completed">Completed</span>
@@ -471,36 +525,45 @@ function TrendChart({
   const activeMonthKey = activeTooltipMonth
     ? `${activeTooltipMonth.year}-${activeTooltipMonth.label}`
     : null;
-  const activeIsReferenceMonth =
-    activeTooltipMonth?.label === "Oct" && activeTooltipMonth.year === 2026;
   const activeBreakdown = !activeTooltipMonth
     ? []
-    : activeIsReferenceMonth
+    : activeTooltipMonth.label === "Oct" && activeTooltipMonth.year === 2026
       ? breakdown
       : [
-        {
-          label: "Attendance & Punctuality",
-          score: `${activeTooltipMonth.attendance} / 5`,
-          percentage: `${((activeTooltipMonth.attendance / 5) * 25).toFixed(1)}%`,
-        },
-        {
-          label: "Production / Delivery",
-          score: `${activeTooltipMonth.delivery} / 5`,
-          percentage: `${((activeTooltipMonth.delivery / 5) * 25).toFixed(1)}%`,
-        },
-        {
-          label: "Quality",
-          score: `${activeTooltipMonth.quality} / 5`,
-          percentage: `${((activeTooltipMonth.quality / 5) * 25).toFixed(1)}%`,
-        },
-      ];
+          {
+            label: "Attendance & Punctuality",
+            score: formatBreakdownScore(activeTooltipMonth.attendance, 5),
+            percentage: formatBreakdownPercentage(activeTooltipMonth.attendance, 5, 25),
+          },
+          {
+            label: "Production / Delivery",
+            score: formatBreakdownScore(activeTooltipMonth.delivery, 5),
+            percentage: formatBreakdownPercentage(activeTooltipMonth.delivery, 5, 25),
+          },
+          {
+            label: "Quality",
+            score: formatBreakdownScore(activeTooltipMonth.quality, 5),
+            percentage: formatBreakdownPercentage(activeTooltipMonth.quality, 5, 25),
+          },
+          {
+            label: "Team Lead Review",
+            score: formatBreakdownScore(activeTooltipMonth.teamLead, 2),
+            percentage: formatBreakdownPercentage(activeTooltipMonth.teamLead, 2, 10),
+          },
+          {
+            label: "HR Review",
+            score: formatBreakdownScore(activeTooltipMonth.hr, 3),
+            percentage: formatBreakdownPercentage(activeTooltipMonth.hr, 3, 15),
+          },
+        ];
   const paceScore = activeTooltipMonth
-    ? activeIsReferenceMonth
-      ? `${breakdown.reduce(
-          (total, item) => total + Number(item.score.split("/")[0].trim()),
-          0,
-        ).toFixed(1)} / 20`
-      : `${((activeTooltipMonth.pacePercentage / 100) * 20).toFixed(1)} / 20`
+    ? `${(
+        activeTooltipMonth.attendance +
+        activeTooltipMonth.delivery +
+        activeTooltipMonth.quality +
+        activeTooltipMonth.teamLead +
+        activeTooltipMonth.hr
+      ).toFixed(1)} / 20`
     : "";
 
   useLayoutEffect(() => {
@@ -1070,6 +1133,9 @@ function toDateInputValue(value: string): string {
 }
 
 function FeedbackGrid() {
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const feedbackMonth = searchParams.get("feedbackMonth");
   const [search, setSearch] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
   const [tlFilter, setTlFilter] = useState("all");
@@ -1085,6 +1151,30 @@ function FeedbackGrid() {
   const [selected, setSelected] = useState<PerformanceFeedbackRecord | null>(
     null,
   );
+  useEffect(() => {
+    setFilterOpen(false);
+  }, [location.pathname]);
+  useEffect(() => {
+    if (!feedbackMonth) return;
+    const feedbackRecord = PERFORMANCE_FEEDBACK_RECORDS.find(
+      (record) => record.month === feedbackMonth,
+    );
+    if (feedbackRecord) setSelected(feedbackRecord);
+  }, [feedbackMonth]);
+  function openFeedbackRecord(record: PerformanceFeedbackRecord) {
+    setSelected(record);
+    const nextSearchParams = new URLSearchParams(searchParams);
+    nextSearchParams.set("feedbackMonth", record.month);
+    setSearchParams(nextSearchParams);
+  }
+  function closeFeedback() {
+    setSelected(null);
+    if (feedbackMonth) {
+      const nextSearchParams = new URLSearchParams(searchParams);
+      nextSearchParams.delete("feedbackMonth");
+      setSearchParams(nextSearchParams, { replace: true });
+    }
+  }
   const filtered = useMemo(
     () =>
       PERFORMANCE_FEEDBACK_RECORDS.filter(
@@ -1199,7 +1289,17 @@ function FeedbackGrid() {
                 <DateFilterInput
                   ariaLabel="Feedback start date"
                   value={draftStartDateFilter}
-                  onChange={setDraftStartDateFilter}
+                  max={draftEndDateFilter || undefined}
+                  onChange={(nextStartDate) => {
+                    setDraftStartDateFilter(nextStartDate);
+                    if (
+                      nextStartDate &&
+                      draftEndDateFilter &&
+                      nextStartDate > draftEndDateFilter
+                    ) {
+                      setDraftEndDateFilter("");
+                    }
+                  }}
                 />
               </label>
               <label>
@@ -1207,7 +1307,17 @@ function FeedbackGrid() {
                 <DateFilterInput
                   ariaLabel="Feedback end date"
                   value={draftEndDateFilter}
-                  onChange={setDraftEndDateFilter}
+                  min={draftStartDateFilter || undefined}
+                  onChange={(nextEndDate) => {
+                    setDraftEndDateFilter(nextEndDate);
+                    if (
+                      nextEndDate &&
+                      draftStartDateFilter &&
+                      nextEndDate < draftStartDateFilter
+                    ) {
+                      setDraftStartDateFilter("");
+                    }
+                  }}
                 />
               </label>
               <label>
@@ -1246,7 +1356,7 @@ function FeedbackGrid() {
                 {renderSortHeader("Month", "month")}
                 {renderSortHeader("Attendance", "attendance")}
                 {renderSortHeader("PACE-20 Score", "paceScore")}
-                {renderSortHeader("PACE-20 Percentage", "percentage")}
+                {renderSortHeader("PACE-20%", "percentage")}
                 {renderSortHeader("TL Feedback", "teamLead")}
                 {renderSortHeader("HR Feedback", "hr")}
                 <th>Action</th>
@@ -1254,11 +1364,25 @@ function FeedbackGrid() {
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.month} onClick={() => setSelected(row)}>
-                  <td>{row.month}</td><td>{row.attendance}</td><td>{row.paceScore}</td><td>{row.percentage}</td>
+                <tr key={row.month} onClick={() => openFeedbackRecord(row)}>
+                  <td>
+                    <button
+                      type="button"
+                      className="performance-table__title-link"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        openFeedbackRecord(row);
+                      }}
+                    >
+                      {row.month}
+                    </button>
+                  </td>
+                  <td>{row.attendance}</td>
+                  <td>{row.paceScore}</td>
+                  <td>{row.percentage}</td>
                   <td><FeedbackStatusBadge status={row.teamLead.status} /></td>
                   <td><FeedbackStatusBadge status={row.hr.status} /></td>
-                  <td><button type="button" className="btn-secondary performance-view-details" onClick={(event) => { event.stopPropagation(); setSelected(row); }}>View Details</button></td>
+                  <td><button type="button" className="btn-secondary performance-view-details" onClick={(event) => { event.stopPropagation(); openFeedbackRecord(row); }}>View Details</button></td>
                 </tr>
               ))}
             </tbody>
@@ -1271,10 +1395,14 @@ function FeedbackGrid() {
       </section>
 
       {selected && (
-        <FeedbackModal record={selected} onClose={() => setSelected(null)} />
+        <FeedbackModal record={selected} onClose={closeFeedback} />
       )}
     </div>
   );
+}
+
+function feedbackStatusTextClass(status: FeedbackReviewStatus): string {
+  return `feedback-status-text feedback-status-text--${status.toLowerCase().replace(/\s+/g, "-")}`;
 }
 
 function ReviewFeedbackSection({
@@ -1288,35 +1416,40 @@ function ReviewFeedbackSection({
 }) {
   const statusLabel = feedbackStatusLabel(stage.status, "Pending Review");
   const fieldPrefix = role === "Team Lead" ? "TEAM LEAD" : "HR";
+  const statusToneClass = feedbackStatusTextClass(stage.status);
 
   return (
     <>
       <h3>{title}</h3>
-      <div className="feedback-detail-grid">
+      <div className="feedback-detail-card">
         {stage.status === "Completed" ? (
           <>
-            <label>
-              <span>FEEDBACK BY</span>
-              <strong>{stage.feedback.reviewer}</strong>
-            </label>
-            <label>
-              <span>{fieldPrefix} REVIEW SCORE</span>
-              <strong>{stage.feedback.score}</strong>
-            </label>
-            <label>
-              <span>{fieldPrefix} REVIEW STATUS</span>
-              <FeedbackStatusBadge status={stage.status} />
-            </label>
-            <label className="feedback-detail-wide">
+            <div className="feedback-detail-card__meta">
+              <div className="feedback-detail-card__cell">
+                <span>FEEDBACK BY</span>
+                <strong>{stage.feedback.reviewer}</strong>
+              </div>
+              <div className="feedback-detail-card__cell">
+                <span>{fieldPrefix} REVIEW SCORE</span>
+                <strong>{stage.feedback.score}</strong>
+              </div>
+              <div className="feedback-detail-card__cell">
+                <span>{fieldPrefix} REVIEW STATUS</span>
+                <strong className={statusToneClass}>{stage.status}</strong>
+              </div>
+            </div>
+            <div className="feedback-detail-card__desc">
               <span>{fieldPrefix} FEEDBACK DESCRIPTION</span>
               <p>{stage.feedback.description}</p>
-            </label>
+            </div>
           </>
         ) : (
-          <label className="feedback-detail-status">
-            <span>{fieldPrefix} REVIEW STATUS</span>
-            <FeedbackStatusBadge status={stage.status} label={statusLabel} />
-          </label>
+          <div className="feedback-detail-card__meta feedback-detail-card__meta--single">
+            <div className="feedback-detail-card__cell">
+              <span>{fieldPrefix} REVIEW STATUS</span>
+              <strong className={statusToneClass}>{statusLabel}</strong>
+            </div>
+          </div>
         )}
       </div>
     </>
@@ -1370,13 +1503,13 @@ function FeedbackFlow({
               className={`${feedbackStatusClass(stage.status)} feedback-flow__icon`}
               aria-hidden="true"
             >
-              {stage.status === "Completed"
-                ? "✓"
-                : stage.status === "Rejected"
-                  ? "×"
-                  : stage.status === "Pending"
-                    ? "!"
-                    : "–"}
+              {stage.status === "Completed" ? (
+                <CheckIcon />
+              ) : stage.status === "Rejected" ? (
+                "×"
+              ) : (
+                <span aria-hidden="true" />
+              )}
             </i>
             <b>{title}</b>
             <small
@@ -1415,7 +1548,9 @@ function FeedbackModal({
           <div className="performance-feedback-modal__header-actions">
             <div className="performance-feedback-modal__current-status">
               <span>Current Review Status</span>
-              <FeedbackStatusBadge status={overallStatus} />
+              <strong className={feedbackStatusTextClass(overallStatus)}>
+                {overallStatus}
+              </strong>
             </div>
             <button type="button" onClick={onClose} aria-label="Close">×</button>
           </div>
@@ -1432,47 +1567,19 @@ function FeedbackModal({
             <label><span>Quality</span><strong>{record.quality}</strong></label>
             <label>
               <span>Team Lead Review</span>
-              {record.teamLead.status === "Completed" ? (
-                <strong>{reviewStageSummary(record.teamLead)}</strong>
-              ) : (
-                <FeedbackStatusBadge
-                  status={record.teamLead.status}
-                  label={reviewStageSummary(record.teamLead)}
-                />
-              )}
+              <strong>{reviewStageSummary(record.teamLead)}</strong>
             </label>
             <label>
               <span>HR Review (maximum 3)</span>
-              {record.hr.status === "Completed" ? (
-                <strong>{reviewStageSummary(record.hr)}</strong>
-              ) : (
-                <FeedbackStatusBadge
-                  status={record.hr.status}
-                  label={reviewStageSummary(record.hr)}
-                />
-              )}
+              <strong>{reviewStageSummary(record.hr)}</strong>
             </label>
             <label>
               <span>PACE-20 Total (out of 20)</span>
-              {allReviewsCompleted ? (
-                <strong>{record.paceScore}</strong>
-              ) : (
-                <FeedbackStatusBadge
-                  status={overallStatus}
-                  label={incompleteLabel}
-                />
-              )}
+              <strong>{allReviewsCompleted ? record.paceScore : incompleteLabel}</strong>
             </label>
             <label>
               <span>PACE-20 Percentage</span>
-              {allReviewsCompleted ? (
-                <strong>{record.percentage}</strong>
-              ) : (
-                <FeedbackStatusBadge
-                  status={overallStatus}
-                  label={incompleteLabel}
-                />
-              )}
+              <strong>{allReviewsCompleted ? record.percentage : incompleteLabel}</strong>
             </label>
           </div>
           <ReviewFeedbackSection
@@ -1490,6 +1597,7 @@ function FeedbackModal({
 }
 
 function AppraisalsGrid() {
+  const location = useLocation();
   const [filterOpen, setFilterOpen] = useState(false);
   const [search, setSearch] = useState("");
   const defaultFilters = {
@@ -1502,7 +1610,27 @@ function AppraisalsGrid() {
   const [draftFilters, setDraftFilters] = useState(defaultFilters);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<AppraisalSort | null>(null);
-  const [selectedAppraisal, setSelectedAppraisal] = useState<AppraisalRecord | null>(null);
+  const pdfUrlsRef = useRef<string[]>([]);
+
+  useEffect(() => {
+    setFilterOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const createdUrls = pdfUrlsRef.current;
+    return () => {
+      if (typeof URL.revokeObjectURL === "function") {
+        createdUrls.forEach((url) => URL.revokeObjectURL(url));
+      }
+    };
+  }, []);
+
+  function handleOpenAppraisalPdf(record: AppraisalRecord) {
+    const url = openAppraisalPdf(record);
+    if (url) {
+      pdfUrlsRef.current.push(url);
+    }
+  }
   const filtered = ALL_APPRAISALS.filter((row) => {
     const createdDate = toDateInputValue(row.created);
     return (
@@ -1579,8 +1707,16 @@ function AppraisalsGrid() {
                 <DateFilterInput
                   ariaLabel="Appraisals start date"
                   value={draftFilters.startDate}
+                  max={draftFilters.endDate || undefined}
                   onChange={(startDate) =>
-                    setDraftFilters({ ...draftFilters, startDate })
+                    setDraftFilters((current) => ({
+                      ...current,
+                      startDate,
+                      endDate:
+                        startDate && current.endDate && startDate > current.endDate
+                          ? ""
+                          : current.endDate,
+                    }))
                   }
                 />
               </label>
@@ -1589,8 +1725,16 @@ function AppraisalsGrid() {
                 <DateFilterInput
                   ariaLabel="Appraisals end date"
                   value={draftFilters.endDate}
+                  min={draftFilters.startDate || undefined}
                   onChange={(endDate) =>
-                    setDraftFilters({ ...draftFilters, endDate })
+                    setDraftFilters((current) => ({
+                      ...current,
+                      endDate,
+                      startDate:
+                        endDate && current.startDate && endDate < current.startDate
+                          ? ""
+                          : current.startDate,
+                    }))
                   }
                 />
               </label>
@@ -1622,7 +1766,7 @@ function AppraisalsGrid() {
                   }
                 >
                   <option value="all">Select</option>
-                  <option value="Alex Martin">Alex Martin</option>
+                  <option value="Gray Williams">Gray Williams</option>
                 </select>
               </label>
             </GridFilterPopover>
@@ -1631,7 +1775,7 @@ function AppraisalsGrid() {
         <div className="performance-table-wrap">
           <table className="performance-table appraisal-table">
             <thead><tr>{renderSortHeader("Appraisal Type", "type")}{renderSortHeader("Appraisal", "appraisal")}{renderSortHeader("Appraised By", "by")}{renderSortHeader("Created At", "created")}<SortableTableHeader label="Action" sortable={false} /></tr></thead>
-            <tbody>{rows.map((row) => <tr key={`${row.type}-${row.created}-${row.appraisal}`}><td>{row.type}</td><td>{row.appraisal}</td><td>{row.by}</td><td>{row.created}</td><td><button type="button" className="btn-secondary performance-view-details" onClick={() => setSelectedAppraisal(row)}>View Details</button></td></tr>)}</tbody>
+            <tbody>{rows.map((row) => <tr key={`${row.type}-${row.created}-${row.appraisal}`} onClick={() => handleOpenAppraisalPdf(row)}><td>{row.type}</td><td>{row.appraisal}</td><td>{row.by}</td><td>{row.created}</td><td><button type="button" className="btn-secondary performance-view-details" onClick={(event) => { event.stopPropagation(); handleOpenAppraisalPdf(row); }}>View Details</button></td></tr>)}</tbody>
           </table>
         </div>
         <div className="performance-pagination">
@@ -1639,24 +1783,6 @@ function AppraisalsGrid() {
           <PaginationControls page={page} pageCount={pageCount} onPageChange={setPage} />
         </div>
       </section>
-      {selectedAppraisal && (
-        <div className="performance-modal-backdrop" role="presentation" onMouseDown={() => setSelectedAppraisal(null)}>
-          <section className="performance-feedback-modal" role="dialog" aria-modal="true" aria-labelledby="appraisal-modal-title" onMouseDown={(event) => event.stopPropagation()}>
-            <header>
-              <div><h2 id="appraisal-modal-title">Appraisal Details</h2><p>Employee appraisal record.</p></div>
-              <button type="button" onClick={() => setSelectedAppraisal(null)} aria-label="Close">×</button>
-            </header>
-            <div className="performance-feedback-modal__body">
-              <div className="performance-summary-grid">
-                <label><span>Appraisal Type</span><strong>{selectedAppraisal.type}</strong></label>
-                <label><span>Appraisal</span><strong>{selectedAppraisal.appraisal}</strong></label>
-                <label><span>Appraised By</span><strong>{selectedAppraisal.by}</strong></label>
-                <label><span>Created At</span><strong>{selectedAppraisal.created}</strong></label>
-              </div>
-            </div>
-          </section>
-        </div>
-      )}
     </div>
   );
 }

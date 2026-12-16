@@ -47,9 +47,9 @@ export default function InternalJobPostingPage({ onBack, initialTab = 'postings'
       </div>
 
       {tab === 'postings' ? (
-        <JobPostingsTab list={postings} onView={(job) => setModal({ type: 'details', job })} onApply={(job) => setModal({ type: 'apply', job })} />
+        <JobPostingsTab key="postings" list={postings} onView={(job) => setModal({ type: 'details', job })} onApply={(job) => setModal({ type: 'apply', job })} />
       ) : (
-        <MyApplicationsTab list={applications} onView={(application) => setModal({ type: 'application', application })} />
+        <MyApplicationsTab key="applications" list={applications} onView={(application) => setModal({ type: 'application', application })} />
       )}
 
       {modal?.type === 'details' && (

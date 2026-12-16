@@ -1,0 +1,789 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import {
+  CalendarIcon,
+  CheckIcon,
+  ClockIcon,
+  CloseIcon,
+  SunIcon,
+} from "@/assets/icons";
+import { DateFilterInput } from "@/components/common/DateFilterInput";
+import { PaginationControls } from "@/components/common/PaginationControls";
+import { SortableTableHeader } from "@/components/common/SortableTableHeader";
+import { StatusBanner } from "@/components/common/StatusBanner";
+import type {
+  ApprovalState,
+  EmployeeRequest,
+  RequestKind,
+} from "@/features/requests/types/request.types";
+import { formatRequestTime } from "@/features/requests/utils/formatRequestTime";
+import { teamRequestService } from "@/features/teamLead/services/teamRequestService";
+import "./TeamRequestsPage.css";
+
+const PAGE_SIZE = 10;
+
+type TeamSortKey =
+  | "employeeName"
+  | "title"
+  | "description"
+  | "leaveType"
+  | "startDate"
+  | "endDate"
+  | "startTime"
+  | "endTime"
+  | "hours"
+  | "teamLeadApproval"
+  | "hrApproval";
+
+interface TeamSort {
+  key: TeamSortKey;
+  direction: "ascending" | "descending";
+}
+
+interface TeamRequestsPageProps {
+  kind: RequestKind;
+}
+
+const STATUS_OPTIONS: ApprovalState[] = [
+  "Pending",
+  "Approved",
+  "Rejected",
+  "Not sent",
+];
+
+const TEAM_PAGE_DETAILS: Record<
+  RequestKind,
+  { title: string; subtitle: string; searchPlaceholder: string }
+> = {
+  leave: {
+    title: "Leave Requests",
+    subtitle: "10 requests per page · Review leave dates and approval progress",
+    searchPlaceholder:
+      "Search by employee name, id, leave title or description",
+  },
+  permission: {
+    title: "Permission Requests",
+    subtitle:
+      "10 requests per page · Review submitted permission requests and approval progress",
+    searchPlaceholder: "Search by employee name, id and description",
+  },
+  wfh: {
+    title: "WFH Requests",
+    subtitle:
+      "10 requests per page · Review submitted WFH requests and approval progress",
+    searchPlaceholder: "Search by employee name, id and description",
+  },
+};
+
+function formatDate(date: string): string {
+  if (!date) return "—";
+  return new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function getSortValue(
+  request: EmployeeRequest,
+  key: TeamSortKey,
+): string | number {
+  switch (key) {
+    case "employeeName":
+      return request.employeeName;
+    case "title":
+      return request.title;
+    case "description":
+      return request.description;
+    case "leaveType":
+      return request.leaveType ?? "";
+    case "startDate":
+      return request.startDate;
+    case "endDate":
+      return request.endDate;
+    case "startTime":
+      return request.startTime ?? "";
+    case "endTime":
+      return request.endTime ?? "";
+    case "hours":
+      return request.hours ?? 0;
+    case "teamLeadApproval":
+      return request.teamLeadApproval;
+    case "hrApproval":
+      return request.hrApproval;
+  }
+}
+
+function StatusPill({ state }: { state: ApprovalState }) {
+  const className = state.toLowerCase().replace(" ", "-");
+  return (
+    <span className={`request-status request-status--${className}`}>
+      {state}
+    </span>
+  );
+}
+
+function DecisionActions({
+  request,
+  disabled,
+  onDecision,
+}: {
+  request: EmployeeRequest;
+  disabled: boolean;
+  onDecision: (
+    request: EmployeeRequest,
+    decision: "Approved" | "Rejected",
+  ) => void;
+}) {
+  const pending = request.teamLeadApproval === "Pending";
+  return (
+    <div className="request-action-icons">
+      <button
+        type="button"
+        className="team-request-decision team-request-decision--approve"
+        aria-label={`Approve ${request.title}`}
+        title="Approve"
+        disabled={!pending || disabled}
+        onClick={(event) => {
+          event.stopPropagation();
+          onDecision(request, "Approved");
+        }}
+      >
+        <CheckIcon />
+      </button>
+      <button
+        type="button"
+        className="team-request-decision team-request-decision--reject"
+        aria-label={`Reject ${request.title}`}
+        title="Reject"
+        disabled={!pending || disabled}
+        onClick={(event) => {
+          event.stopPropagation();
+          onDecision(request, "Rejected");
+        }}
+      >
+        <CloseIcon />
+      </button>
+    </div>
+  );
+}
+
+export function TeamRequestsPage({ kind }: TeamRequestsPageProps) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [requests, setRequests] = useState<EmployeeRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [updatingRequestId, setUpdatingRequestId] = useState<string | null>(
+    null,
+  );
+  const [search, setSearch] = useState("");
+  const [startDateFilter, setStartDateFilter] = useState("");
+  const [endDateFilter, setEndDateFilter] = useState("");
+  const [leaveTypeFilter, setLeaveTypeFilter] = useState("all");
+  const [teamLeadFilter, setTeamLeadFilter] = useState("all");
+  const [hrFilter, setHrFilter] = useState("all");
+  const [appliedStartDateFilter, setAppliedStartDateFilter] = useState("");
+  const [appliedEndDateFilter, setAppliedEndDateFilter] = useState("");
+  const [appliedLeaveTypeFilter, setAppliedLeaveTypeFilter] = useState("all");
+  const [appliedTeamLeadFilter, setAppliedTeamLeadFilter] = useState("all");
+  const [appliedHrFilter, setAppliedHrFilter] = useState("all");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<TeamSort | null>(null);
+
+  const loadRequests = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setRequests(await teamRequestService.getTeamRequests(kind));
+    } catch (loadError) {
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : "Could not load team requests.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [kind]);
+
+  useEffect(() => {
+    void loadRequests();
+  }, [loadRequests]);
+
+  const filteredRequests = useMemo(() => {
+    const normalizedSearch = search.trim().toLowerCase();
+    return requests.filter((request) => {
+      const matchesSearch =
+        !normalizedSearch ||
+        `${request.employeeName} ${request.employeeId} ${request.title} ${request.description}`
+          .toLowerCase()
+          .includes(normalizedSearch);
+      const matchesStart =
+        !appliedStartDateFilter || request.startDate >= appliedStartDateFilter;
+      const matchesEnd =
+        !appliedEndDateFilter || request.endDate <= appliedEndDateFilter;
+      const matchesType =
+        kind !== "leave" ||
+        appliedLeaveTypeFilter === "all" ||
+        request.leaveType === appliedLeaveTypeFilter;
+      const matchesTeamLead =
+        appliedTeamLeadFilter === "all" ||
+        request.teamLeadApproval === appliedTeamLeadFilter;
+      const matchesHr =
+        kind === "permission" ||
+        appliedHrFilter === "all" ||
+        request.hrApproval === appliedHrFilter;
+      return (
+        matchesSearch &&
+        matchesStart &&
+        matchesEnd &&
+        matchesType &&
+        matchesTeamLead &&
+        matchesHr
+      );
+    });
+  }, [
+    appliedEndDateFilter,
+    appliedHrFilter,
+    appliedLeaveTypeFilter,
+    appliedStartDateFilter,
+    appliedTeamLeadFilter,
+    kind,
+    requests,
+    search,
+  ]);
+
+  const sortedRequests = useMemo(() => {
+    if (!sort) return filteredRequests;
+    const direction = sort.direction === "ascending" ? 1 : -1;
+    return [...filteredRequests].sort((left, right) => {
+      const leftValue = getSortValue(left, sort.key);
+      const rightValue = getSortValue(right, sort.key);
+      const comparison =
+        typeof leftValue === "number" && typeof rightValue === "number"
+          ? leftValue - rightValue
+          : String(leftValue).localeCompare(String(rightValue));
+      return comparison * direction;
+    });
+  }, [filteredRequests, sort]);
+
+  const pageCount = Math.max(1, Math.ceil(sortedRequests.length / PAGE_SIZE));
+  const visibleRequests = sortedRequests.slice(
+    (page - 1) * PAGE_SIZE,
+    page * PAGE_SIZE,
+  );
+  const details = TEAM_PAGE_DETAILS[kind];
+  const pendingCount = requests.filter(
+    (request) => request.teamLeadApproval === "Pending",
+  ).length;
+  const approvedCount = requests.filter(
+    (request) => request.teamLeadApproval === "Approved",
+  ).length;
+  const rejectedCount = requests.filter(
+    (request) => request.teamLeadApproval === "Rejected",
+  ).length;
+
+  function toggleSort(key: TeamSortKey) {
+    setPage(1);
+    setSort((current) => {
+      if (!current || current.key !== key) {
+        return { key, direction: "ascending" };
+      }
+      if (current.direction === "ascending") {
+        return { key, direction: "descending" };
+      }
+      return null;
+    });
+  }
+
+  function sortHeader(label: string, key: TeamSortKey) {
+    return (
+      <SortableTableHeader
+        label={label}
+        direction={sort?.key === key ? sort.direction : null}
+        onSort={() => toggleSort(key)}
+      />
+    );
+  }
+
+  function openRequestDetails(request: EmployeeRequest) {
+    if (kind === "permission") return;
+    const listRoute = kind === "leave" ? "/leaves" : "/wfh";
+    navigate(`${listRoute}/${encodeURIComponent(request.id)}`, {
+      state: {
+        backgroundLocation: location,
+        requestView: "team",
+        teamRequest: true,
+      },
+    });
+  }
+
+  async function updateApproval(
+    request: EmployeeRequest,
+    decision: "Approved" | "Rejected",
+  ) {
+    if (updatingRequestId) return;
+    setUpdatingRequestId(request.id);
+    setError(null);
+    try {
+      const updated = await teamRequestService.updateTeamLeadApproval(
+        request.id,
+        decision,
+      );
+      setRequests((current) =>
+        current.map((item) => (item.id === updated.id ? updated : item)),
+      );
+    } catch (updateError) {
+      setError(
+        updateError instanceof Error
+          ? updateError.message
+          : "Could not update the team request.",
+      );
+    } finally {
+      setUpdatingRequestId(null);
+    }
+  }
+
+  function clearFilters() {
+    setStartDateFilter("");
+    setEndDateFilter("");
+    setLeaveTypeFilter("all");
+    setTeamLeadFilter("all");
+    setHrFilter("all");
+    setAppliedStartDateFilter("");
+    setAppliedEndDateFilter("");
+    setAppliedLeaveTypeFilter("all");
+    setAppliedTeamLeadFilter("all");
+    setAppliedHrFilter("all");
+    setPage(1);
+  }
+
+  function applyFilters() {
+    setAppliedStartDateFilter(startDateFilter);
+    setAppliedEndDateFilter(endDateFilter);
+    setAppliedLeaveTypeFilter(leaveTypeFilter);
+    setAppliedTeamLeadFilter(teamLeadFilter);
+    setAppliedHrFilter(hrFilter);
+    setPage(1);
+    setFilterOpen(false);
+  }
+
+  function openFilters() {
+    setStartDateFilter(appliedStartDateFilter);
+    setEndDateFilter(appliedEndDateFilter);
+    setLeaveTypeFilter(appliedLeaveTypeFilter);
+    setTeamLeadFilter(appliedTeamLeadFilter);
+    setHrFilter(appliedHrFilter);
+    setFilterOpen(true);
+  }
+
+  return (
+    <section className={`team-requests team-requests--${kind}`}>
+      <div
+        className="team-request-summary-grid"
+        aria-label="Team request status"
+      >
+        <article className="team-request-summary-card card">
+          <span
+            className="request-summary-card__icon team-request-summary-card__icon--total"
+            aria-hidden="true"
+          >
+            <CalendarIcon />
+          </span>
+          <div>
+            <h2>Total Requests</h2>
+            <p>Team {kind === "wfh" ? "WFH" : kind} requests</p>
+          </div>
+          <strong className="team-request-summary-card__total">
+            {requests.length}
+          </strong>
+        </article>
+        <article className="team-request-summary-card card">
+          <span
+            className="request-summary-card__icon team-request-summary-card__icon--approved"
+            aria-hidden="true"
+          >
+            <CheckIcon />
+          </span>
+          <div>
+            <h2>Approved</h2>
+            <p>Approved by TL</p>
+          </div>
+          <strong className="team-request-summary-card__approved">
+            {approvedCount}
+          </strong>
+        </article>
+        <article className="team-request-summary-card card">
+          <span
+            className="request-summary-card__icon team-request-summary-card__icon--rejected"
+            aria-hidden="true"
+          >
+            <CloseIcon />
+          </span>
+          <div>
+            <h2>Rejected</h2>
+            <p>Rejected by TL</p>
+          </div>
+          <strong className="team-request-summary-card__rejected">
+            {rejectedCount}
+          </strong>
+        </article>
+        <article className="team-request-summary-card card">
+          <span
+            className="request-summary-card__icon team-request-summary-card__icon--pending"
+            aria-hidden="true"
+          >
+            <ClockIcon />
+          </span>
+          <div>
+            <h2>Pending</h2>
+            <p>Awaiting for TL action</p>
+          </div>
+          <strong className="team-request-summary-card__pending">
+            {pendingCount}
+          </strong>
+        </article>
+      </div>
+
+      <section className="requests-panel card" aria-label={details.title}>
+        <div className="requests-panel__heading">
+          <div>
+            <h2>{details.title}</h2>
+            <p>{details.subtitle}</p>
+          </div>
+          <div className="requests-panel__tools">
+            <label className="requests-search">
+              <span className="sr-only">Search team requests</span>
+              <span className="requests-search__icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <circle
+                    cx="11"
+                    cy="11"
+                    r="7"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                  />
+                  <path
+                    d="m16.5 16.5 4 4"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+                placeholder={details.searchPlaceholder}
+              />
+            </label>
+            <button
+              type="button"
+              className="requests-filter-btn"
+              onClick={openFilters}
+              aria-label="Filter requests"
+              title="Filter"
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 5h16M7 12h10M10 19h4"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        {error && (
+          <StatusBanner
+            tone="error"
+            message={error}
+            actionLabel={loading ? undefined : "Retry"}
+            onAction={loading ? undefined : () => void loadRequests()}
+          />
+        )}
+
+        {loading ? (
+          <div className="card loading-state" role="status" aria-live="polite">
+            <div className="spinner" aria-hidden="true" />
+            <p>Loading team requests...</p>
+          </div>
+        ) : error && requests.length === 0 ? null : filteredRequests.length ===
+          0 ? (
+          <div className="requests-empty" role="status">
+            <span className="requests-empty__icon" aria-hidden="true">
+              <SunIcon />
+            </span>
+            <h3>
+              {requests.length
+                ? "No requests match these filters"
+                : "No team requests yet"}
+            </h3>
+            <p>
+              {requests.length
+                ? "Try changing the search text or filters."
+                : "Team requests will appear here when members submit them."}
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="requests-table-wrap">
+              <table
+                className={`requests-table team-requests-table team-requests-table--${kind}`}
+              >
+                <thead>
+                  <tr>
+                    {sortHeader("Employee", "employeeName")}
+                    {sortHeader(
+                      kind === "leave"
+                        ? "Leave Title"
+                        : kind === "wfh"
+                          ? "Request Title"
+                          : "Request Title",
+                      "title",
+                    )}
+                    {sortHeader("Description", "description")}
+                    {kind === "leave" && sortHeader("Leave Type", "leaveType")}
+                    {kind === "leave" ? (
+                      <>
+                        {sortHeader("Leave From", "startDate")}
+                        {sortHeader("Leave To", "endDate")}
+                      </>
+                    ) : kind === "wfh" ? (
+                      <>
+                        {sortHeader("Start Date", "startDate")}
+                        {sortHeader("End Date", "endDate")}
+                      </>
+                    ) : (
+                      <>
+                        {sortHeader("Date", "startDate")}
+                        {sortHeader("From", "startTime")}
+                        {sortHeader("To", "endTime")}
+                        {sortHeader("Duration", "hours")}
+                      </>
+                    )}
+                    {sortHeader("TL Approval", "teamLeadApproval")}
+                    {kind !== "permission" &&
+                      sortHeader("HR Approval", "hrApproval")}
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleRequests.map((request) => {
+                    const isLink = kind !== "permission";
+                    return (
+                      <tr
+                        key={request.id}
+                        className={
+                          isLink
+                            ? "requests-table__row"
+                            : "team-requests-table__row"
+                        }
+                        role={isLink ? "link" : undefined}
+                        tabIndex={isLink ? 0 : undefined}
+                        aria-label={
+                          isLink ? `View ${request.title} details` : undefined
+                        }
+                        onClick={
+                          isLink ? () => openRequestDetails(request) : undefined
+                        }
+                        onKeyDown={
+                          isLink
+                            ? (event) => {
+                                if (
+                                  event.target === event.currentTarget &&
+                                  (event.key === "Enter" || event.key === " ")
+                                ) {
+                                  event.preventDefault();
+                                  openRequestDetails(request);
+                                }
+                              }
+                            : undefined
+                        }
+                      >
+                        <td className="team-requests-table__employee">
+                          <strong>{request.employeeName}</strong>
+                          <small>{request.employeeId}</small>
+                        </td>
+                        <td className="requests-table__title">
+                          {request.title}
+                        </td>
+                        <td className="requests-table__description">
+                          {request.description}
+                        </td>
+                        {kind === "leave" && (
+                          <td>{request.leaveType ?? "—"}</td>
+                        )}
+                        {kind === "leave" || kind === "wfh" ? (
+                          <>
+                            <td>{formatDate(request.startDate)}</td>
+                            <td>{formatDate(request.endDate)}</td>
+                          </>
+                        ) : (
+                          <>
+                            <td>{formatDate(request.startDate)}</td>
+                            <td>{formatRequestTime(request.startTime)}</td>
+                            <td>{formatRequestTime(request.endTime)}</td>
+                            <td>{request.hours ?? "—"} h</td>
+                          </>
+                        )}
+                        <td>
+                          <StatusPill state={request.teamLeadApproval} />
+                        </td>
+                        {kind !== "permission" && (
+                          <>
+                            <td>
+                              <StatusPill state={request.hrApproval} />
+                            </td>
+                          </>
+                        )}
+                        <td>
+                          <DecisionActions
+                            request={request}
+                            disabled={updatingRequestId !== null}
+                            onDecision={(selected, decision) =>
+                              void updateApproval(selected, decision)
+                            }
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="requests-pagination">
+              <span>
+                Showing{" "}
+                {Math.min((page - 1) * PAGE_SIZE + 1, filteredRequests.length)}–
+                {Math.min(page * PAGE_SIZE, filteredRequests.length)} of{" "}
+                {filteredRequests.length} requests
+              </span>
+              <PaginationControls
+                page={page}
+                pageCount={pageCount}
+                onPageChange={setPage}
+              />
+            </div>
+          </>
+        )}
+
+        {filterOpen && (
+          <aside
+            className="request-filter-drawer"
+            role="dialog"
+            aria-label="Filter requests"
+          >
+            <div className="request-filter-drawer__head">
+              <h2>Filter</h2>
+              <button
+                type="button"
+                onClick={() => setFilterOpen(false)}
+                aria-label="Close filter"
+              >
+                ×
+              </button>
+            </div>
+            <div className="request-filter-drawer__grid">
+              <label>
+                <span>{kind === "leave" ? "Leave From" : "Start Date"}</span>
+                <DateFilterInput
+                  ariaLabel={
+                    kind === "leave" ? "Leave from date" : "Start date"
+                  }
+                  value={startDateFilter}
+                  onChange={setStartDateFilter}
+                />
+              </label>
+              <label>
+                <span>{kind === "leave" ? "Leave To" : "End Date"}</span>
+                <DateFilterInput
+                  ariaLabel={kind === "leave" ? "Leave to date" : "End date"}
+                  value={endDateFilter}
+                  onChange={setEndDateFilter}
+                />
+              </label>
+              {kind === "leave" && (
+                <label>
+                  <span>Leave Type</span>
+                  <select
+                    value={leaveTypeFilter}
+                    onChange={(event) => setLeaveTypeFilter(event.target.value)}
+                  >
+                    <option value="all">Select</option>
+                    <option value="Casual">Casual</option>
+                    <option value="Sick">Sick</option>
+                    <option value="Earned">Earned</option>
+                    <option value="Marriage">Marriage</option>
+                    <option value="Paternity">Paternity</option>
+                    <option value="Maternity">Maternity</option>
+                  </select>
+                </label>
+              )}
+              <label>
+                <span>TL Approval</span>
+                <select
+                  value={teamLeadFilter}
+                  onChange={(event) => setTeamLeadFilter(event.target.value)}
+                >
+                  <option value="all">Select</option>
+                  {STATUS_OPTIONS.map((status) => (
+                    <option key={status} value={status}>
+                      {status}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {kind !== "permission" && (
+                <label>
+                  <span>HR Approval</span>
+                  <select
+                    value={hrFilter}
+                    onChange={(event) => setHrFilter(event.target.value)}
+                  >
+                    <option value="all">Select</option>
+                    {STATUS_OPTIONS.map((status) => (
+                      <option key={status} value={status}>
+                        {status}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+            <div className="request-filter-drawer__actions">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={clearFilters}
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={applyFilters}
+              >
+                Apply Filter
+              </button>
+            </div>
+          </aside>
+        )}
+      </section>
+    </section>
+  );
+}

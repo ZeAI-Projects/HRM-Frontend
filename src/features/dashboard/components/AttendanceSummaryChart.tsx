@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type {
   AttendanceRangeKey,
   AttendanceRangeStats,
@@ -7,6 +8,7 @@ interface AttendanceSummaryChartProps {
   activeRange: AttendanceRangeKey;
   ranges: Record<AttendanceRangeKey, AttendanceRangeStats>;
   onChangeRange: (range: AttendanceRangeKey) => void;
+  summaryMode?: "full" | "present-leaves";
 }
 
 const RANGE_OPTIONS: { key: AttendanceRangeKey; label: string }[] = [
@@ -15,17 +17,32 @@ const RANGE_OPTIONS: { key: AttendanceRangeKey; label: string }[] = [
   { key: "12m", label: "Last 12 months" },
 ];
 
+function formatDayCount(count: number): string {
+  return `${count} ${count === 1 ? "day" : "days"}`;
+}
+
 export function AttendanceSummaryChart({
   activeRange,
   ranges,
   onChangeRange,
+  summaryMode = "full",
 }: AttendanceSummaryChartProps) {
+  const [showLopInfo, setShowLopInfo] = useState(false);
   const current = ranges[activeRange];
-  const total = Math.max(1, current.presentDays + current.onLeaveDays + current.absentDays);
+  const isPresentLeavesOnly = summaryMode === "present-leaves";
+  const combinedLeaveDays = current.onLeaveDays + current.absentDays;
+  const total = Math.max(1, current.presentDays + combinedLeaveDays);
   const presentDeg = (current.presentDays / total) * 360;
   const leaveDeg = presentDeg + (current.onLeaveDays / total) * 360;
+  const leavesDisplayText =
+    current.leaveSummaryText ?? formatDayCount(combinedLeaveDays);
 
-  const ringGradient = `conic-gradient(
+  const ringGradient = isPresentLeavesOnly
+    ? `conic-gradient(
+    #7038DF 0deg ${presentDeg}deg,
+    #C4B5FD ${presentDeg}deg 360deg
+  )`
+    : `conic-gradient(
     #7038DF 0deg ${presentDeg}deg,
     #C4B5FD ${presentDeg}deg ${leaveDeg}deg,
     #E5E1F2 ${leaveDeg}deg 360deg
@@ -60,25 +77,62 @@ export function AttendanceSummaryChart({
           <div className="donut-stat-row">
             <span className="legend-dot legend-dot--primary" aria-hidden="true" />
             <span className="donut-stat-label">Present</span>
-            <strong>{current.presentDays} days</strong>
+            <strong>{formatDayCount(current.presentDays)}</strong>
           </div>
-          <div className="donut-stat-row">
-            <span className="legend-dot legend-dot--soft" aria-hidden="true" />
-            <span className="donut-stat-label">On leave</span>
-            <strong>{current.onLeaveDays} days</strong>
-          </div>
-          <div className="donut-stat-row">
-            <span className="legend-dot legend-dot--muted" aria-hidden="true" />
-            <span className="donut-stat-label">Absent</span>
-            <strong>{current.absentDays} days</strong>
-          </div>
+          {isPresentLeavesOnly ? (
+            <div className="donut-stat-row">
+              <span className="legend-dot legend-dot--soft" aria-hidden="true" />
+              <span className="donut-stat-label donut-stat-label--with-info">
+                <span>Leaves</span>
+                <span
+                  className="summary-info-wrap"
+                  onMouseEnter={() => setShowLopInfo(true)}
+                  onMouseLeave={() => setShowLopInfo(false)}
+                >
+                  <button
+                    type="button"
+                    className="summary-info-btn"
+                    aria-label="Number inside brackets shows LOP days"
+                    title="Number inside brackets shows LOP days"
+                    onFocus={() => setShowLopInfo(true)}
+                    onBlur={() => setShowLopInfo(false)}
+                  >
+                    i
+                  </button>
+                  {showLopInfo && (
+                    <span className="summary-info-tooltip" role="tooltip">
+                      Number inside brackets shows LOP days
+                    </span>
+                  )}
+                </span>
+              </span>
+              <strong>{leavesDisplayText}</strong>
+            </div>
+          ) : (
+            <>
+              <div className="donut-stat-row">
+                <span className="legend-dot legend-dot--soft" aria-hidden="true" />
+                <span className="donut-stat-label">On leave</span>
+                <strong>{current.onLeaveDays} days</strong>
+              </div>
+              <div className="donut-stat-row">
+                <span className="legend-dot legend-dot--muted" aria-hidden="true" />
+                <span className="donut-stat-label">Absent</span>
+                <strong>{current.absentDays} days</strong>
+              </div>
+            </>
+          )}
         </div>
 
         <div
           className="donut-ring"
           style={{ background: ringGradient }}
           role="img"
-          aria-label={`Attendance summary: ${current.presentDays} days present, ${current.onLeaveDays} days on leave, ${current.absentDays} days absent out of ${current.totalWorkdays} workdays.`}
+          aria-label={
+            isPresentLeavesOnly
+              ? `Attendance summary: ${formatDayCount(current.presentDays)} present, ${leavesDisplayText} leaves out of ${current.totalWorkdays} workdays.`
+              : `Attendance summary: ${current.presentDays} days present, ${current.onLeaveDays} days on leave, ${current.absentDays} days absent out of ${current.totalWorkdays} workdays.`
+          }
         >
           <div className="donut-ring__hole">
             <strong>{current.totalWorkdays}</strong>

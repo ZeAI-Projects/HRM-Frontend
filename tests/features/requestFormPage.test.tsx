@@ -271,9 +271,9 @@ describe("leave request page", () => {
       act(() => buttons.forEach((button) => button.click()));
 
       expect(showPicker).toHaveBeenCalledTimes(count);
-      expect(inputs[0]?.min).toBe(getMinimumRequestDate(kind));
+      expect(inputs[0]?.min).toBe("");
       if (kind !== "permission") {
-        expect(inputs[1]?.min).toBe(getMinimumRequestDate(kind));
+        expect(inputs[1]?.min).toBe("");
       }
     },
   );

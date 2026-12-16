@@ -23,6 +23,7 @@ export interface AttendanceRangeStats {
   presentDays: number;
   onLeaveDays: number;
   absentDays: number;
+  leaveSummaryText?: string;
   totalWorkdays: number;
   onTimeClockIns: number;
   onTimeTotal: number;

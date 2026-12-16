@@ -6,6 +6,8 @@ import "./DateFilterInput.css";
 interface DateFilterInputProps {
   ariaLabel: string;
   value: string;
+  min?: string;
+  max?: string;
   onChange: (value: string) => void;
 }
 
@@ -23,6 +25,8 @@ function formatSelectedDate(value: string): string {
 export function DateFilterInput({
   ariaLabel,
   value,
+  min,
+  max,
   onChange,
 }: DateFilterInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -49,6 +53,8 @@ export function DateFilterInput({
         type="date"
         aria-label={ariaLabel}
         aria-valuetext={value ? formatSelectedDate(value) : "No date selected"}
+        min={min}
+        max={max}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />

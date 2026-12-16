@@ -1,12 +1,15 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import { dashboardService } from "@/features/dashboard/services/dashboardService";
+import { INITIAL_NOTIFICATIONS } from "@/services/api/endpoints";
 import type {
   AttendanceRangeKey,
   DashboardSnapshot,
+  NotificationItem,
 } from "@/features/dashboard/types/dashboard.types";
 
 interface DashboardState {
   snapshot: DashboardSnapshot | null;
+  notifications: NotificationItem[];
   loading: boolean;
   actionLoading: boolean;
   error: string | null;
@@ -17,6 +20,7 @@ interface DashboardState {
 
 const initialState: DashboardState = {
   snapshot: null,
+  notifications: INITIAL_NOTIFICATIONS.map((item) => ({ ...item })),
   loading: false,
   actionLoading: false,
   error: null,
@@ -28,6 +32,13 @@ const initialState: DashboardState = {
 export const fetchDashboard = createAsyncThunk("dashboard/fetch", async () => {
   return dashboardService.getDashboard();
 });
+
+export const fetchNotifications = createAsyncThunk(
+  "dashboard/fetchNotifications",
+  async () => {
+    return dashboardService.getNotifications();
+  },
+);
 
 export const performClockIn = createAsyncThunk("dashboard/clockIn", async () => {
   await dashboardService.clockIn();
@@ -80,6 +91,13 @@ const dashboardSlice = createSlice({
       .addCase(fetchDashboard.fulfilled, (state, action) => {
         state.loading = false;
         state.snapshot = action.payload;
+        state.notifications = action.payload.notifications;
+      })
+      .addCase(fetchNotifications.fulfilled, (state, action) => {
+        state.notifications = action.payload;
+        if (state.snapshot) {
+          state.snapshot.notifications = action.payload;
+        }
       })
       .addCase(fetchDashboard.rejected, (state, action) => {
         state.loading = false;
@@ -91,6 +109,7 @@ const dashboardSlice = createSlice({
       .addCase(performClockIn.fulfilled, (state, action) => {
         state.actionLoading = false;
         state.snapshot = action.payload;
+        state.notifications = action.payload.notifications;
       })
       .addCase(performClockIn.rejected, (state, action) => {
         state.actionLoading = false;
@@ -102,6 +121,7 @@ const dashboardSlice = createSlice({
       .addCase(performToggleBreak.fulfilled, (state, action) => {
         state.actionLoading = false;
         state.snapshot = action.payload;
+        state.notifications = action.payload.notifications;
       })
       .addCase(performToggleBreak.rejected, (state, action) => {
         state.actionLoading = false;
@@ -113,6 +133,7 @@ const dashboardSlice = createSlice({
       .addCase(performClockOut.fulfilled, (state, action) => {
         state.actionLoading = false;
         state.snapshot = action.payload;
+        state.notifications = action.payload.notifications;
       })
       .addCase(performClockOut.rejected, (state, action) => {
         state.actionLoading = false;
@@ -120,13 +141,16 @@ const dashboardSlice = createSlice({
       })
       .addCase(performResetAttendance.fulfilled, (state, action) => {
         state.snapshot = action.payload;
+        state.notifications = action.payload.notifications;
       })
       .addCase(markAllNotifsRead.fulfilled, (state, action) => {
+        state.notifications = action.payload;
         if (state.snapshot) {
           state.snapshot.notifications = action.payload;
         }
       })
       .addCase(markNotifRead.fulfilled, (state, action) => {
+        state.notifications = action.payload;
         if (state.snapshot) {
           state.snapshot.notifications = action.payload;
         }

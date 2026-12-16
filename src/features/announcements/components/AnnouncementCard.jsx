@@ -7,9 +7,16 @@ function formatAnnouncementDate(date) {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
-export default function AnnouncementCard({ announcement }) {
+export default function AnnouncementCard({
+  announcement,
+  highlighted = false,
+}) {
   return (
-    <article className="announcement-card">
+    <article
+      id={`announcement-${announcement.id}`}
+      data-highlighted={highlighted ? "true" : undefined}
+      className={`announcement-card${highlighted ? " is-highlighted" : ""}`}
+    >
       <header className="announcement-card__header">
         <div className="announcement-card__author">
           <span className="announcement-card__avatar" aria-hidden="true">

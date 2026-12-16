@@ -1,0 +1,626 @@
+.app-shell--employee .app-main h1 {
+  font-family: var(--font-sans) !important;
+  font-size: 28px !important;
+  font-weight: 800 !important;
+  line-height: 1.12 !important;
+  letter-spacing: -0.02em !important;
+}
+
+.app-shell--employee .app-main {
+  padding-top: 26px;
+}
+
+.app-shell--employee .app-main > .dashboard-page,
+.app-shell--employee .app-main > .requests-page,
+.app-shell--employee .app-main > .performance-page,
+.app-shell--employee .app-main > .performance-dashboard,
+.app-shell--employee .app-main > .announcements-page,
+.app-shell--employee .app-main > .holidays-page,
+.app-shell--employee .app-main > .payroll-page,
+.app-shell--employee .app-main > .policies-page,
+.app-shell--employee .app-main > .offboarding-request-page,
+.app-shell--employee .app-main > .profile-page,
+.app-shell--employee .app-main > .ijp,
+.app-shell--employee .app-main > .request-form-page {
+  width: calc(100% - 28px) !important;
+  margin: 6px auto 0 !important;
+}
+
+.app-shell--employee
+  :is(
+    .announcements-page__heading,
+    .requests-page__heading,
+    .request-form-heading,
+    .performance-heading,
+    .performance-dashboard__heading,
+    .holidays-page__header,
+    .payroll-page__header,
+    .policies-page__header,
+    .offboarding-request-heading,
+    .profile-page__header,
+    .ijp-header
+  ) {
+  min-height: 46px;
+  margin-bottom: 6px !important;
+  align-items: center;
+  gap: 20px;
+}
+
+.app-shell--employee
+  :is(
+    .requests-page__heading,
+    .request-form-heading,
+    .performance-heading,
+    .performance-dashboard__heading,
+    .holidays-page__header,
+    .payroll-page__header,
+    .policies-page__header,
+    .offboarding-request-heading,
+    .profile-page__header,
+    .ijp-header
+  )
+  .page-back-button {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  margin-left: 2px;
+  margin-right: -2px;
+}
+
+.app-shell--employee .ijp {
+  padding: 0 0 48px;
+}
+
+.app-shell--employee .ijp-header .ijp-icon-btn--lg,
+.app-shell--employee .holidays-page__back,
+.app-shell--employee .payroll-page__back,
+.app-shell--employee .policies-page__back,
+.app-shell--employee .offboarding-request-heading .page-back-button,
+.app-shell--employee .profile-page__back {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  margin-left: 2px;
+  margin-right: -2px;
+}
+
+.app-shell--employee
+  :is(
+    .ijp-header .ijp-icon-btn--lg,
+    .holidays-page__back,
+    .payroll-page__back,
+    .policies-page__back,
+    .announcements-page__title .page-back-button,
+    .offboarding-request-heading .page-back-button,
+    .profile-page__back
+  )
+  svg {
+  width: 20px;
+  height: 20px;
+}
+
+.app-shell--employee
+  :is(
+    .ijp-header__sub,
+    .announcements-page__heading p,
+    .holidays-page__heading p,
+    .payroll-page__header p,
+    .policies-page__header p,
+    .offboarding-request-heading p,
+    .profile-page__header p
+  ) {
+  margin: 5px 0 0;
+  color: var(--color-text-muted);
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.app-shell--employee .payroll-page {
+  padding: 0 0 48px;
+}
+
+.app-shell--employee .announcements-page__heading {
+  justify-content: space-between;
+}
+
+.app-shell--employee .announcements-page__title {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+
+.app-shell--employee .announcements-page__title .page-back-button {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  margin-left: 2px;
+  margin-right: -2px;
+}
+
+.app-shell--employee .training-page .training-catalog {
+  margin-top: 22px;
+}
+
+.app-shell--employee h2 {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.app-shell--employee h3,
+.app-shell--employee h4 {
+  font-family: var(--font-sans);
+  line-height: 1.35;
+}
+
+.app-shell--employee input,
+.app-shell--employee select,
+.app-shell--employee textarea,
+.app-shell--employee button,
+.employee-portal input,
+.employee-portal select,
+.employee-portal button {
+  font-family: var(--font-sans);
+}
+
+/* Keep form textareas static with internal scrolling */
+.app-shell--employee
+  :is(
+    textarea,
+    .request-form-field textarea,
+    .offboarding-field textarea,
+    .profile-form-field textarea,
+    .ijp-textarea,
+    .training-modal textarea
+  ) {
+  resize: none;
+  overflow-y: auto;
+}
+
+/* Hide visible vertical scrollbars inside Employee popups/modals without blocking scroll */
+.app-shell--employee
+  :is(
+    .header-popover,
+    .notif-popover__list,
+    [role="dialog"],
+    [role="dialog"] *,
+    .request-details-backdrop,
+    .performance-modal-backdrop,
+    .policies-modal__overlay,
+    .policies-modal__content,
+    .ijp-overlay,
+    .ijp-modal__body,
+    .offboarding-confirmation-overlay,
+    .request-filter-drawer,
+    .request-detail-drawer
+  ),
+.employee-portal,
+.employee-portal * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.app-shell--employee .header-popover::-webkit-scrollbar,
+.app-shell--employee .notif-popover__list::-webkit-scrollbar,
+.app-shell--employee [role="dialog"]::-webkit-scrollbar,
+.app-shell--employee [role="dialog"] *::-webkit-scrollbar,
+.app-shell--employee .request-details-backdrop::-webkit-scrollbar,
+.app-shell--employee .request-details-card::-webkit-scrollbar,
+.app-shell--employee .request-details-card *::-webkit-scrollbar,
+.app-shell--employee .performance-modal-backdrop::-webkit-scrollbar,
+.app-shell--employee .policies-modal__overlay::-webkit-scrollbar,
+.app-shell--employee .policies-modal__content::-webkit-scrollbar,
+.app-shell--employee .ijp-overlay::-webkit-scrollbar,
+.app-shell--employee .ijp-modal__body::-webkit-scrollbar,
+.app-shell--employee .offboarding-confirmation-overlay::-webkit-scrollbar,
+.app-shell--employee .request-filter-drawer::-webkit-scrollbar,
+.app-shell--employee .request-detail-drawer::-webkit-scrollbar,
+.employee-portal::-webkit-scrollbar,
+.employee-portal *::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.app-shell--employee .notif-popover__list {
+  overflow-y: auto;
+}
+
+/* Universal Employee grid title line vector (Finance & Payroll reference) */
+.app-shell--employee .requests-panel__heading,
+.app-shell--employee .performance-grid-card__head,
+.app-shell--employee .ijp-card__head,
+.app-shell--employee .training-catalog__heading,
+.app-shell--employee .holiday-calendar__heading {
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #eae5f2;
+}
+
+.app-shell--employee .performance-grid-card__head {
+  padding: 20px 24px 14px;
+}
+
+/* Universal Employee filter dimensions & Apply / Clear button styling (EMP Filter SVGs & Finance reference) */
+.app-shell--employee .request-filter-drawer,
+.app-shell--employee .announcement-filter,
+.app-shell--employee .ijp-filter,
+.employee-portal.grid-filter-popover {
+  width: min(450px, calc(100vw - 32px));
+  padding: 18px 24px 20px;
+  border: 1px solid #ded4f4;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgb(36 19 79 / 15%);
+}
+
+.app-shell--employee .request-filter-drawer {
+  max-height: none;
+}
+
+.app-shell--employee .request-filter-drawer__head,
+.app-shell--employee .announcement-filter__header,
+.app-shell--employee .ijp-filter__head,
+.employee-portal.grid-filter-popover .grid-filter-popover__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.app-shell--employee .request-filter-drawer__head h2,
+.app-shell--employee .announcement-filter__header h2,
+.app-shell--employee .ijp-filter__head h3,
+.employee-portal.grid-filter-popover .grid-filter-popover__head h3 {
+  margin: 0;
+  color: #24134f;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.app-shell--employee .request-filter-drawer__head button,
+.app-shell--employee .announcement-filter__close,
+.app-shell--employee .ijp-filter__head button,
+.employee-portal.grid-filter-popover .grid-filter-popover__head button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #77718d;
+  font-size: 18px;
+}
+
+.app-shell--employee .request-filter-drawer__grid,
+.app-shell--employee .announcement-filter__fields,
+.app-shell--employee .ijp-filter__grid,
+.employee-portal.grid-filter-popover .grid-filter-popover__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin-top: 0;
+}
+
+.app-shell--employee .request-filter-drawer label,
+.app-shell--employee .announcement-filter__field,
+.app-shell--employee .ijp-filter .ijp-field,
+.employee-portal.grid-filter-popover .grid-filter-popover__fields label {
+  display: grid;
+  gap: 5px;
+  margin-top: 0;
+  color: #4b4560;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: none;
+}
+
+.app-shell--employee .request-filter-drawer select,
+.app-shell--employee .request-filter-drawer input,
+.app-shell--employee .request-filter-drawer .date-filter-input,
+.app-shell--employee .announcement-filter input,
+.app-shell--employee .ijp-filter .ijp-input,
+.employee-portal.grid-filter-popover .grid-filter-popover__fields select,
+.employee-portal.grid-filter-popover .grid-filter-popover__fields input,
+.employee-portal.grid-filter-popover .date-filter-input {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #ded4f4;
+  border-radius: 8px;
+  background-color: #fbfaff;
+  color: #24134f;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.app-shell--employee .request-filter-drawer select,
+.app-shell--employee .ijp-filter select.ijp-input,
+.employee-portal.grid-filter-popover .grid-filter-popover__fields select {
+  padding-right: 32px;
+}
+
+.app-shell--employee .request-filter-drawer .date-filter-input,
+.employee-portal.grid-filter-popover .date-filter-input {
+  padding: 0;
+}
+
+.app-shell--employee .request-filter-drawer__actions,
+.app-shell--employee .announcement-filter__actions,
+.app-shell--employee .payroll-filter__actions,
+.app-shell--employee .ijp-filter__actions,
+.employee-portal.grid-filter-popover .grid-filter-popover__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.app-shell--employee .announcement-filter__clear,
+.app-shell--employee .announcement-filter__apply,
+.app-shell--employee .payroll-filter__clear,
+.app-shell--employee .payroll-filter__apply,
+.app-shell--employee .ijp-filter__actions .ijp-btn,
+.app-shell--employee .request-filter-drawer__actions .btn-primary,
+.app-shell--employee .request-filter-drawer__actions .btn-secondary,
+.employee-portal.grid-filter-popover .grid-filter-popover__actions button {
+  min-width: 90px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0 16px;
+  border: 1px solid #ded4f4;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+
+.app-shell--employee .request-filter-drawer__actions .btn-secondary,
+.app-shell--employee .announcement-filter__clear,
+.app-shell--employee .ijp-filter__actions .ijp-btn--outline,
+.employee-portal.grid-filter-popover .grid-filter-popover__actions .btn-secondary {
+  background: #ffffff;
+  color: #7038df;
+  border-color: #ded4f4;
+}
+
+.app-shell--employee .request-filter-drawer__actions .btn-primary,
+.app-shell--employee .announcement-filter__apply,
+.app-shell--employee .ijp-filter__actions .ijp-btn--primary,
+.employee-portal.grid-filter-popover .grid-filter-popover__actions .btn-primary {
+  background: #7038df;
+  color: #ffffff;
+  border-color: #7038df;
+  box-shadow: none;
+}
+
+/* ZEKA HRM purple theme styling for all Employee form & HRM dropdowns */
+html body :is(.app-shell--employee, .employee-portal) select:not([multiple]):not([size]) {
+  border-color: var(--color-border-input, #ded4f4);
+  background-color: #fbfaff;
+  color: var(--color-heading, #24134f);
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6l4 4 4-4' stroke='%237038df' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 14px;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    background-color 0.16s ease;
+}
+
+html body :is(.app-shell--employee, .employee-portal) select:not([multiple]):not([size]):hover:not(:disabled) {
+  border-color: #b79ff2;
+  background-color: #f6f2ff;
+}
+
+html body :is(.app-shell--employee, .employee-portal) select:not([multiple]):not([size]):focus,
+html body :is(.app-shell--employee, .employee-portal) select:not([multiple]):not([size]):focus-visible {
+  outline: none;
+  border-color: var(--color-primary, #7038df);
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px rgb(112 56 223 / 14%);
+}
+
+html body :is(.app-shell--employee, .employee-portal) select option {
+  background-color: #ffffff;
+  color: #24134f;
+}
+
+html body :is(.app-shell--employee, .employee-portal) select option:checked {
+  background-color: #f2ebff;
+  color: #5b28c4;
+}
+
+html[data-theme="dark"] body :is(.app-shell--employee, .employee-portal) select:not([multiple]):not([size]) {
+  border-color: var(--color-border-input);
+  background-color: var(--color-surface-subtle);
+  color: var(--color-text);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6l4 4 4-4' stroke='%23b79ff2' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+html[data-theme="dark"] body :is(.app-shell--employee, .employee-portal) select option {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+html body :is(.app-shell--employee, .employee-portal) :is(.request-select, .request-input-with-icon--select) select:not([multiple]):not([size]) {
+  background-image: none;
+  padding-right: 40px;
+}
+
+.app-shell--employee .request-form-page .request-select__chevron,
+.app-shell--employee .request-form-page .request-input-with-icon--select > svg:last-child {
+  color: var(--color-primary, #7038df);
+}
+
+/* Employee WFH grid column header colour (EMP WFH Grid SVG) */
+.app-shell--employee .requests-page--wfh .requests-table th {
+  background: var(--color-pill-bg);
+  color: var(--color-text-muted);
+}
+
+/* Employee Permissions & WFH request forms matching Leaves reference */
+.app-shell--employee
+  .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
+  .request-form-field
+  input,
+.app-shell--employee
+  .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
+  .request-form-field
+  select {
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-input);
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.app-shell--employee
+  .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
+  .request-input-with-icon
+  input,
+.app-shell--employee
+  .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
+  .request-input-with-icon
+  select {
+  padding-left: 42px;
+}
+
+html body
+  .app-shell--employee
+  .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
+  .request-select
+  select,
+html body
+  .app-shell--employee
+  .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
+  .request-input-with-icon--select
+  select {
+  background-image: none;
+  padding-right: 40px;
+}
+
+.app-shell--employee
+  .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
+  .request-date-input
+  input {
+  padding-right: 42px;
+}
+
+.app-shell--employee
+  .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
+  .request-date-input__trigger {
+  right: 10px;
+  width: 28px;
+  height: 28px;
+}
+
+.app-shell--employee
+  .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
+  .request-date-input
+  input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  transform: translateY(-50%);
+}
+
+/* Employee request submitted confirmation popup (Leaves prototype visual) */
+.app-shell--employee
+  .request-form-page
+  .request-modal:not(.request-discard-dialog) {
+  width: min(100%, 465px);
+  min-height: 344px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 32px 32px;
+  background: #ffffff;
+  border: 1px solid #e9e3fa;
+  border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(25, 20, 69, 0.18);
+  text-align: center;
+}
+
+.app-shell--employee
+  .request-form-page
+  .request-modal:not(.request-discard-dialog)
+  .request-modal__icon--success {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 18px;
+  background: #e2f8ed;
+  color: #14804a;
+  box-shadow: 0 0 0 8px rgba(226, 248, 237, 0.55);
+}
+
+.app-shell--employee
+  .request-form-page
+  .request-modal:not(.request-discard-dialog)
+  h2 {
+  font-size: 22px;
+  font-weight: 700;
+  color: #191445;
+  line-height: 1.25;
+}
+
+.app-shell--employee
+  .request-form-page
+  .request-modal:not(.request-discard-dialog)
+  > p {
+  max-width: 340px;
+  margin: 10px auto 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #767194;
+}
+
+.app-shell--employee
+  .request-form-page
+  .request-modal:not(.request-discard-dialog)
+  .request-submitted-status {
+  width: fit-content;
+  margin: 0 auto 24px;
+  padding: 8px 16px;
+  border-radius: 9px;
+  background: #f2ebff;
+  color: #24134f;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.app-shell--employee
+  .request-form-page
+  .request-modal:not(.request-discard-dialog)
+  .request-submitted-status
+  span {
+  width: 8px;
+  height: 8px;
+  background: #f59e0b;
+}
+
+.app-shell--employee
+  .request-form-page
+  .request-modal:not(.request-discard-dialog)
+  .btn-primary {
+  min-width: 140px;
+  height: 42px;
+  padding: 0 28px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}

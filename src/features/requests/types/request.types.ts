@@ -47,4 +47,5 @@ export interface EmployeeRequest extends CreateRequestPayload {
   status: RequestStatus;
   teamLeadApproval: ApprovalState;
   hrApproval: ApprovalState;
+  consumedWfhDays?: number;
 }

@@ -78,11 +78,17 @@
 }
 
 .announcement-card {
+  scroll-margin-top: 96px;
   overflow: hidden;
   border: 1px solid #e6e0f5;
   border-radius: 14px;
   background: #fbfaff;
   box-shadow: 0 2px 8px rgba(30, 25, 75, 0.03);
+}
+
+.announcement-card.is-highlighted {
+  border-color: #7038df;
+  box-shadow: 0 0 0 2px rgba(112, 56, 223, 0.14);
 }
 
 .announcement-card__header {

@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useParams } from "react-router-dom";
+import { PageBackButton } from "@/components/common/PageBackButton";
+import { ROUTES } from "@/constants/routes";
 import AnnouncementCard from "../components/AnnouncementCard";
 import AnnouncementFilterPopover from "../components/AnnouncementFilterPopover";
 import {
@@ -14,6 +17,7 @@ const INITIAL_FILTERS = {
 const EMPTY_FILTERS = { startDate: "", endDate: "" };
 
 export default function AnnouncementsPage() {
+  const { announcementId } = useParams();
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [draftFilters, setDraftFilters] = useState(INITIAL_FILTERS);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -23,6 +27,27 @@ export default function AnnouncementsPage() {
     () => filterAnnouncements(MOCK_ANNOUNCEMENTS, filters),
     [filters],
   );
+  const selectedAnnouncement = announcementId
+    ? MOCK_ANNOUNCEMENTS.find(({ id }) => id === announcementId)
+    : undefined;
+
+  useEffect(() => {
+    setFilterOpen(false);
+  }, [announcementId]);
+
+  useEffect(() => {
+    if (!announcementId || !selectedAnnouncement) return;
+    const isVisibleInCurrentFilter = announcements.some(
+      ({ id }) => id === announcementId,
+    );
+    if (!isVisibleInCurrentFilter) {
+      setFilters(EMPTY_FILTERS);
+      setDraftFilters(EMPTY_FILTERS);
+      return;
+    }
+    const targetCard = document.getElementById(`announcement-${announcementId}`);
+    targetCard?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [announcementId, announcements, selectedAnnouncement]);
 
   useEffect(() => {
     if (!filterOpen) return undefined;
@@ -59,9 +84,15 @@ export default function AnnouncementsPage() {
   return (
     <div className="announcements-page">
       <div className="announcements-page__heading">
-        <div>
-          <h1>Announcements</h1>
-          <p>Stay updated with the latest company news and notices.</p>
+        <div className="announcements-page__title">
+          <PageBackButton
+            to={ROUTES.DASHBOARD}
+            ariaLabel="Back to Dashboard"
+          />
+          <div>
+            <h1>Announcements</h1>
+            <p>Stay updated with the latest company news and notices.</p>
+          </div>
         </div>
         <div className="announcements-page__filter" ref={filterContainerRef}>
           <button
@@ -106,6 +137,7 @@ export default function AnnouncementsPage() {
             <AnnouncementCard
               key={announcement.id}
               announcement={announcement}
+              highlighted={announcement.id === announcementId}
             />
           ))
         ) : (

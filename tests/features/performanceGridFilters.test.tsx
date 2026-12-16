@@ -127,7 +127,7 @@ describe("performance grid filter popovers", () => {
     const dateInputs =
       popover.querySelectorAll<HTMLInputElement>('input[type="date"]');
     changeValue(dateInputs[0], "2026-10-01");
-    changeValue(dateInputs[1], "2026-11-30");
+    changeValue(dateInputs[1], "2026-12-31");
     changeValue(
       popover.querySelectorAll<HTMLSelectElement>("select")[1],
       "Pending",
@@ -148,7 +148,7 @@ describe("performance grid filter popovers", () => {
     const visibleMonths = Array.from(
       container.querySelectorAll("tbody tr"),
     ).map((row) => row.querySelector("td")?.textContent);
-    expect(visibleMonths).toEqual(["November 2026"]);
+    expect(visibleMonths).toEqual(["December 2026"]);
 
     click(getFilterButton("Open feedback filter"));
     const reopenedPopover = getPopover("Feedback filters");
@@ -161,7 +161,7 @@ describe("performance grid filter popovers", () => {
       reopenedPopover.querySelectorAll<HTMLInputElement>(
         'input[type="date"]',
       )[1].value,
-    ).toBe("2026-11-30");
+    ).toBe("2026-12-31");
     expect(
       reopenedPopover.querySelectorAll<HTMLSelectElement>("select")[1],
     ).toHaveProperty("value", "Pending");

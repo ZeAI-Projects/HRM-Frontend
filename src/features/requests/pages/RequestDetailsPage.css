@@ -5,19 +5,38 @@
   display: grid;
   place-items: center;
   padding: 24px;
+  overflow: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   background: rgba(37, 31, 56, 0.42);
+}
+
+.request-details-backdrop::-webkit-scrollbar,
+.request-details-card::-webkit-scrollbar,
+.request-details-card *::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .request-details-card {
   width: min(100%, 810px);
   max-height: min(890px, calc(100vh - 48px));
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   padding: 24px 30px 20px;
   color: var(--color-heading);
   background: #fff;
   border: 1.5px solid #d9ccf6;
   border-radius: 20px;
   box-shadow: 0 24px 70px rgba(37, 31, 56, 0.18);
+}
+
+.request-details-card * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .request-details-card__header {
@@ -154,6 +173,10 @@
 .request-detail-description p {
   margin: 0;
   min-height: 92px;
+  max-height: 180px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
   padding: 20px 24px;
   color: #6f6b7b;
   background: #fbfaff;
@@ -161,6 +184,10 @@
   border-radius: 16px;
   font-size: 14px;
   line-height: 1.6;
+}
+
+.request-detail-approvals {
+  overflow-x: hidden;
 }
 
 .request-detail-approvals ol {
@@ -246,13 +273,17 @@
 .request-detail-approvals
   li.is-not-started
   .request-detail-approval__indicator {
-  color: #8d879a;
+  color: #6b657e;
   background: #f3f0f8;
   border-color: #d9d3e2;
 }
 
 .request-detail-approvals
   li.is-pending
+  .request-detail-approval__indicator
+  > span,
+.request-detail-approvals
+  li.is-not-started
   .request-detail-approval__indicator
   > span {
   width: 8px;
@@ -323,6 +354,41 @@
   margin: 18px 0 0;
   padding-top: 14px;
   border-top: 1px solid #e9e4f0;
+}
+
+.team-request-detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #e9e4f0;
+}
+
+.team-request-detail-actions button {
+  min-width: 116px;
+  min-height: 38px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.team-request-detail-actions__reject {
+  color: #c83f4d;
+  background: #fdebed;
+}
+
+.team-request-detail-actions__approve {
+  color: #238653;
+  background: #e4f7ed;
+}
+
+.team-request-detail-actions button:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .request-details-empty {

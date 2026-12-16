@@ -25,6 +25,7 @@ export const ROUTES = {
   RECRUITMENT_REFERRALS: "/recruitment/referrals",
   RECRUITMENT_TRAINING: "/recruitment/training",
   ANNOUNCEMENTS: "/announcements",
+  ANNOUNCEMENTS_DETAIL: "/announcements/:announcementId",
   PAYROLL: "/payroll",
   POLICIES: "/policies",
   HOLIDAYS: "/holidays",

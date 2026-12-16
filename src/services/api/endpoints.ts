@@ -1,4 +1,6 @@
 import { DEFAULT_EMPLOYEE } from "@/constants/app";
+import { ROUTES } from "@/constants/routes";
+import { MOCK_ANNOUNCEMENTS } from "@/features/announcements/services/mockAnnouncementsData.js";
 import { getDemoRoleConfig } from "@/features/authentication/roles";
 import type {
   AuthSession,
@@ -24,12 +26,14 @@ import type {
   RevokeOffboardingResponse,
 } from "@/features/offboarding/types/offboarding.types";
 import { getPerformanceDashboard } from "@/features/performance/data/performanceDashboard.data";
+import { PERFORMANCE_FEEDBACK_RECORDS } from "@/features/performance/data/performanceFeedback.data";
 import type {
   PerformanceDashboardData,
   PerformancePeriod,
 } from "@/features/performance/types/performanceDashboard.types";
 import type { ApiEndpoint } from "@/types/api";
 import { storageService } from "@/services/storage/localStorage";
+import { MOCK_PAYROLL_SLIPS } from "@/features/payroll/services/mockPayrollData.js";
 
 const STORAGE_KEYS = {
   AUTH: "zeka_auth_session",
@@ -61,9 +65,10 @@ const RANGE_STATS: Record<AttendanceRangeKey, AttendanceRangeStats> = {
       { label: "Fri, 06", hours: 0 },
     ],
     presentDays: 4,
-    onLeaveDays: 0,
+    onLeaveDays: 2,
     absentDays: 0,
-    totalWorkdays: 4,
+    leaveSummaryText: "2(1)",
+    totalWorkdays: 6,
     onTimeClockIns: 3,
     onTimeTotal: 4,
     summaryNote: "Four workdays completed; today's clock-in is pending",
@@ -71,74 +76,45 @@ const RANGE_STATS: Record<AttendanceRangeKey, AttendanceRangeStats> = {
   "3m": {
     label: "Last 3 months",
     bars: [
-      { label: "Aug", hours: 7.9 },
-      { label: "Sep", hours: 8.1 },
-      { label: "Oct", hours: 8.0 },
-      { label: "Nov W1", hours: 7.8 },
-      { label: "Nov W2", hours: 7.6 },
+      { label: "December", hours: 7.8 },
+      { label: "November", hours: 7.7 },
+      { label: "October", hours: 8.0 },
     ],
     presentDays: 58,
     onLeaveDays: 2,
     absentDays: 0,
+    leaveSummaryText: "2(1)",
     totalWorkdays: 60,
     onTimeClockIns: 55,
     onTimeTotal: 60,
     summaryNote: "Consistent 96.7% attendance across the last 3 months",
   },
   "12m": {
-    label: "Last 12 months",
+    label: "Last 12 months (Jan–Dec 2026)",
     bars: [
-      { label: "Q1", hours: 8.0 },
-      { label: "Q2", hours: 7.8 },
-      { label: "Q3", hours: 8.1 },
+      { label: "Jan", hours: 8.0 },
+      { label: "Feb", hours: 7.9 },
+      { label: "Mar", hours: 8.1 },
+      { label: "Apr", hours: 7.8 },
+      { label: "May", hours: 7.8 },
+      { label: "Jun", hours: 7.9 },
+      { label: "Jul", hours: 8.1 },
+      { label: "Aug", hours: 8.0 },
+      { label: "Sep", hours: 8.2 },
       { label: "Oct", hours: 7.9 },
       { label: "Nov", hours: 7.7 },
+      { label: "Dec", hours: 7.8 },
     ],
     presentDays: 228,
     onLeaveDays: 10,
     absentDays: 2,
+    leaveSummaryText: "10(2)",
     totalWorkdays: 240,
     onTimeClockIns: 219,
     onTimeTotal: 240,
     summaryNote: "Annual attendance summary · 228 active workdays recorded",
   },
 };
-
-const INITIAL_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: "notif-1",
-    title: "2027 benefits enrollment opens soon",
-    description:
-      "Review plan options and update your selections starting 10 Nov 2026.",
-    time: "2 hours ago",
-    read: false,
-    route: "/announcements",
-  },
-  {
-    id: "notif-2",
-    title: "Leave approved",
-    description: "Casual leave · 2 days approved by Team Lead Maya Chen.",
-    time: "Yesterday",
-    read: false,
-    route: "/leaves",
-  },
-  {
-    id: "notif-3",
-    title: "Monthly town hall - November",
-    description: "Join the company update on Friday, 13 Nov at 3:00 PM.",
-    time: "2 days ago",
-    read: false,
-    route: "/announcements",
-  },
-  {
-    id: "notif-4",
-    title: "October 2026 salary slip published",
-    description: "Your payslip for October 2026 is ready to view and download.",
-    time: "6 days ago",
-    read: true,
-    route: "/payroll",
-  },
-];
 
 function mockRequest(
   id: string,
@@ -735,6 +711,126 @@ for (let index = 11; index <= 89; index += 1) {
   );
 }
 
+function formatNotificationDate(date: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
+function getRequiredNotificationRequest(
+  id: string,
+  kind: RequestKind,
+): EmployeeRequest {
+  const request = INITIAL_EMPLOYEE_REQUESTS.find(
+    (item) => item.id === id && item.kind === kind,
+  );
+  if (!request) {
+    throw new Error(`Notification mock references missing ${kind} request "${id}".`);
+  }
+  if (request.status !== "Approved") {
+    throw new Error(`Notification mock request "${id}" is not approved.`);
+  }
+  return request;
+}
+
+const leaveApprovalRequest = getRequiredNotificationRequest("leave-2", "leave");
+const permissionApprovalRequest = getRequiredNotificationRequest(
+  "permission-2",
+  "permission",
+);
+const wfhApprovalRequest = getRequiredNotificationRequest("wfh-2", "wfh");
+const novemberFeedback = PERFORMANCE_FEEDBACK_RECORDS.find(
+  (record) => record.month === "November 2026",
+);
+const octoberSalarySlip = MOCK_PAYROLL_SLIPS.find(
+  (slip) => slip.id === "october-2026",
+);
+
+if (!novemberFeedback || !octoberSalarySlip) {
+  throw new Error("Employee notification mock references missing feedback or payroll data.");
+}
+
+export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
+  {
+    id: "notif-1",
+    title: MOCK_ANNOUNCEMENTS[0].title,
+    description: `${MOCK_ANNOUNCEMENTS[0].author} · ${MOCK_ANNOUNCEMENTS[0].department} update.`,
+    time: formatNotificationDate(MOCK_ANNOUNCEMENTS[0].date),
+    read: false,
+    route: `${ROUTES.ANNOUNCEMENTS}/${MOCK_ANNOUNCEMENTS[0].id}`,
+  },
+  {
+    id: "notif-2",
+    title: "Leave approved",
+    description: `${leaveApprovalRequest.title} (${leaveApprovalRequest.leaveType}) approved.`,
+    time: formatNotificationDate(leaveApprovalRequest.startDate),
+    read: false,
+    route: `${ROUTES.LEAVES}/${encodeURIComponent(leaveApprovalRequest.id)}`,
+  },
+  {
+    id: "notif-3",
+    title: MOCK_ANNOUNCEMENTS[1].title,
+    description: `${MOCK_ANNOUNCEMENTS[1].author} · Team event notice.`,
+    time: formatNotificationDate(MOCK_ANNOUNCEMENTS[1].date),
+    read: false,
+    route: `${ROUTES.ANNOUNCEMENTS}/${MOCK_ANNOUNCEMENTS[1].id}`,
+  },
+  {
+    id: "notif-4",
+    title: `${octoberSalarySlip.month} salary slip · ${octoberSalarySlip.status}`,
+    description: `Paid on ${octoberSalarySlip.payDate}.`,
+    time: octoberSalarySlip.payDate,
+    read: true,
+    route: `${ROUTES.PAYROLL}?slipId=${encodeURIComponent(octoberSalarySlip.id)}`,
+  },
+  {
+    id: "notif-5",
+    title: "Permission approved",
+    description: `${permissionApprovalRequest.title} (${permissionApprovalRequest.hours}h) approved.`,
+    time: formatNotificationDate(permissionApprovalRequest.startDate),
+    read: false,
+    route: `${ROUTES.PERMISSIONS}/${encodeURIComponent(permissionApprovalRequest.id)}`,
+  },
+  {
+    id: "notif-6",
+    title: "Work from home approved",
+    description: `${wfhApprovalRequest.title} request approved.`,
+    time: formatNotificationDate(wfhApprovalRequest.startDate),
+    read: false,
+    route: `${ROUTES.WFH}/${encodeURIComponent(wfhApprovalRequest.id)}`,
+  },
+  {
+    id: "notif-7",
+    title: "Performance feedback updated",
+    description: `${novemberFeedback.month} · TL review ${novemberFeedback.teamLead.status.toLowerCase()}.`,
+    time: novemberFeedback.month,
+    read: false,
+    route: `${ROUTES.PERFORMANCE}?feedbackMonth=${encodeURIComponent(novemberFeedback.month)}`,
+  },
+];
+
+function getEmployeeNotifications(): NotificationItem[] {
+  const rawStored = storageService.get<unknown>(STORAGE_KEYS.NOTIFICATIONS, []);
+  const storedNotifications = Array.isArray(rawStored) ? rawStored : [];
+  const storedById = new Map(
+    storedNotifications
+      .filter(
+        (item): item is NotificationItem =>
+          Boolean(item && typeof item === "object" && "id" in item),
+      )
+      .map((notification) => [notification.id, notification]),
+  );
+  const notifications = INITIAL_NOTIFICATIONS.map((notification) => ({
+    ...notification,
+    read: storedById.get(notification.id)?.read ?? notification.read,
+  }));
+  storageService.set(STORAGE_KEYS.NOTIFICATIONS, notifications);
+  return notifications;
+}
+
 function getEmployeeRequests(): EmployeeRequest[] {
   return storageService.get<EmployeeRequest[]>(
     STORAGE_KEYS.EMPLOYEE_REQUESTS,
@@ -742,13 +838,114 @@ function getEmployeeRequests(): EmployeeRequest[] {
   );
 }
 
-function formatCurrentTime(): string {
-  const now = new Date();
-  return now.toLocaleTimeString("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  });
+function formatAnnouncementDisplayDate(date: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
+interface TeamBirthdayMockRecord {
+  id: string;
+  initials: string;
+  name: string;
+  roleDept: string;
+  birthMonth: number;
+  birthDay: number;
+  message: string;
+  subMessage: string;
+}
+
+function getTeamBirthdayMockRecords(
+  referenceDate = new Date(),
+): TeamBirthdayMockRecord[] {
+  const todayMonth = referenceDate.getMonth() + 1;
+  const todayDay = referenceDate.getDate();
+
+  return [
+    {
+      id: "bday-1",
+      initials: "RK",
+      name: "Rahul Kumar",
+      roleDept: "Finance Associate · Finance",
+      birthMonth: todayMonth,
+      birthDay: todayDay,
+      message: "Happy Birthday, Rahul!",
+      subMessage: "Have a wonderful birthday and a great year ahead.",
+    },
+    {
+      id: "bday-2",
+      initials: "PN",
+      name: "Priya Nair",
+      roleDept: "HR Specialist · Human Resources",
+      birthMonth: todayMonth,
+      birthDay: todayDay,
+      message: "Happy Birthday, Priya!",
+      subMessage: "Wishing you continued success and happiness.",
+    },
+    {
+      id: "bday-3",
+      initials: "AS",
+      name: "Aarav Sharma",
+      roleDept: "Senior Product Designer · Design",
+      birthMonth: todayMonth,
+      birthDay: todayDay,
+      message: "Happy Birthday, Aarav!",
+      subMessage: "Cheers to another inspiring year ahead.",
+    },
+    {
+      // Non-today birthday remains excluded by today's date filter
+      id: "bday-4",
+      initials: "MK",
+      name: "Meera Krishnan",
+      roleDept: "QA Engineer · Quality Assurance",
+      birthMonth: 12,
+      birthDay: todayDay === 25 ? 26 : 25,
+      message: "Happy Birthday, Meera!",
+      subMessage: "Wishing you joy and success ahead.",
+    },
+  ];
+}
+
+function getTodaysTeamBirthdays(referenceDate = new Date()) {
+  const month = referenceDate.getMonth() + 1;
+  const day = referenceDate.getDate();
+  const monthShort = referenceDate
+    .toLocaleString("en-US", { month: "short" })
+    .toUpperCase();
+
+  return getTeamBirthdayMockRecords(referenceDate)
+    .filter((entry) => entry.birthMonth === month && entry.birthDay === day)
+    .map((entry) => ({
+      id: entry.id,
+      initials: entry.initials,
+      name: entry.name,
+      roleDept: entry.roleDept,
+      dateLabel: `TODAY · ${monthShort} ${String(entry.birthDay).padStart(2, "0")}`,
+      message: entry.message,
+      subMessage: entry.subMessage,
+    }));
+}
+
+function calculateClockOutTime(clockInTime: string, workedMinutes: number): string {
+  const match = clockInTime.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  let startMinutes = 9 * 60;
+  if (match) {
+    let hours = Number(match[1]) % 12;
+    const mins = Number(match[2]);
+    if (match[3].toUpperCase() === "PM") {
+      hours += 12;
+    }
+    startMinutes = hours * 60 + mins;
+  }
+  const totalMinutes = (startMinutes + workedMinutes) % (24 * 60);
+  const hour24 = Math.floor(totalMinutes / 60);
+  const minute = totalMinutes % 60;
+  const period = hour24 >= 12 ? "PM" : "AM";
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  return `${String(hour12).padStart(2, "0")}:${String(minute).padStart(2, "0")} ${period}`;
 }
 
 function buildDashboardSnapshot(): DashboardSnapshot {
@@ -756,10 +953,7 @@ function buildDashboardSnapshot(): DashboardSnapshot {
     STORAGE_KEYS.DASHBOARD_ATTENDANCE,
     INITIAL_ATTENDANCE,
   );
-  const notifications = storageService.get<NotificationItem[]>(
-    STORAGE_KEYS.NOTIFICATIONS,
-    INITIAL_NOTIFICATIONS,
-  );
+  const notifications = getEmployeeNotifications();
 
   // Clone range stats and sync today's bar + summary when user has clocked in/out
   const ranges: Record<AttendanceRangeKey, AttendanceRangeStats> = {
@@ -771,7 +965,7 @@ function buildDashboardSnapshot(): DashboardSnapshot {
           : { ...b },
       ),
       presentDays: attendance.status === "before" ? 4 : 5,
-      totalWorkdays: attendance.status === "before" ? 4 : 5,
+      totalWorkdays: (attendance.status === "before" ? 4 : 5) + RANGE_STATS["5d"].onLeaveDays,
       onTimeClockIns: attendance.status === "before" ? 3 : 4,
       onTimeTotal: attendance.status === "before" ? 4 : 5,
       summaryNote:
@@ -804,21 +998,12 @@ function buildDashboardSnapshot(): DashboardSnapshot {
       hoursClockedNote: "Total so far this month",
     },
     ranges,
-    announcements: [
-      {
-        id: "ann-1",
-        title: "2027 benefits enrollment opens soon · HR Manager",
-        summary:
-          "Review plan options and update your selections starting 10 Nov...",
-        date: "05 Nov 2026",
-      },
-      {
-        id: "ann-2",
-        title: "Monthly town hall - November · HR Manager",
-        summary: "Join the company update on Friday, 13 Nov at 3:00 PM...",
-        date: "04 Nov 2026",
-      },
-    ],
+    announcements: MOCK_ANNOUNCEMENTS.map((announcement) => ({
+      id: announcement.id,
+      title: `${announcement.title} · ${announcement.author}`,
+      summary: announcement.description,
+      date: formatAnnouncementDisplayDate(announcement.date),
+    })),
     upcomingHolidays: [
       {
         id: "hol-1",
@@ -837,35 +1022,7 @@ function buildDashboardSnapshot(): DashboardSnapshot {
         type: "Public",
       },
     ],
-    teamBirthdays: [
-      {
-        id: "bday-1",
-        initials: "RK",
-        name: "Rahul Kumar",
-        roleDept: "Finance Associate · Finance",
-        dateLabel: "TODAY · DEC 15",
-        message: "Happy Birthday, Rahul!",
-        subMessage: "Have a wonderful birthday and a great year ahead.",
-      },
-      {
-        id: "bday-2",
-        initials: "PN",
-        name: "Priya Nair",
-        roleDept: "HR Specialist · Human Resources",
-        dateLabel: "DEC 18",
-        message: "Happy Birthday, Priya!",
-        subMessage: "Wishing you continued success and happiness.",
-      },
-      {
-        id: "bday-3",
-        initials: "AS",
-        name: "Aarav Sharma",
-        roleDept: "Senior Product Designer · Design",
-        dateLabel: "DEC 22",
-        message: "Happy Birthday, Aarav!",
-        subMessage: "Cheers to another inspiring year ahead.",
-      },
-    ],
+    teamBirthdays: getTodaysTeamBirthdays(),
     notifications,
   };
 }
@@ -955,12 +1112,14 @@ export const API_ENDPOINTS = {
           STORAGE_KEYS.DASHBOARD_ATTENDANCE,
           INITIAL_ATTENDANCE,
         );
+        const clockInTime = current.clockInTime ?? DEFAULT_EMPLOYEE.scheduledShift;
+        const todayMinutes = 462; // 7h 42m configured in Work Schedule Insights
         const next: AttendanceSessionState = {
           ...current,
           status: "checked-out",
-          clockInTime: current.clockInTime ?? "09:00 AM",
-          clockOutTime: formatCurrentTime(),
-          todayMinutes: 462, // 7h 42m (39h 12m weekly matching 08_Emp - Dashboard After Check out.svg)
+          clockInTime,
+          clockOutTime: calculateClockOutTime(clockInTime, todayMinutes),
+          todayMinutes,
           breakMinutes: Math.max(current.breakMinutes, 12),
         };
         storageService.set(STORAGE_KEYS.DASHBOARD_ATTENDANCE, next);
@@ -980,14 +1139,17 @@ export const API_ENDPOINTS = {
       },
     } satisfies ApiEndpoint<void, AttendanceSessionState>,
 
+    getNotifications: {
+      path: "/dashboard/notifications",
+      method: "GET",
+      mockResponse: (): NotificationItem[] => getEmployeeNotifications(),
+    } satisfies ApiEndpoint<void, NotificationItem[]>,
+
     markAllNotificationsRead: {
       path: "/dashboard/notifications/read-all",
       method: "PATCH",
       mockResponse: (): NotificationItem[] => {
-        const list = storageService.get<NotificationItem[]>(
-          STORAGE_KEYS.NOTIFICATIONS,
-          INITIAL_NOTIFICATIONS,
-        );
+        const list = getEmployeeNotifications();
         const updated = list.map((item) => ({ ...item, read: true }));
         storageService.set(STORAGE_KEYS.NOTIFICATIONS, updated);
         return updated;
@@ -998,10 +1160,7 @@ export const API_ENDPOINTS = {
       path: "/dashboard/notifications/read",
       method: "PATCH",
       mockResponse: (notificationId: string): NotificationItem[] => {
-        const list = storageService.get<NotificationItem[]>(
-          STORAGE_KEYS.NOTIFICATIONS,
-          INITIAL_NOTIFICATIONS,
-        );
+        const list = getEmployeeNotifications();
         const updated = list.map((item) =>
           item.id === notificationId ? { ...item, read: true } : item,
         );

@@ -32,6 +32,11 @@ export const dashboardService = {
     return res.data;
   },
 
+  async getNotifications(): Promise<NotificationItem[]> {
+    const res = await apiClient.get(API_ENDPOINTS.dashboard.getNotifications);
+    return res.data;
+  },
+
   async markAllNotificationsRead(): Promise<NotificationItem[]> {
     const res = await apiClient.patch(API_ENDPOINTS.dashboard.markAllNotificationsRead);
     return res.data;

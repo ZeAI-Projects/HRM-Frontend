@@ -8,6 +8,8 @@ export interface PerformanceMonth {
   punctuality: number;
   delivery: number;
   quality: number;
+  teamLead: number;
+  hr: number;
 }
 
 export interface PerformanceScoreBreakdown {
