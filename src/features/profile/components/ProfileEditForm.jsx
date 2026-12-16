@@ -67,6 +67,7 @@ function ProfileField({ field, value, onChange }) {
         type="date"
         value={value ?? ""}
         max={new Date().toISOString().slice(0, 10)}
+        onDateSelect={(date) => onChange(field.name, date)}
       />
     );
   }
@@ -200,6 +201,10 @@ function ProfessionalExperienceFields({ values, onChange, onAdd, onRemove }) {
                 type="date"
                 required
                 value={experience.joiningDate}
+                max={experience.relievingDate || undefined}
+                onDateSelect={(date) =>
+                  onChange(index, "joiningDate", date)
+                }
                 onChange={(event) =>
                   onChange(index, "joiningDate", event.target.value)
                 }
@@ -213,6 +218,10 @@ function ProfessionalExperienceFields({ values, onChange, onAdd, onRemove }) {
                 type="date"
                 required
                 value={experience.relievingDate}
+                min={experience.joiningDate || undefined}
+                onDateSelect={(date) =>
+                  onChange(index, "relievingDate", date)
+                }
                 onChange={(event) =>
                   onChange(index, "relievingDate", event.target.value)
                 }

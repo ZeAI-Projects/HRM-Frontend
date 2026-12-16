@@ -171,6 +171,58 @@ describe("team request screens", () => {
     expect(rows[0].textContent).toContain("Family visit");
   });
 
+  it.each([
+    { kind: "leave" as const, requests: leaveRequests },
+    { kind: "wfh" as const, requests: [wfhRequest] },
+    { kind: "permission" as const, requests: permissionRequests },
+  ])(
+    "omits Not sent from the Team Lead $kind approval filter",
+    async ({ kind, requests }) => {
+      vi.spyOn(teamRequestService, "getTeamRequests").mockResolvedValue(
+        requests,
+      );
+
+      await act(async () => {
+        root.render(
+          <MemoryRouter>
+            <TeamRequestsPage kind={kind} />
+          </MemoryRouter>,
+        );
+        await Promise.resolve();
+      });
+
+      act(() => {
+        container
+          .querySelector<HTMLButtonElement>(
+            'button[aria-label="Filter requests"]',
+          )
+          ?.click();
+      });
+
+      const getSelectForLabel = (labelText: string) => {
+        const label = Array.from(
+          container.querySelectorAll(".request-filter-drawer label"),
+        ).find(
+          (item) => item.querySelector("span")?.textContent === labelText,
+        );
+        return label?.querySelector<HTMLSelectElement>("select");
+      };
+
+      expect(
+        Array.from(getSelectForLabel("TL Approval")?.options ?? []).map(
+          (option) => option.value,
+        ),
+      ).toEqual(["all", "Pending", "Approved", "Rejected"]);
+      if (kind !== "permission") {
+        expect(
+          Array.from(getSelectForLabel("HR Approval")?.options ?? []).map(
+            (option) => option.value,
+          ),
+        ).toContain("Not sent");
+      }
+    },
+  );
+
   it("updates the team leave status after a TL decision", async () => {
     vi.spyOn(teamRequestService, "getTeamRequests").mockResolvedValue([
       leaveRequests[0],

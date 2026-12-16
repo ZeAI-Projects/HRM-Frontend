@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
+import { isDatePickerCalendarTarget } from "@/utils/datePicker";
 import { PageBackButton } from "@/components/common/PageBackButton";
 import { ROUTES } from "@/constants/routes";
 import AnnouncementCard from "../components/AnnouncementCard";
@@ -53,7 +54,10 @@ export default function AnnouncementsPage() {
     if (!filterOpen) return undefined;
 
     function closeOnOutsideClick(event) {
-      if (!filterContainerRef.current?.contains(event.target)) {
+      if (
+        !filterContainerRef.current?.contains(event.target) &&
+        !isDatePickerCalendarTarget(event.target)
+      ) {
         setFilterOpen(false);
       }
     }

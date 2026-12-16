@@ -150,30 +150,24 @@ describe("offboarding request page", () => {
     expect(container.querySelectorAll(".offboarding-document")).toHaveLength(0);
   });
 
-  it("opens each offboarding date picker from its calendar button", () => {
+  it("opens the custom calendar from each offboarding date button", () => {
     renderPage();
-    const inputs = Array.from(
-      container.querySelectorAll<HTMLInputElement>(
-        ".offboarding-date-input input",
-      ),
-    );
-    const showPicker = vi.fn();
-    inputs.forEach((input) => {
-      Object.defineProperty(input, "showPicker", {
-        configurable: true,
-        value: showPicker,
-      });
-    });
-
     const buttons = Array.from(
       container.querySelectorAll<HTMLButtonElement>(
         ".offboarding-date-input__trigger",
       ),
     );
     expect(buttons).toHaveLength(2);
-    act(() => buttons.forEach((button) => button.click()));
-
-    expect(showPicker).toHaveBeenCalledTimes(2);
+    buttons.forEach((button) => {
+      act(() => button.click());
+      expect(document.querySelectorAll(".date-picker-calendar")).toHaveLength(
+        1,
+      );
+      act(() => button.click());
+      expect(document.querySelectorAll(".date-picker-calendar")).toHaveLength(
+        0,
+      );
+    });
   });
 
   it("confirms before discarding unsaved changes and returns to the dashboard", () => {

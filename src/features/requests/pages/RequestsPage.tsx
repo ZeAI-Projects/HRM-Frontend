@@ -18,6 +18,7 @@ import type {
 import { PERMISSION_SUMMARY } from "@/features/requests/mockData";
 import { filterPermissionRequests } from "@/features/requests/permissionGridUtils";
 import { TeamRequestsPage } from "@/features/teamLead/pages/TeamRequestsPage";
+import { isDatePickerCalendarTarget } from "@/utils/datePicker";
 import {
   compareNumberValues,
   compareTextValues,
@@ -372,13 +373,13 @@ export function RequestsPage({
   );
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
-  const [lopFilter, setLopFilter] = useState("all");
+  const [lopFilter, setLopFilter] = useState("");
   const [teamLeadFilter, setTeamLeadFilter] = useState("all");
   const [hrFilter, setHrFilter] = useState("all");
   const [startDateFilter, setStartDateFilter] = useState("");
   const [endDateFilter, setEndDateFilter] = useState("");
   const [appliedTypeFilter, setAppliedTypeFilter] = useState("all");
-  const [appliedLopFilter, setAppliedLopFilter] = useState("all");
+  const [appliedLopFilter, setAppliedLopFilter] = useState("");
   const [appliedTeamLeadFilter, setAppliedTeamLeadFilter] = useState("all");
   const [appliedHrFilter, setAppliedHrFilter] = useState("all");
   const [appliedStartDateFilter, setAppliedStartDateFilter] = useState("");
@@ -403,6 +404,7 @@ export function RequestsPage({
     function handleOutside(event: MouseEvent) {
       const target = event.target as Node;
       if (
+        !isDatePickerCalendarTarget(event.target) &&
         !filterDrawerRef.current?.contains(target) &&
         !filterButtonRef.current?.contains(target)
       ) {
@@ -470,7 +472,6 @@ export function RequestsPage({
       setRequests((currentRequests) =>
         currentRequests.filter((current) => current.id !== request.id),
       );
-      setPage(1);
     } catch (deleteError) {
       setError(
         deleteError instanceof Error
@@ -504,9 +505,9 @@ export function RequestsPage({
         appliedTypeFilter === "all" ||
         request.leaveType?.toLowerCase() === appliedTypeFilter.toLowerCase();
       const matchesLop =
-        appliedLopFilter === "all" ||
-        (appliedLopFilter === "yes" && isLopLeave(request)) ||
-        (appliedLopFilter === "no" && !isLopLeave(request));
+        !appliedLopFilter ||
+        (appliedLopFilter === "LOP" && isLopLeave(request)) ||
+        (appliedLopFilter === "Non-LOP" && !isLopLeave(request));
       const matchesTeamLead =
         appliedTeamLeadFilter === "all" ||
         request.teamLeadApproval === appliedTeamLeadFilter;
@@ -567,9 +568,13 @@ export function RequestsPage({
     [activeSort, filteredRequests],
   );
   const pageCount = Math.max(1, Math.ceil(sortedRequests.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount);
+  useEffect(() => {
+    setPage((currentPage) => Math.min(currentPage, pageCount));
+  }, [pageCount]);
   const visibleRequests = sortedRequests.slice(
-    (page - 1) * PAGE_SIZE,
-    page * PAGE_SIZE,
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE,
   );
   const renderSortHeader = (label: string, key: RequestSortKey) => (
     <SortableTableHeader
@@ -607,14 +612,14 @@ export function RequestsPage({
 
   function clearFilters() {
     setTypeFilter("all");
-    setLopFilter("all");
+    setLopFilter("");
     setTeamLeadFilter("all");
     setHrFilter("all");
     setStartDateFilter("");
     setEndDateFilter("");
     setDateFilterError("");
     setAppliedTypeFilter("all");
-    setAppliedLopFilter("all");
+    setAppliedLopFilter("");
     setAppliedTeamLeadFilter("all");
     setAppliedHrFilter("all");
     setAppliedStartDateFilter("");
@@ -1070,15 +1075,15 @@ export function RequestsPage({
                   <span>
                     {kind === "leave" ? "Showing " : "Showing "}
                     {Math.min(
-                      (page - 1) * PAGE_SIZE + 1,
+                      (safePage - 1) * PAGE_SIZE + 1,
                       filteredRequests.length,
                     )}
-                    –{Math.min(page * PAGE_SIZE, filteredRequests.length)} of{" "}
+                    –{Math.min(safePage * PAGE_SIZE, filteredRequests.length)} of{" "}
                     {filteredRequests.length}
                     {kind === "leave" ? " requests" : ""}
                   </span>
                   <PaginationControls
-                    page={page}
+                    page={safePage}
                     pageCount={pageCount}
                     onPageChange={setPage}
                   />
@@ -1120,7 +1125,7 @@ export function RequestsPage({
                             : "Start date"
                       }
                       value={startDateFilter}
-                      max={isPermOrWfh ? endDateFilter || undefined : undefined}
+                      max={endDateFilter || undefined}
                       onChange={handleFilterStartDateChange}
                     />
                   </label>
@@ -1141,7 +1146,7 @@ export function RequestsPage({
                             : "End date"
                       }
                       value={endDateFilter}
-                      min={isPermOrWfh ? startDateFilter || undefined : undefined}
+                      min={startDateFilter || undefined}
                       onChange={handleFilterEndDateChange}
                     />
                   </label>
@@ -1167,12 +1172,15 @@ export function RequestsPage({
                       <label>
                         <span>LOP</span>
                         <select
+                          className="request-filter-drawer__lop-select"
                           value={lopFilter}
                           onChange={(event) => setLopFilter(event.target.value)}
                         >
-                          <option value="all">Select</option>
-                          <option value="yes">Yes</option>
-                          <option value="no">No</option>
+                          <option value="" disabled hidden>
+                            Select
+                          </option>
+                          <option value="LOP">LOP</option>
+                          <option value="Non-LOP">Non-LOP</option>
                         </select>
                       </label>
                     </>
@@ -1189,9 +1197,6 @@ export function RequestsPage({
                       <option value="Pending">Pending</option>
                       <option value="Approved">Approved</option>
                       <option value="Rejected">Rejected</option>
-                      {kind === "leave" && (
-                        <option value="Not sent">Not sent</option>
-                      )}
                     </select>
                   </label>
                   {(kind === "leave" || kind === "wfh") && (

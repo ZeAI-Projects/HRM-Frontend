@@ -248,29 +248,28 @@ describe("leave request page", () => {
     { kind: "permission" as const, count: 1 },
     { kind: "wfh" as const, count: 2 },
   ])(
-    "opens each $kind date picker from its calendar button and sets the correct minimum",
+    "opens each $kind custom date calendar and preserves the correct minimum",
     ({ kind, count }) => {
       renderPage(kind);
       const inputs = Array.from(
         container.querySelectorAll<HTMLInputElement>('input[type="date"]'),
       );
-      const showPicker = vi.fn();
-      inputs.forEach((input) => {
-        Object.defineProperty(input, "showPicker", {
-          configurable: true,
-          value: showPicker,
-        });
-      });
-
       const buttons = Array.from(
         container.querySelectorAll<HTMLButtonElement>(
           ".request-date-input__trigger",
         ),
       );
       expect(buttons).toHaveLength(count);
-      act(() => buttons.forEach((button) => button.click()));
-
-      expect(showPicker).toHaveBeenCalledTimes(count);
+      buttons.forEach((button) => {
+        act(() => button.click());
+        expect(
+          document.querySelectorAll(".date-picker-calendar"),
+        ).toHaveLength(1);
+        act(() => button.click());
+        expect(
+          document.querySelectorAll(".date-picker-calendar"),
+        ).toHaveLength(0);
+      });
       expect(inputs[0]?.min).toBe("");
       if (kind !== "permission") {
         expect(inputs[1]?.min).toBe("");

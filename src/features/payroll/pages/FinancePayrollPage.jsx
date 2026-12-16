@@ -3,6 +3,7 @@ import { rowActivationProps } from "@/utils/rowActivation";
 import { useSearchParams } from "react-router-dom";
 import { ArrowLeftIcon } from "@/assets/icons";
 import { FirstIcon, LastIcon, NextIcon, PrevIcon } from "../../recruitment/ijp/components/icons";
+import { getPaginationItems } from "@/utils/pagination";
 import PayrollFilterPopover from "../components/PayrollFilterPopover";
 import PayrollSummaryCard from "../components/PayrollSummaryCard";
 import SalarySlipDetailsPage from "../components/SalarySlipDetailsPage";
@@ -83,13 +84,18 @@ export default function FinancePayrollPage({ onBack }) {
     1,
     Math.ceil(sortedSlips.length / SLIPS_PER_PAGE),
   );
+  const safePage = Math.min(currentPage, totalPages);
   const visibleSlips = useMemo(
-    () => paginatePayrollSlips(sortedSlips, currentPage, SLIPS_PER_PAGE),
-    [currentPage, sortedSlips],
+    () => paginatePayrollSlips(sortedSlips, safePage, SLIPS_PER_PAGE),
+    [safePage, sortedSlips],
   );
   const firstSlip =
-    sortedSlips.length === 0 ? 0 : (currentPage - 1) * SLIPS_PER_PAGE + 1;
-  const lastSlip = Math.min(currentPage * SLIPS_PER_PAGE, sortedSlips.length);
+    sortedSlips.length === 0 ? 0 : (safePage - 1) * SLIPS_PER_PAGE + 1;
+  const lastSlip = Math.min(safePage * SLIPS_PER_PAGE, sortedSlips.length);
+
+  useEffect(() => {
+    setCurrentPage((page) => Math.min(page, totalPages));
+  }, [totalPages]);
 
   useEffect(() => {
     if (!filterOpen) return undefined;
@@ -342,57 +348,67 @@ export default function FinancePayrollPage({ onBack }) {
           <p>
             Showing {firstSlip} - {lastSlip} of {sortedSlips.length} slips
           </p>
-          <nav className="payroll-pagination" aria-label="Salary slips pages">
-            <button
-              type="button"
-              aria-label="First page"
-              className="payroll-pagination__icon"
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage(1)}
-            >
-              <FirstIcon />
-            </button>
-            <button
-              type="button"
-              aria-label="Previous page"
-              className="payroll-pagination__icon"
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage((page) => page - 1)}
-            >
-              <PrevIcon />
-            </button>
-            {Array.from({ length: totalPages }, (_, index) => index + 1).map(
-              (page) => (
-                <button
-                  type="button"
-                  key={page}
-                  aria-current={currentPage === page ? "page" : undefined}
-                  className={currentPage === page ? "is-current" : undefined}
-                  onClick={() => setCurrentPage(page)}
-                >
-                  {page}
-                </button>
-              ),
-            )}
-            <button
-              type="button"
-              aria-label="Next page"
-              className="payroll-pagination__icon"
-              disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage((page) => page + 1)}
-            >
-              <NextIcon />
-            </button>
-            <button
-              type="button"
-              aria-label="Last page"
-              className="payroll-pagination__icon"
-              disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage(totalPages)}
-            >
-              <LastIcon />
-            </button>
-          </nav>
+          {totalPages > 1 && (
+            <nav className="payroll-pagination" aria-label="Salary slips pages">
+              <button
+                type="button"
+                aria-label="First page"
+                className="payroll-pagination__icon"
+                disabled={safePage === 1}
+                onClick={() => setCurrentPage(1)}
+              >
+                <FirstIcon />
+              </button>
+              <button
+                type="button"
+                aria-label="Previous page"
+                className="payroll-pagination__icon"
+                disabled={safePage === 1}
+                onClick={() => setCurrentPage(safePage - 1)}
+              >
+                <PrevIcon />
+              </button>
+              {getPaginationItems(safePage, totalPages).map((page, index) =>
+                page === "ellipsis" ? (
+                  <span
+                    aria-hidden="true"
+                    className="payroll-pagination__ellipsis"
+                    key={`ellipsis-${index}`}
+                  >
+                    …
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    key={page}
+                    aria-current={safePage === page ? "page" : undefined}
+                    className={safePage === page ? "is-current" : undefined}
+                    onClick={() => setCurrentPage(page)}
+                  >
+                    {page}
+                  </button>
+                ),
+              )}
+              <button
+                type="button"
+                aria-label="Next page"
+                className="payroll-pagination__icon"
+                disabled={safePage === totalPages}
+                onClick={() => setCurrentPage(safePage + 1)}
+              >
+                <NextIcon />
+              </button>
+              <button
+                type="button"
+                aria-label="Last page"
+                className="payroll-pagination__icon"
+                disabled={safePage === totalPages}
+                onClick={() => setCurrentPage(totalPages)}
+              >
+                <LastIcon />
+              </button>
+            </nav>
+          )}
         </footer>
       </section>
     </div>

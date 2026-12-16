@@ -1,24 +1,10 @@
 import "./PaginationControls.css";
-
-type PaginationItem = number | "ellipsis";
+import { getPaginationItems } from "@/utils/pagination";
 
 interface PaginationControlsProps {
   page: number;
   pageCount: number;
   onPageChange: (page: number) => void;
-}
-
-function getPaginationItems(page: number, pageCount: number): PaginationItem[] {
-  if (pageCount <= 5) {
-    return Array.from({ length: pageCount }, (_, index) => index + 1);
-  }
-  if (page <= 3) {
-    return [1, 2, 3, "ellipsis", pageCount - 1, pageCount];
-  }
-  if (page >= pageCount - 2) {
-    return [1, 2, "ellipsis", pageCount - 2, pageCount - 1, pageCount];
-  }
-  return [1, "ellipsis", page - 1, page, page + 1, "ellipsis", pageCount];
 }
 
 function PageArrow({
@@ -58,12 +44,23 @@ export function PaginationControls({
   pageCount,
   onPageChange,
 }: PaginationControlsProps) {
+  const normalizedPageCount = Number.isFinite(pageCount)
+    ? Math.max(0, Math.floor(pageCount))
+    : 0;
+  if (normalizedPageCount <= 1) return null;
+
+  const requestedPage = Number.isFinite(page) ? Math.floor(page) : 1;
+  const currentPage = Math.min(
+    Math.max(1, requestedPage),
+    normalizedPageCount,
+  );
+
   return (
     <nav className="pagination-controls" aria-label="Pagination">
       <button
         type="button"
         className="pagination-controls__arrow"
-        disabled={page === 1}
+        disabled={currentPage === 1}
         onClick={() => onPageChange(1)}
         aria-label="First page"
       >
@@ -72,13 +69,13 @@ export function PaginationControls({
       <button
         type="button"
         className="pagination-controls__arrow"
-        disabled={page === 1}
-        onClick={() => onPageChange(page - 1)}
+        disabled={currentPage === 1}
+        onClick={() => onPageChange(currentPage - 1)}
         aria-label="Previous page"
       >
         <PageArrow direction="left" />
       </button>
-      {getPaginationItems(page, pageCount).map((item, index) =>
+      {getPaginationItems(currentPage, normalizedPageCount).map((item, index) =>
         item === "ellipsis" ? (
           <span
             className="pagination-controls__ellipsis"
@@ -90,11 +87,11 @@ export function PaginationControls({
         ) : (
           <button
             type="button"
-            className={`pagination-controls__number ${item === page ? "is-active" : ""}`}
+            className={`pagination-controls__number ${item === currentPage ? "is-active" : ""}`}
             key={item}
             onClick={() => onPageChange(item)}
             aria-label={`Page ${item}`}
-            aria-current={item === page ? "page" : undefined}
+            aria-current={item === currentPage ? "page" : undefined}
           >
             {item}
           </button>
@@ -103,8 +100,8 @@ export function PaginationControls({
       <button
         type="button"
         className="pagination-controls__arrow"
-        disabled={page === pageCount}
-        onClick={() => onPageChange(page + 1)}
+        disabled={currentPage === normalizedPageCount}
+        onClick={() => onPageChange(currentPage + 1)}
         aria-label="Next page"
       >
         <PageArrow direction="right" />
@@ -112,8 +109,8 @@ export function PaginationControls({
       <button
         type="button"
         className="pagination-controls__arrow"
-        disabled={page === pageCount}
-        onClick={() => onPageChange(pageCount)}
+        disabled={currentPage === normalizedPageCount}
+        onClick={() => onPageChange(normalizedPageCount)}
         aria-label="Last page"
       >
         <PageArrow direction="right" double />

@@ -29,23 +29,37 @@ body {
 }
 
 .date-input input::-webkit-calendar-picker-indicator {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
+  display: none;
 }
 
-.date-input__icon {
+.date-input__trigger {
   position: absolute;
   top: 50%;
-  right: 11px;
+  right: 6px;
+  z-index: 1;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #7038df;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.date-input__trigger svg {
+  display: block;
   width: 18px;
   height: 18px;
-  color: #7038df;
-  transform: translateY(-50%);
   pointer-events: none;
+}
+
+.date-input__trigger:focus-visible {
+  outline: 2px solid #9b78e8;
+  outline-offset: 2px;
 }
 
 html {
@@ -65,7 +79,10 @@ textarea {
 
 html body select:not([multiple]):not([size]) {
   appearance: none;
+  padding-top: 0;
+  padding-bottom: 0;
   padding-right: 36px;
+  line-height: normal;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M2 5h12l-6 7z' fill='%23171321'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
@@ -74,6 +91,44 @@ html body select:not([multiple]):not([size]) {
 
 html[data-theme="dark"] body select:not([multiple]):not([size]) {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M2 5h12l-6 7z' fill='%23d8d0e8'/%3E%3C/svg%3E");
+}
+
+@supports (appearance: base-select) {
+  html body select:not([multiple]):not([size]) {
+    appearance: base-select;
+    align-items: center;
+  }
+
+  html body select::picker(select) {
+    appearance: base-select;
+    background-color: #ffffff;
+    border-color: #d8c9f5;
+    color: #29243a;
+  }
+
+  html body select::picker-icon {
+    display: none;
+  }
+
+  html body select option {
+    background-color: #ffffff;
+    color: #29243a;
+  }
+
+  html body select option:checked {
+    background-color: #e9ddff;
+    color: #7138d8;
+  }
+
+  html body select option:checked::checkmark {
+    color: #7138d8;
+  }
+
+  html body select option:hover,
+  html body select option:focus {
+    background-color: #7138d8;
+    color: #ffffff;
+  }
 }
 
 a {

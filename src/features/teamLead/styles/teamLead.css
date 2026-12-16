@@ -419,10 +419,12 @@
 
 .tl-availability-select__chevron {
   position: absolute;
+  top: 50%;
   right: 12px;
   pointer-events: none;
   color: var(--color-text-muted);
   display: inline-flex;
+  transform: translateY(-50%);
 }
 
 .tl-availability-rows {
