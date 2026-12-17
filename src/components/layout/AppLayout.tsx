@@ -14,7 +14,7 @@ import { dismissBanner, toggleTheme } from "@/app/uiSlice";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { COPYRIGHT_TEXT } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
-import { signOutSession } from "@/features/authentication/authSlice";
+import { useLogout } from "@/features/authentication/hooks/useLogout";
 import { getDashboardRouteForRole } from "@/features/authentication/roles";
 import {
   fetchNotifications,
@@ -132,6 +132,8 @@ export function AppLayout() {
   const isGroupActive = (group: NavMenuGroup) =>
     group.items.some((item) => location.pathname.startsWith(item.route));
 
+  const logout = useLogout();
+
   function handleNavigate(route: string) {
     setOpenMenu(null);
     setNotifOpen(false);
@@ -141,8 +143,7 @@ export function AppLayout() {
 
   async function handleLogout() {
     setUserMenuOpen(false);
-    await dispatch(signOutSession());
-    navigate(ROUTES.ROOT);
+    await logout();
   }
 
   return (

@@ -1,12 +1,9 @@
-import { useNavigate } from "react-router-dom";
 import { BarChartSquareIcon, LogOutIcon, ShieldIcon } from "@/assets/icons";
-import { ROUTES } from "@/constants/routes";
-import { signOutSession } from "@/features/authentication/authSlice";
+import { useLogout } from "@/features/authentication/hooks/useLogout";
 import {
   getDemoRoleConfig,
   type DemoRoleId,
 } from "@/features/authentication/roles";
-import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import "./RoleDashboardPage.css";
 
@@ -15,14 +12,13 @@ interface RoleDashboardPageProps {
 }
 
 export function RoleDashboardPage({ roleId }: RoleDashboardPageProps) {
-  const dispatch = useAppDispatch();
-  const navigate = useNavigate();
   const user = useAppSelector((s) => s.auth.session.user);
   const roleConfig = getDemoRoleConfig(roleId);
 
+  const logout = useLogout();
+
   async function handleSwitchRole() {
-    await dispatch(signOutSession());
-    navigate(ROUTES.ROOT);
+    await logout();
   }
 
   return (
