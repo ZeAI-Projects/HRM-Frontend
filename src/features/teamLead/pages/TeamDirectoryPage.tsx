@@ -69,9 +69,6 @@ export function TeamDirectoryPage() {
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>(null);
   const [page, setPage] = useState(1);
-  const [openProjectMemberId, setOpenProjectMemberId] = useState<string | null>(
-    null,
-  );
   const [openActionMemberId, setOpenActionMemberId] = useState<string | null>(
     null,
   );
@@ -95,7 +92,6 @@ export function TeamDirectoryPage() {
         setFilterOpen(false);
       }
       if (tableWrapRef.current && !tableWrapRef.current.contains(target)) {
-        setOpenProjectMemberId(null);
         setOpenActionMemberId(null);
       }
     }
@@ -379,7 +375,6 @@ export function TeamDirectoryPage() {
               <tbody>
                 {pageRows.map((member) => {
                   const hasMultipleProjects = member.projects.length > 1;
-                  const projectOpen = openProjectMemberId === member.id;
                   const actionOpen = openActionMemberId === member.id;
 
                   return (
@@ -400,35 +395,28 @@ export function TeamDirectoryPage() {
                       <td className="tl-project-cell">
                         {hasMultipleProjects ? (
                           <div className="tl-project-cell__wrap">
-                            <button
-                              type="button"
+                            <span
                               className="tl-project-trigger"
-                              aria-expanded={projectOpen}
-                              onClick={() => {
-                                setOpenActionMemberId(null);
-                                setOpenProjectMemberId(
-                                  projectOpen ? null : member.id,
-                                );
-                              }}
+                              tabIndex={0}
+                              aria-describedby={`tl-project-popover-${member.id}`}
                             >
                               {formatProjectSummary(member.projects)}
-                            </button>
-                            {projectOpen && (
-                              <div
-                                className="tl-project-popover card"
-                                role="dialog"
-                                aria-label={`Projects for ${member.name}`}
-                              >
-                                {member.projects.map((project) => (
-                                  <div
-                                    key={project}
-                                    className="tl-project-popover__item"
-                                  >
-                                    {project}
-                                  </div>
-                                ))}
-                              </div>
-                            )}
+                            </span>
+                            <div
+                              id={`tl-project-popover-${member.id}`}
+                              className="tl-project-popover card"
+                              role="tooltip"
+                              aria-label={`Projects for ${member.name}`}
+                            >
+                              {member.projects.map((project) => (
+                                <div
+                                  key={project}
+                                  className="tl-project-popover__item"
+                                >
+                                  {project}
+                                </div>
+                              ))}
+                            </div>
                           </div>
                         ) : (
                           <span>{formatProjectSummary(member.projects)}</span>
@@ -461,7 +449,6 @@ export function TeamDirectoryPage() {
                             aria-expanded={actionOpen}
                             aria-haspopup="menu"
                             onClick={() => {
-                              setOpenProjectMemberId(null);
                               setOpenActionMemberId(
                                 actionOpen ? null : member.id,
                               );

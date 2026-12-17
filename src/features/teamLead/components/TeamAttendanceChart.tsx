@@ -55,7 +55,7 @@ export function TeamAttendanceChart({
       </div>
 
       <div
-        className="tl-bar-chart"
+        className={`tl-bar-chart tl-bar-chart--${current.bars.length}`}
         role="img"
         aria-label={`Team attendance chart for ${current.label}`}
       >

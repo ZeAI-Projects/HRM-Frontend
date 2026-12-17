@@ -8,6 +8,8 @@ import {
 import { CheckIcon, CloseIcon, ListMenuIcon } from "@/assets/icons";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { ROUTES } from "@/constants/routes";
+import { getDemoRoleConfig } from "@/features/authentication/roles";
+import { getTeamLeadOwnRequestHrApproval } from "@/features/requests/approvalUtils";
 import { requestService } from "@/features/requests/services/requestService";
 import { teamRequestService } from "@/features/teamLead/services/teamRequestService";
 import { formatRequestTime } from "@/features/requests/utils/formatRequestTime";
@@ -105,7 +107,17 @@ function approvalStageText(state: ApprovalState, reviewedOn?: string): string {
 function approvalFlowMessage(
   request: EmployeeRequest,
   kind: RequestKind,
+  isTeamLeadOwnRequest: boolean,
 ): string {
+  if (isTeamLeadOwnRequest) {
+    const hrApproval = getTeamLeadOwnRequestHrApproval(request);
+    if (hrApproval === "Rejected") return "Request rejected by HR.";
+    if (hrApproval === "Approved") return "Approval completed by HR.";
+    if (hrApproval === "Pending") {
+      return "Requested by Team Lead. Awaiting HR approval.";
+    }
+    return "Requested by Team Lead. HR approval has not started.";
+  }
   if (request.teamLeadApproval === "Rejected") {
     return "Request rejected by Team Lead.";
   }
@@ -140,6 +152,7 @@ export function RequestDetailsPage({
     teamRequest?: boolean;
   } | null;
   const isTeamRequest = isTeamLead && routeState?.teamRequest === true;
+  const isTeamLeadOwnRequest = isTeamLead && !isTeamRequest;
   const [request, setRequest] = useState<EmployeeRequest | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -266,6 +279,22 @@ export function RequestDetailsPage({
     permission: "Permission Description",
     wfh: "WFH Description",
   };
+  const employeeName = isTeamLeadOwnRequest
+    ? getDemoRoleConfig("team-lead").user.name
+    : request.employeeName;
+  const employeeId = isTeamLeadOwnRequest
+    ? getDemoRoleConfig("team-lead").user.id
+    : request.employeeId;
+  const reportsTo = isTeamLeadOwnRequest
+    ? "Gray Williams · ZeAI004"
+    : `${request.managerName} · ${request.managerId}`;
+  const hrApproval =
+    isTeamLeadOwnRequest
+      ? getTeamLeadOwnRequestHrApproval(request)
+      : request.hrApproval;
+  const displayStatus = isTeamLeadOwnRequest
+    ? getTeamLeadOwnRequestHrApproval(request)
+    : request.status;
   const approvalStages: Array<{
     label: string;
     state: ApprovalState;
@@ -278,17 +307,21 @@ export function RequestDetailsPage({
       reviewedOn: request.requestedOn,
       requested: true,
     },
-    {
-      label: "Team Lead",
-      state: request.teamLeadApproval,
-      reviewedOn: request.teamLeadReviewedOn,
-    },
-    ...(kind === "permission"
+    ...(!isTeamLeadOwnRequest
+      ? [
+          {
+            label: "Team Lead",
+            state: request.teamLeadApproval,
+            reviewedOn: request.teamLeadReviewedOn,
+          },
+        ]
+      : []),
+    ...(kind === "permission" && !isTeamLeadOwnRequest
       ? []
       : [
           {
             label: "HR",
-            state: request.hrApproval,
+            state: hrApproval,
             reviewedOn: request.hrReviewedOn,
           },
         ]),
@@ -322,9 +355,9 @@ export function RequestDetailsPage({
           </div>
           <div className="request-details-card__header-actions">
             <span
-              className={`request-status request-status--${request.status.toLowerCase()}`}
+              className={`request-status request-status--${displayStatus.toLowerCase()}`}
             >
-              {request.status}
+              {displayStatus}
             </span>
             <button
               type="button"
@@ -351,9 +384,9 @@ export function RequestDetailsPage({
               />
               <SummaryField
                 label="Employee Name"
-                value={request.employeeName}
+                value={employeeName}
               />
-              <SummaryField label="Employee ID" value={request.employeeId} />
+              <SummaryField label="Employee ID" value={employeeId} />
               <SummaryField label="Project Name" value={request.projectName} />
               <SummaryField
                 label="Leave Type"
@@ -384,7 +417,7 @@ export function RequestDetailsPage({
               />
               <SummaryField
                 label="Reports To"
-                value={`${request.managerName} · ${request.managerId}`}
+                value={reportsTo}
               />
               <SummaryField
                 label="Emergency / Alternative Contact"
@@ -401,11 +434,11 @@ export function RequestDetailsPage({
               />
               <SummaryField
                 label="Employee Name"
-                value={request.employeeName}
+                value={employeeName}
                 className="request-detail-summary__field--full"
               />
               <SummaryField label="Project Name" value={request.projectName} />
-              <SummaryField label="Employee ID" value={request.employeeId} />
+              <SummaryField label="Employee ID" value={employeeId} />
               <SummaryField
                 label="Start Time"
                 value={formatRequestTime(request.startTime)}
@@ -424,7 +457,7 @@ export function RequestDetailsPage({
               />
               <SummaryField
                 label="Reports To"
-                value={`${request.managerName} · ${request.managerId}`}
+                value={reportsTo}
               />
               <SummaryField
                 label="Emergency / Alternative Contact"
@@ -441,11 +474,11 @@ export function RequestDetailsPage({
               />
               <SummaryField
                 label="Employee Name"
-                value={request.employeeName}
+                value={employeeName}
                 className="request-detail-summary__field--full"
               />
               <SummaryField label="Project Name" value={request.projectName} />
-              <SummaryField label="Employee ID" value={request.employeeId} />
+              <SummaryField label="Employee ID" value={employeeId} />
               <SummaryField
                 label="Start Date"
                 value={formatDate(request.startDate)}
@@ -456,7 +489,7 @@ export function RequestDetailsPage({
               />
               <SummaryField
                 label="Reports To"
-                value={`${request.managerName} · ${request.managerId}`}
+                value={reportsTo}
               />
               <SummaryField
                 label="Emergency / Alternative Contact"
@@ -487,12 +520,16 @@ export function RequestDetailsPage({
         </section>
 
         <section
-          className="request-detail-approvals"
+          className={`request-detail-approvals ${
+            isTeamLeadOwnRequest ? "request-detail-approvals--tl-own" : ""
+          }`.trim()}
           aria-labelledby="approval-flow-heading"
         >
           <div className="request-detail-approvals__heading">
             <h2 id="approval-flow-heading">Approval Flow</h2>
-            {kind !== "permission" && <span>2-level approval</span>}
+            {kind !== "permission" && !isTeamLeadOwnRequest && (
+              <span>2-level approval</span>
+            )}
           </div>
           <ol>
             {approvalStages.map((stage) => {
@@ -526,32 +563,30 @@ export function RequestDetailsPage({
             })}
           </ol>
           <p className="request-detail-approvals__message">
-            {approvalFlowMessage(request, kind)}
+            {approvalFlowMessage(request, kind, isTeamLeadOwnRequest)}
           </p>
         </section>
         {approvalError && <StatusBanner tone="error" message={approvalError} />}
-        {isTeamRequest &&
-          (kind === "leave" || kind === "wfh") &&
-          request.teamLeadApproval === "Pending" && (
-            <footer className="team-request-detail-actions">
-              <button
-                type="button"
-                className="team-request-detail-actions__reject"
-                disabled={updatingApproval}
-                onClick={() => void updateTeamLeadApproval("Rejected")}
-              >
-                Reject
-              </button>
-              <button
-                type="button"
-                className="team-request-detail-actions__approve"
-                disabled={updatingApproval}
-                onClick={() => void updateTeamLeadApproval("Approved")}
-              >
-                Approve
-              </button>
-            </footer>
-          )}
+        {isTeamRequest && request.teamLeadApproval === "Pending" && (
+          <footer className="team-request-detail-actions">
+            <button
+              type="button"
+              className="team-request-detail-actions__reject"
+              disabled={updatingApproval}
+              onClick={() => void updateTeamLeadApproval("Rejected")}
+            >
+              Reject
+            </button>
+            <button
+              type="button"
+              className="team-request-detail-actions__approve"
+              disabled={updatingApproval}
+              onClick={() => void updateTeamLeadApproval("Approved")}
+            >
+              Approve
+            </button>
+          </footer>
+        )}
       </article>
     </div>
   );

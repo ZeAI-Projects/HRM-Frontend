@@ -146,6 +146,35 @@ describe("Team Lead Performance routes and UI integration", () => {
     expect(modal!.textContent).toContain("Pending HR Review");
   });
 
+  it("opens the selected employee's pending feedback form from Team Directory", async () => {
+    signInAs("team-lead");
+    await renderAt(ROUTES.TEAM_LEAD_DIRECTORY);
+
+    const actionButton = container.querySelector<HTMLButtonElement>(
+      ".tl-kebab-btn",
+    );
+    expect(actionButton).toBeTruthy();
+    await act(async () => {
+      actionButton!.click();
+      await Promise.resolve();
+    });
+
+    const raiseFeedbackButton = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".tl-action-menu__btn"),
+    ).find((button) => button.textContent?.trim() === "Raise Feedback");
+    expect(raiseFeedbackButton).toBeTruthy();
+    await act(async () => {
+      raiseFeedbackButton!.click();
+      await new Promise((resolve) => setTimeout(resolve, 80));
+    });
+
+    expect(window.location.pathname).toBe(ROUTES.PERFORMANCE);
+    const modal = document.body.querySelector(".performance-feedback-modal");
+    expect(modal?.textContent).toContain("Arjun Nair");
+    expect(modal?.textContent).toContain("ZeAI005");
+    expect(modal?.querySelector("form.tl-perf-form")).toBeTruthy();
+  });
+
   it("opens My Performance by default and allows switching to Team Performance", async () => {
     signInAs("team-lead");
     await renderAt(ROUTES.PERFORMANCE);

@@ -447,4 +447,81 @@ describe("team request screens", () => {
       "Approved",
     );
   });
+
+  it.each([
+    { decision: "Approved" as const, label: "Approve" },
+    { decision: "Rejected" as const, label: "Reject" },
+  ])(
+    "opens team permission details and submits the TL $decision decision",
+    async ({ decision, label }) => {
+      vi.spyOn(teamRequestService, "getTeamRequests").mockResolvedValue(
+        permissionRequests,
+      );
+      vi.spyOn(teamRequestService, "updateTeamLeadApproval").mockResolvedValue({
+        ...permissionRequests[0],
+        status: decision,
+        teamLeadApproval: decision,
+        hrApproval: "Not sent",
+      });
+
+      await act(async () => {
+        root.render(
+          <MemoryRouter initialEntries={["/permissions"]}>
+            <Routes>
+              <Route
+                path="/permissions"
+                element={<TeamRequestsPage kind="permission" />}
+              />
+              <Route
+                path="/permissions/:requestId"
+                element={
+                  <RequestDetailsPage kind="permission" isTeamLead />
+                }
+              />
+            </Routes>
+          </MemoryRouter>,
+        );
+        await Promise.resolve();
+      });
+
+      await act(async () => {
+        container
+          .querySelector<HTMLTableRowElement>(
+            '[aria-label="View Doctor appointment details"]',
+          )
+          ?.click();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+      expect(container.textContent).toContain("Doctor appointment");
+      expect(
+        Array.from(container.querySelectorAll("button")).some(
+          (button) => button.textContent?.trim() === "Approve",
+        ),
+      ).toBe(true);
+      expect(
+        Array.from(container.querySelectorAll("button")).some(
+          (button) => button.textContent?.trim() === "Reject",
+        ),
+      ).toBe(true);
+
+      await act(async () => {
+        Array.from(container.querySelectorAll("button"))
+          .find((button) => button.textContent?.trim() === label)
+          ?.click();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(teamRequestService.updateTeamLeadApproval).toHaveBeenCalledWith(
+        "team-permission-pending",
+        decision,
+      );
+      expect(container.querySelector(".request-status")?.textContent).toBe(
+        decision,
+      );
+    },
+  );
 });

@@ -1202,8 +1202,8 @@ export const API_ENDPOINTS = {
           managerId: isTeamLead ? "ZeAI004" : "ZeAI002",
           requestedOn: new Date().toISOString().slice(0, 10),
           status: "Pending",
-          teamLeadApproval: "Pending",
-          hrApproval: "Not sent",
+          teamLeadApproval: isTeamLead ? "Approved" : "Pending",
+          hrApproval: isTeamLead ? "Pending" : "Not sent",
         };
         storageService.set(STORAGE_KEYS.EMPLOYEE_REQUESTS, [
           request,
