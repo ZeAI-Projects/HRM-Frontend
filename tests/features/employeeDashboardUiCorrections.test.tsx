@@ -221,7 +221,7 @@ describe("Employee Dashboard UI corrections", () => {
     );
   });
 
-  it("leaves Team Lead Dashboard Attendance Summary untouched with 3 categories", async () => {
+  it("applies the Present and Leaves Attendance Summary layout to Team Lead Dashboard", async () => {
     vi.spyOn(teamLeadService, "getDashboardSnapshot").mockResolvedValue(
       await teamLeadService.getDashboardSnapshot(),
     );
@@ -241,6 +241,6 @@ describe("Employee Dashboard UI corrections", () => {
     const summaryLabels = Array.from(
       container.querySelectorAll(".donut-stat-label"),
     ).map((el) => el.textContent?.trim());
-    expect(summaryLabels).toEqual(["Present", "On leave", "Absent"]);
+    expect(summaryLabels).toEqual(["Present", "Leavesi"]);
   });
 });

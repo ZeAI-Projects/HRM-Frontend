@@ -929,6 +929,130 @@
   font-size: 12px;
 }
 
+/* ---------- Team Lead Team Training ---------- */
+
+.training-team-panel {
+  margin-top: 22px;
+}
+
+.training-team-panel .ijp-table thead th:last-child {
+  text-align: center;
+}
+
+.training-team-search {
+  min-width: 260px;
+}
+
+.training-status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 78px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.training-status-pill--pending,
+.training-status-pill--submitted {
+  background: #fff2d7;
+  color: #b97800;
+}
+
+.training-status-pill--reviewed {
+  background: #e1f7e9;
+  color: #187a4a;
+}
+
+.training-feedback__status--pending {
+  color: #b97800;
+}
+
+.training-feedback-form {
+  display: grid;
+  gap: 16px;
+}
+
+.training-feedback-form__score-field,
+.training-feedback-form__text-field {
+  display: grid;
+  gap: 8px;
+}
+
+.training-feedback-form__label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ijp-head, #24134f);
+}
+
+.training-feedback-form__label i {
+  color: var(--ijp-danger, #c63f4d);
+  font-style: normal;
+}
+
+.training-feedback-form__score-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.training-feedback-form__score-wrap input {
+  width: 96px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #ded4f4;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ijp-head, #24134f);
+  font: inherit;
+  font-size: 13px;
+}
+
+.training-feedback-form__score-wrap span {
+  font-size: 12px;
+  color: var(--ijp-muted, #77718d);
+}
+
+.training-feedback-form__box {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid #ded4f4;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.training-feedback-form__box strong {
+  font-size: 12px;
+  color: var(--ijp-head, #24134f);
+}
+
+.training-feedback-form__box textarea {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: var(--ijp-head, #24134f);
+  resize: none;
+  overflow-y: auto;
+}
+
+.training-feedback-form__counter {
+  justify-self: end;
+  font-size: 11px;
+  color: var(--ijp-muted, #77718d);
+}
+
+.training-feedback-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 6px;
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 760px) {

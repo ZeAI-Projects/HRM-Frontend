@@ -1,10 +1,14 @@
 import Modal from "../../ijp/components/Modal";
 
-export default function TrainingCompletionModal({ onClose }) {
+export default function TrainingCompletionModal({
+  onClose,
+  title = "Assessment Submitted!",
+  message = "Your responses and supporting documents have been successfully submitted. Your assessment is now complete.",
+}) {
   return (
     <Modal
       className="training-completion-modal"
-      title="Assessment Submitted!"
+      title={title}
       hideHeader
       onClose={onClose}
       width={480}
@@ -13,11 +17,8 @@ export default function TrainingCompletionModal({ onClose }) {
         <div className="ijp-success__icon">
           <span aria-hidden="true">✓</span>
         </div>
-        <h2>Assessment Submitted!</h2>
-        <p>
-          Your responses and supporting documents have been successfully
-          submitted. Your assessment is now complete.
-        </p>
+        <h2>{title}</h2>
+        <p>{message}</p>
         <button
           type="button"
           className="ijp-btn ijp-btn--primary"

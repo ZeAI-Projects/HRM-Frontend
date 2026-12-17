@@ -107,7 +107,7 @@ export function AppLayout() {
     }
   }, [dispatch, isEmployee]);
 
-  useModalScrollAssist(isEmployee);
+  useModalScrollAssist(isEmployee || isTeamLead);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -232,7 +232,11 @@ export function AppLayout() {
   return (
     <div
       className={`app-shell ${
-        isEmployee ? "app-shell--employee" : ""
+        isEmployee
+          ? "app-shell--employee"
+          : isTeamLead
+            ? "app-shell--team-lead"
+            : ""
       }`}
     >
       <header className="app-header" ref={headerRef}>

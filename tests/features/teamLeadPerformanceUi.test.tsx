@@ -1,0 +1,155 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { Provider } from "react-redux";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AppRouter } from "@/app/router";
+import { store } from "@/app/store";
+import { ROUTES } from "@/constants/routes";
+import {
+  signInWithSso,
+  signOutSession,
+} from "@/features/authentication/authSlice";
+import { API_ENDPOINTS } from "@/services/api/endpoints";
+
+describe("Team Lead Performance routes and UI integration", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(async () => {
+    (
+      globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }
+    ).IS_REACT_ACT_ENVIRONMENT = true;
+    window.localStorage.clear();
+    await act(async () => {
+      await store.dispatch(signOutSession());
+    });
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  function signInAs(role: "employee" | "team-lead") {
+    const session = API_ENDPOINTS.auth.signIn.mockResponse({
+      provider: "sso",
+      role,
+    });
+    act(() => {
+      store.dispatch(signInWithSso.fulfilled(session, `test-${role}`, role));
+    });
+  }
+
+  async function renderAt(pathname: string) {
+    act(() => root.unmount());
+    root = createRoot(container);
+    window.history.replaceState({}, "", pathname);
+    await act(async () => {
+      root.render(
+        <Provider store={store}>
+          <AppRouter />
+        </Provider>,
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      await new Promise((resolve) => setTimeout(resolve, 40));
+    });
+  }
+
+  function clickButton(label: string) {
+    const btn = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === label,
+    );
+    expect(btn).toBeTruthy();
+    act(() => {
+      btn!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+  }
+
+  it("renders Team Lead Performance Dashboard tabs (My Dashboard and Team Dashboard)", async () => {
+    signInAs("team-lead");
+    await renderAt(ROUTES.PERFORMANCE_DASHBOARD);
+
+    expect(container.textContent).toContain("Performance Dashboard");
+    expect(container.textContent).toContain("OVERALL PERFORMANCE PERCENTAGE");
+
+    clickButton("Team Dashboard");
+    expect(container.textContent).toContain("PERFORMANCE PERCENTAGE");
+    expect(container.textContent).toContain("PRODUCTIVITY PERCENTAGE");
+    expect(container.textContent).toContain("ATTENDANCE PERCENTAGE");
+  });
+
+  it("renders Team Lead Performance Feedback tabs and submits a pending team review", async () => {
+    signInAs("team-lead");
+    await renderAt(`${ROUTES.PERFORMANCE}?tab=team`);
+
+    expect(container.textContent).toContain("Team Feedback");
+    const pendingRow = Array.from(
+      container.querySelectorAll("tbody tr"),
+    ).find((tr) => tr.textContent?.includes("Pending"));
+    expect(pendingRow).toBeTruthy();
+
+    const pendingBtn = pendingRow!.querySelector("button");
+    expect(pendingBtn).toBeTruthy();
+
+    act(() => {
+      pendingBtn!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    const modal = document.body.querySelector(".performance-feedback-modal");
+    expect(modal).toBeTruthy();
+
+    const inputs = Array.from(
+      modal!.querySelectorAll<HTMLInputElement>("input[type='number']"),
+    );
+    const textarea = modal!.querySelector<HTMLTextAreaElement>("textarea");
+    expect(inputs).toHaveLength(4);
+    expect(textarea).toBeTruthy();
+
+    const setInputValue = (el: HTMLInputElement | HTMLTextAreaElement, value: string) => {
+      const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(proto, "value")!.set!;
+      act(() => {
+        setter.call(el, value);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    };
+
+    ["4.5", "4", "4.5", "2"].forEach((val, idx) => setInputValue(inputs[idx], val));
+    setInputValue(textarea!, "Strong consistent sprint delivery.");
+
+    const form = modal!.querySelector("form")!;
+    await act(async () => {
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await Promise.resolve();
+      await Promise.resolve();
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    });
+
+    expect(modal!.textContent).toContain("Team Lead Feedback");
+    expect(modal!.textContent).toContain("Pending HR Review");
+  });
+
+  it("hides Appraisals search bar for Team Lead and keeps Employee Appraisals and Performance intact", async () => {
+    signInAs("team-lead");
+    await renderAt(ROUTES.APPRAISALS);
+    expect(container.querySelector(".performance-search")).toBeNull();
+
+    await act(async () => {
+      await store.dispatch(signOutSession());
+    });
+    signInAs("employee");
+    await renderAt(ROUTES.APPRAISALS);
+    expect(container.querySelector(".performance-search")).not.toBeNull();
+
+    await renderAt(ROUTES.PERFORMANCE);
+    expect(container.textContent).toContain("My Feedback");
+    expect(container.textContent).not.toContain("Team Feedback");
+  });
+});

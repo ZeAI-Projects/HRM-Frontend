@@ -24,12 +24,40 @@ import {
   setHoursRange,
   setSummaryRange,
 } from "@/features/dashboard/dashboardSlice";
+import type {
+  AttendanceRangeKey,
+  AttendanceSessionState,
+  DashboardSnapshot,
+} from "@/features/dashboard/types/dashboard.types";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { formatMinutesToHm } from "@/utils/formatters";
 import "./DashboardPage.css";
 
-export function DashboardPage() {
+export interface DashboardExternalState {
+  snapshot: DashboardSnapshot | null;
+  loading: boolean;
+  actionLoading: boolean;
+  error: string | null;
+  hoursRange: AttendanceRangeKey;
+  summaryRange: AttendanceRangeKey;
+  birthdayIndex: number;
+  embedded?: boolean;
+  onRetry: () => void;
+  onClockIn: () => Promise<boolean>;
+  onToggleBreak: (currentStatus: AttendanceSessionState["status"]) => Promise<boolean>;
+  onClockOut: () => Promise<boolean>;
+  onResetDemo: () => void;
+  onChangeHoursRange: (range: AttendanceRangeKey) => void;
+  onChangeSummaryRange: (range: AttendanceRangeKey) => void;
+  onChangeBirthday: (index: number) => void;
+}
+
+export function DashboardPage({
+  externalState,
+}: {
+  externalState?: DashboardExternalState;
+} = {}) {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const [attendanceToast, setAttendanceToast] = useState<{
@@ -38,19 +66,32 @@ export function DashboardPage() {
   } | null>(null);
   const attendanceToastId = useRef(0);
 
-  const {
-    snapshot,
-    loading,
-    actionLoading,
-    error,
-    hoursRange,
-    summaryRange,
-    birthdayIndex,
-  } = useAppSelector((s) => s.dashboard);
+  const reduxDashboard = useAppSelector((s) => s.dashboard);
+  const snapshot = externalState ? externalState.snapshot : reduxDashboard.snapshot;
+  const loading = externalState ? externalState.loading : reduxDashboard.loading;
+  const actionLoading = externalState
+    ? externalState.actionLoading
+    : reduxDashboard.actionLoading;
+  const error = externalState ? externalState.error : reduxDashboard.error;
+  const hoursRange = externalState
+    ? externalState.hoursRange
+    : reduxDashboard.hoursRange;
+  const summaryRange = externalState
+    ? externalState.summaryRange
+    : reduxDashboard.summaryRange;
+  const birthdayIndex = externalState
+    ? externalState.birthdayIndex
+    : reduxDashboard.birthdayIndex;
 
   const handleBirthdayChange = useCallback(
-    (index: number) => dispatch(setBirthdayIndex(index)),
-    [dispatch],
+    (index: number) => {
+      if (externalState) {
+        externalState.onChangeBirthday(index);
+      } else {
+        dispatch(setBirthdayIndex(index));
+      }
+    },
+    [dispatch, externalState],
   );
   const showAttendanceToast = useCallback((message: string) => {
     attendanceToastId.current += 1;
@@ -59,8 +100,10 @@ export function DashboardPage() {
   const dismissAttendanceToast = useCallback(() => setAttendanceToast(null), []);
 
   useEffect(() => {
-    dispatch(fetchDashboard());
-  }, [dispatch]);
+    if (!externalState) {
+      dispatch(fetchDashboard());
+    }
+  }, [dispatch, externalState]);
 
   if (loading && !snapshot) {
     return (
@@ -77,7 +120,9 @@ export function DashboardPage() {
         tone="error"
         message={error}
         actionLabel="Retry"
-        onAction={() => dispatch(fetchDashboard())}
+        onAction={() =>
+          externalState ? externalState.onRetry() : dispatch(fetchDashboard())
+        }
       />
     );
   }
@@ -95,7 +140,13 @@ export function DashboardPage() {
   );
 
   return (
-    <div className="dashboard-page">
+    <div
+      className={
+        externalState?.embedded
+          ? "dashboard-page dashboard-page--embedded"
+          : "dashboard-page"
+      }
+    >
       {error && <StatusBanner tone="error" message={error} />}
 
       <section className="dash-top-row" aria-label="Employee greeting and attendance">
@@ -119,29 +170,41 @@ export function DashboardPage() {
           shiftLabel={snapshot.employee.shiftLabel}
           busy={actionLoading}
           onClockIn={async () => {
-            const res = await dispatch(performClockIn());
-            if (performClockIn.fulfilled.match(res)) {
+            const ok = externalState
+              ? await externalState.onClockIn()
+              : performClockIn.fulfilled.match(await dispatch(performClockIn()));
+            if (ok) {
               showAttendanceToast("Clocked in at 09:00 AM.");
             }
           }}
           onToggleBreak={async () => {
             const wasBreak = snapshot.attendance.status === "on-break";
-            const res = await dispatch(performToggleBreak());
-            if (performToggleBreak.fulfilled.match(res)) {
+            const ok = externalState
+              ? await externalState.onToggleBreak(snapshot.attendance.status)
+              : performToggleBreak.fulfilled.match(
+                  await dispatch(performToggleBreak()),
+                );
+            if (ok) {
               showAttendanceToast(
                 wasBreak ? "Break ended. Back on shift." : "Break started.",
               );
             }
           }}
           onClockOut={async () => {
-            const res = await dispatch(performClockOut());
-            if (performClockOut.fulfilled.match(res)) {
+            const ok = externalState
+              ? await externalState.onClockOut()
+              : performClockOut.fulfilled.match(await dispatch(performClockOut()));
+            if (ok) {
               showAttendanceToast(
                 "Clocked out for today. Have a great evening!",
               );
             }
           }}
-          onResetDemo={() => dispatch(performResetAttendance())}
+          onResetDemo={() =>
+            externalState
+              ? externalState.onResetDemo()
+              : dispatch(performResetAttendance())
+          }
         />
       </section>
 
@@ -224,12 +287,20 @@ export function DashboardPage() {
         <AttendanceHoursChart
           activeRange={hoursRange}
           ranges={snapshot.ranges}
-          onChangeRange={(range) => dispatch(setHoursRange(range))}
+          onChangeRange={(range) =>
+            externalState
+              ? externalState.onChangeHoursRange(range)
+              : dispatch(setHoursRange(range))
+          }
         />
         <AttendanceSummaryChart
           activeRange={summaryRange}
           ranges={snapshot.ranges}
-          onChangeRange={(range) => dispatch(setSummaryRange(range))}
+          onChangeRange={(range) =>
+            externalState
+              ? externalState.onChangeSummaryRange(range)
+              : dispatch(setSummaryRange(range))
+          }
           summaryMode="present-leaves"
         />
       </section>

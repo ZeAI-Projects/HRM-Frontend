@@ -55,7 +55,14 @@ export const requestService = {
     const requests = await requestService.getRequests();
     const existing = requests.find((request) => request.id === id);
     if (!existing) throw new Error("Request not found.");
-    if (existing.employeeId !== DEFAULT_EMPLOYEE.id) {
+    const activeUserId = storageService.get<{ user?: { id?: string } } | null>(
+      "zeka_auth_session",
+      null,
+    )?.user?.id;
+    if (
+      existing.employeeId !== DEFAULT_EMPLOYEE.id &&
+      existing.employeeId !== activeUserId
+    ) {
       throw new Error("You can only edit your own requests.");
     }
     if (existing.kind !== payload.kind) {

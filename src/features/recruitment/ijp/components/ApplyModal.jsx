@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 import Modal from './Modal';
 import { UploadIcon } from './icons';
 import { ErrorState, InlineLoading } from './StateViews';
@@ -8,6 +9,7 @@ import { MAX_FIT_LENGTH, validateApplication, validateResume } from '../utils/va
 
 /** Design 45. Profile fields are read-only and come from the backend. */
 export default function ApplyModal({ job, onClose, onSuccess }) {
+  const user = useCurrentUser();
   const profileState = useAsync(fetchEmployeeProfile, 'profile');
   const [form, setForm] = useState({ fitStatement: '', resume: null, confirmed: false });
   const [errors, setErrors] = useState({});
@@ -15,7 +17,15 @@ export default function ApplyModal({ job, onClose, onSuccess }) {
   const [submitting, setSubmitting] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const fileRef = useRef(null);
-  const profile = profileState.data;
+  const profile =
+    user.demoRole === 'team-lead' && profileState.data
+      ? {
+          ...profileState.data,
+          name: user.name,
+          employeeId: user.id,
+          email: user.email,
+        }
+      : profileState.data;
 
   const update = (patch) => {
     setForm((f) => ({ ...f, ...patch }));
@@ -52,7 +62,7 @@ export default function ApplyModal({ job, onClose, onSuccess }) {
     setSubmitError('');
     try {
       const result = await submitApplication(job.id, form);
-      onSuccess({ job, email: result?.confirmationEmail || profile?.email });
+      onSuccess({ job, email: profile?.email || result?.confirmationEmail });
     } catch (err) {
       setSubmitError(getErrorMessage(err, 'Could not submit your application. Please try again.'));
       setSubmitting(false);

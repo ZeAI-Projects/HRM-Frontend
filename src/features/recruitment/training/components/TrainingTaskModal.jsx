@@ -9,6 +9,10 @@ export default function TrainingTaskModal({
   onSaveSubmission,
   onClose,
   onBack,
+  modalTitle,
+  teamView = false,
+  taskTotal,
+  onOpenFeedback,
 }) {
   const task = program.tasks[taskIndex];
   const [response, setResponse] = useState(submission?.response ?? "");
@@ -16,11 +20,11 @@ export default function TrainingTaskModal({
     submission?.supportingDocument ?? "",
   );
   const [editingSavedSubmission, setEditingSavedSubmission] =
-    useState(!submission);
+    useState(!submission && !teamView);
   const fileInputRef = useRef(null);
-  const taskCount = program.detailTaskCount ?? program.tasks.length;
+  const taskCount = taskTotal ?? program.detailTaskCount ?? program.tasks.length;
   const progress = Math.round(((taskIndex + 1) / taskCount) * 100);
-  const isReadOnly = Boolean(submission) && !editingSavedSubmission;
+  const isReadOnly = teamView || (Boolean(submission) && !editingSavedSubmission);
 
   function handleSubmit(event) {
     if (submission) {
@@ -39,7 +43,15 @@ export default function TrainingTaskModal({
     setEditingSavedSubmission(false);
   }
 
-  const footer = submission ? (
+  const footer = teamView ? (
+    <button
+      type="button"
+      className="ijp-btn ijp-btn--soft"
+      onClick={onOpenFeedback}
+    >
+      Feedback
+    </button>
+  ) : submission ? (
     editingSavedSubmission ? (
       <>
         <button
@@ -87,7 +99,7 @@ export default function TrainingTaskModal({
     <Modal
       className="training-question-modal"
       overlayClassName="training-question-overlay"
-      title={program.title}
+      title={modalTitle ?? program.title}
       subtitle="Training programme · Programme details"
       onClose={onClose}
       width={896}

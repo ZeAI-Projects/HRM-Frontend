@@ -471,3 +471,60 @@ export const MOCK_TRAINING_PROGRAMS = RAW_TRAINING_PROGRAMS.map((program) => ({
   ...program,
   tasks: program.tasks.map(toWrittenTask),
 }));
+
+const TEAM_TRAINING_SEEDS = [
+  { employeeName: "Aarav Menon", employeeId: "ZeAI013", taskOffset: 1, feedbackStatus: "Pending", submittedOn: "2026-11-01" },
+  { employeeName: "Priya Nair", employeeId: "ZeAI014", taskOffset: 0, feedbackStatus: "Reviewed", submittedOn: "2026-11-01" },
+  { employeeName: "Karthik Raman", employeeId: "ZeAI015", taskOffset: 0, feedbackStatus: "Pending", submittedOn: "2026-11-02" },
+  { employeeName: "Divya Lakshmi", employeeId: "ZeAI016", taskOffset: 2, feedbackStatus: "Reviewed", submittedOn: "2026-11-02" },
+  { employeeName: "Sanjay Kumar", employeeId: "ZeAI017", taskOffset: 2, feedbackStatus: "Pending", submittedOn: "2026-11-03" },
+  { employeeName: "Meera Iyer", employeeId: "ZeAI018", taskOffset: 2, feedbackStatus: "Reviewed", submittedOn: "2026-11-03" },
+  { employeeName: "Kanishka Sharma", employeeId: "ZeAI019", taskOffset: 0, feedbackStatus: "Pending", submittedOn: "2026-11-04" },
+  { employeeName: "Vikram Singh", employeeId: "ZeAI020", taskOffset: 0, feedbackStatus: "Pending", submittedOn: "2026-11-04" },
+  { employeeName: "Ananya Das", employeeId: "ZeAI021", taskOffset: 0, feedbackStatus: "Pending", submittedOn: "2026-11-05" },
+  { employeeName: "Harini Sundar", employeeId: "ZeAI022", taskOffset: 2, feedbackStatus: "Submitted", submittedOn: "2026-11-06" },
+  { employeeName: "Rohan Mehta", employeeId: "ZeAI023", taskOffset: 1, feedbackStatus: "Reviewed", submittedOn: "2026-11-05" },
+  { employeeName: "Sneha Kulkarni", employeeId: "ZeAI024", taskOffset: 0, feedbackStatus: "Submitted", submittedOn: "2026-11-06" },
+];
+
+export function getTeamTrainingTasksForProgram(program) {
+  const tasks = program?.tasks ?? [];
+  return TEAM_TRAINING_SEEDS.map((seed, index) => {
+    const taskIndex = tasks.length ? seed.taskOffset % tasks.length : 0;
+    const baseTask = tasks[taskIndex] ?? API_TASKS[1];
+    const isReviewed = seed.feedbackStatus === "Reviewed";
+    return {
+      id: `${program.id}-${seed.employeeId.toLowerCase()}`,
+      programId: program.id,
+      employeeName: seed.employeeName,
+      employeeId: seed.employeeId,
+      taskIndex,
+      taskTotal: program.detailTaskCount ?? Math.max(tasks.length, 3),
+      taskTitle: baseTask.title,
+      task: baseTask,
+      submission: {
+        response: baseTask.sampleResponse ?? "",
+        supportingDocument: baseTask.sampleSupportingDocument ?? "",
+      },
+      submittedOn: seed.submittedOn,
+      feedbackStatus: seed.feedbackStatus,
+      feedback: isReviewed
+        ? {
+            employeeName: seed.employeeName,
+            employeeId: seed.employeeId,
+            status: "Reviewed",
+            reviewer: "Maya Chen - ZeAI002",
+            submittedOn: seed.submittedOn,
+            score: 4,
+            scoreOutOf: 5,
+            scorePercent: 80,
+            title: `Detailed Feedback - ${baseTask.title}`,
+            message:
+              index % 2 === 0
+                ? "You demonstrated a strong understanding of the concepts and effectively applied them throughout the programme. Continue focusing on thorough validation and clarity."
+                : "Good practical structure and clear reasoning across the submitted checks. Keep documenting edge cases concisely.",
+          }
+        : null,
+    };
+  });
+}

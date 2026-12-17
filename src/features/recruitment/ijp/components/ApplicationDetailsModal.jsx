@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 import Modal from './Modal';
 import { ErrorState, InlineLoading } from './StateViews';
 import useAsync from '../hooks/useAsync';
@@ -7,9 +8,22 @@ import { formatDate } from '../utils/formatters';
 
 /** Design 48 */
 export default function ApplicationDetailsModal({ application, onClose }) {
+  const user = useCurrentUser();
   const { data, loading, error, retry } = useAsync(({ signal }) => fetchMyApplication(application.id, { signal }), application.id);
   const [downloadError, setDownloadError] = useState('');
-  const a = data ? { ...application, ...data } : application;
+  const baseApp = data ? { ...application, ...data } : application;
+  const a =
+    user.demoRole === 'team-lead'
+      ? {
+          ...baseApp,
+          applicant: {
+            ...baseApp.applicant,
+            name: user.name,
+            employeeId: user.id,
+            email: user.email,
+          },
+        }
+      : baseApp;
 
   const onDownload = async () => {
     setDownloadError('');

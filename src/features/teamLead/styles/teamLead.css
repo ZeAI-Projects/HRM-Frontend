@@ -188,6 +188,13 @@
 
 .tl-kpi-card {
   padding: 18px 20px;
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tl-kpi-card:hover {
+  border-color: var(--color-primary-400);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card);
 }
 
 .tl-kpi-card__body {
@@ -291,9 +298,10 @@
   justify-content: space-between;
   align-items: flex-end;
   font-size: 11px;
+  line-height: 1;
   color: var(--color-text-light);
   min-width: 18px;
-  padding: 16px 0 0;
+  padding: 12px 0 0;
 }
 
 .tl-bar-chart__plot {
@@ -329,29 +337,26 @@
 }
 
 .tl-bar-chart__col {
+  position: relative;
   height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
 }
 
 .tl-bar-chart__val {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  line-height: 1;
   font-size: 11.5px;
   font-weight: 700;
   color: var(--color-heading);
-}
-
-.tl-bar-chart__track {
-  width: 100%;
-  height: calc(100% - 22px);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
+  white-space: nowrap;
 }
 
 .tl-bar-chart__rect {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
   width: 40px;
   border-radius: 6px 6px 0 0;
   background: #b190f6;
@@ -422,7 +427,7 @@
   top: 50%;
   right: 12px;
   pointer-events: none;
-  color: var(--color-text-muted);
+  color: var(--color-primary);
   display: inline-flex;
   transform: translateY(-50%);
 }
@@ -617,22 +622,24 @@
 }
 
 .tl-btn-outline {
+  min-width: 90px;
   height: 34px;
-  padding: 0 18px;
-  border-radius: 10px;
-  border: 1px solid var(--color-primary);
+  padding: 0 16px;
+  border-radius: 9px;
+  border: 1px solid #ded4f4;
   background: var(--color-surface);
   color: var(--color-primary);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .tl-btn-apply {
+  min-width: 90px;
   height: 34px;
-  padding: 0 20px;
-  border-radius: 10px;
-  font-size: 12.5px;
+  padding: 0 16px;
+  border-radius: 9px;
+  font-size: 12px;
 }
 
 /* Team Members Card */
@@ -911,7 +918,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 18px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #eae5f2;
   flex-wrap: wrap;
 }
 

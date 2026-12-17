@@ -838,7 +838,7 @@ function getEmployeeRequests(): EmployeeRequest[] {
   );
 }
 
-function formatAnnouncementDisplayDate(date: string): string {
+export function formatAnnouncementDisplayDate(date: string): string {
   return new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
     month: "short",
@@ -909,7 +909,7 @@ function getTeamBirthdayMockRecords(
   ];
 }
 
-function getTodaysTeamBirthdays(referenceDate = new Date()) {
+export function getTodaysTeamBirthdays(referenceDate = new Date()) {
   const month = referenceDate.getMonth() + 1;
   const day = referenceDate.getDate();
   const monthShort = referenceDate
@@ -1188,13 +1188,18 @@ export const API_ENDPOINTS = {
       path: "/requests",
       method: "POST",
       mockResponse: (payload: CreateRequestPayload): EmployeeRequest => {
+        const sessionUser = storageService.get<AuthSession | null>(
+          STORAGE_KEYS.AUTH,
+          null,
+        )?.user;
+        const isTeamLead = sessionUser?.demoRole === "team-lead";
         const request: EmployeeRequest = {
           ...payload,
           id: `request-${Date.now()}`,
-          employeeName: DEFAULT_EMPLOYEE.name,
-          employeeId: DEFAULT_EMPLOYEE.id,
-          managerName: "Maya Chen",
-          managerId: "ZeAI002",
+          employeeName: sessionUser?.name ?? DEFAULT_EMPLOYEE.name,
+          employeeId: sessionUser?.id ?? DEFAULT_EMPLOYEE.id,
+          managerName: isTeamLead ? "Gray Williams" : "Maya Chen",
+          managerId: isTeamLead ? "ZeAI004" : "ZeAI002",
           requestedOn: new Date().toISOString().slice(0, 10),
           status: "Pending",
           teamLeadApproval: "Pending",

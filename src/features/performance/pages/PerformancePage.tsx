@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import {
   BarChartSquareIcon,
   CalendarIcon,
@@ -45,6 +46,7 @@ export type PerformanceView = "dashboard" | "performance" | "appraisals";
 
 interface PerformancePageProps {
   view: PerformanceView;
+  hideSearch?: boolean;
 }
 
 const APPRAISALS = [
@@ -95,7 +97,7 @@ function appraisalSortValue(
   }
 }
 
-function GridFilterPopover({
+export function GridFilterPopover({
   label,
   open,
   onOpenChange,
@@ -119,7 +121,8 @@ function GridFilterPopover({
   );
   const appShell = triggerRef.current?.closest(".app-shell");
   const isEmployee = appShell
-    ? appShell.classList.contains("app-shell--employee")
+    ? appShell.classList.contains("app-shell--employee") ||
+      appShell.classList.contains("app-shell--team-lead")
     : true;
   const popoverId = `grid-filter-${label.toLowerCase()}`;
 
@@ -272,10 +275,10 @@ function GridFilterPopover({
   );
 }
 
-export function PerformancePage({ view }: PerformancePageProps) {
+export function PerformancePage({ view, hideSearch }: PerformancePageProps) {
   if (view === "dashboard") return <PerformanceDashboard />;
   if (view === "performance") return <FeedbackGrid />;
-  return <AppraisalsGrid />;
+  return <AppraisalsGrid hideSearch={hideSearch} />;
 }
 
 function PerformanceDashboard() {
@@ -493,7 +496,7 @@ function PerformanceDashboardContent({ data }: { data: PerformanceDashboardData 
   );
 }
 
-function SectionHeading({
+export function SectionHeading({
   icon,
   title,
   subtitle,
@@ -512,12 +515,17 @@ function SectionHeading({
   );
 }
 
-function TrendChart({
+export function TrendChart({
   months,
   breakdown,
+  getDetails,
 }: {
   months: PerformanceMonth[];
   breakdown: PerformanceDashboardData["breakdown"];
+  getDetails?: (month: PerformanceMonth) => {
+    total: string;
+    rows: PerformanceDashboardData["breakdown"];
+  };
 }) {
   const [activeTooltipMonth, setActiveTooltipMonth] = useState<PerformanceMonth | null>(null);
   const [tooltipPosition, setTooltipPosition] = useState({ left: 8, top: 8 });
@@ -528,9 +536,12 @@ function TrendChart({
   const activeMonthKey = activeTooltipMonth
     ? `${activeTooltipMonth.year}-${activeTooltipMonth.label}`
     : null;
+  const details = activeTooltipMonth ? getDetails?.(activeTooltipMonth) : undefined;
   const activeBreakdown = !activeTooltipMonth
     ? []
-    : activeTooltipMonth.label === "Oct" && activeTooltipMonth.year === 2026
+    : details
+      ? details.rows
+      : activeTooltipMonth.label === "Oct" && activeTooltipMonth.year === 2026
       ? breakdown
       : [
           {
@@ -690,7 +701,7 @@ function TrendChart({
               ref={tooltipRef}
               style={{ left: `${tooltipPosition.left}px`, top: `${tooltipPosition.top}px` }}
             >
-              <strong>{activeTooltipMonth.label} {activeTooltipMonth.year} · PACE-20 · {paceScore}</strong>
+              <strong>{activeTooltipMonth.label} {activeTooltipMonth.year} · PACE-20 · {details?.total ?? paceScore}</strong>
               {activeBreakdown.map((item) => (
                 <div key={item.label}>
                   <span>{item.label}</span>
@@ -705,7 +716,7 @@ function TrendChart({
   );
 }
 
-function BreakdownCard({
+export function BreakdownCard({
   icon,
   title,
   subtitle,
@@ -714,7 +725,13 @@ function BreakdownCard({
   lineValues,
   averageLabel,
   mode,
+  max = 5,
+  seriesLabel,
+  renderTooltip,
 }: {
+  max?: number;
+  seriesLabel?: string;
+  renderTooltip?: (month: PerformanceMonth, index: number) => ReactNode;
   icon: ReactNode;
   title: string;
   subtitle: string;
@@ -737,7 +754,7 @@ function BreakdownCard({
   const xForIndex = (index: number) =>
     chartLeft + (months.length === 1 ? 0 : (index / (months.length - 1)) * (chartRight - chartLeft));
   const yForValue = (value: number) =>
-    chartBottom - (value / 5) * (chartBottom - chartTop);
+    chartBottom - (value / max) * (chartBottom - chartTop);
   const lineValuesForPath = mode === "line" ? values : lineValues ?? values;
   const chartPoints = (series: number[]) =>
     series.map((value, index) => ({ x: xForIndex(index), y: yForValue(value) }));
@@ -793,7 +810,7 @@ function BreakdownCard({
               />
             </>
           )}
-          {[0, 1, 2, 3, 4, 5].map((tick) => {
+          {Array.from({ length: Math.floor(max / (max > 5 ? 2 : 1)) + 1 }, (_, i) => i * (max > 5 ? 2 : 1)).map((tick) => {
             const y = yForValue(tick);
             return (
               <g key={tick}>
@@ -810,7 +827,7 @@ function BreakdownCard({
                 key={`${months[index].label}-bar`}
                 role="button"
                 tabIndex={0}
-                aria-label={`${months[index].label} ${months[index].year} attendance: ${value} / 5`}
+                aria-label={`${months[index].label} ${months[index].year} ${seriesLabel ?? "attendance"}: ${value} / ${max}`}
                 aria-describedby={isActive("attendance", index) ? tooltipId : undefined}
                 onMouseEnter={() => showTooltipFor(index, "attendance")}
                 onFocus={() => showTooltipFor(index, "attendance")}
@@ -827,7 +844,7 @@ function BreakdownCard({
               </g>
             );
           })}
-          {(mode === "line" || mode === "bars-and-line") && (
+          {(mode === "line" || (mode === "bars-and-line" && lineValues)) && (
             <path
               d={linePath}
               className={mode === "line" ? "performance-dashboard__mini-line" : "performance-dashboard__mini-line is-secondary"}
@@ -840,11 +857,18 @@ function BreakdownCard({
                 key={`${months[index].label}-point`}
                 role="button"
                 tabIndex={0}
-                aria-label={`${months[index].label} ${months[index].year} ${series}: ${value} / 5`}
+                aria-label={`${months[index].label} ${months[index].year} ${seriesLabel ?? series}: ${value} / ${max}`}
                 aria-describedby={isActive(series, index) ? tooltipId : undefined}
                 onMouseEnter={() => showTooltipFor(index, series)}
                 onFocus={() => showTooltipFor(index, series)}
               >
+                <line
+                  x1={xForIndex(index)}
+                  x2={xForIndex(index)}
+                  y1={yForValue(value)}
+                  y2={chartBottom}
+                  className="performance-dashboard__mini-hit-stem"
+                />
                 <circle
                   cx={xForIndex(index)}
                   cy={yForValue(value)}
@@ -887,7 +911,7 @@ function BreakdownCard({
               key={`${months[index].label}-quality`}
               role="button"
               tabIndex={0}
-              aria-label={`${months[index].label} ${months[index].year} quality: ${value} / 5`}
+              aria-label={`${months[index].label} ${months[index].year} ${seriesLabel ?? "quality"}: ${value} / ${max}`}
               aria-describedby={isActive("quality", index) ? tooltipId : undefined}
               onMouseEnter={() => showTooltipFor(index, "quality")}
               onFocus={() => showTooltipFor(index, "quality")}
@@ -934,29 +958,44 @@ function BreakdownCard({
           ))}
         </svg>
         {activePoint && activeMonth && (
-          <div className="performance-dashboard__mini-tooltip" id={tooltipId} role="tooltip">
-            <strong>{activeMonth.label} {activeMonth.year}</strong>
-            {activePoint.series === "attendance" || activePoint.series === "punctuality" ? (
-              <>
-                <span>Attendance: {activeMonth.attendance} / 5</span>
-                <span>Punctuality: {activeMonth.punctuality} / 5</span>
-              </>
-            ) : (
-              <span>
-                {activePoint.series === "delivery" ? "Production / Delivery" : "Quality"}:{" "}
-                {values[activePoint.index]} / 5
-              </span>
-            )}
-          </div>
+          renderTooltip ? (
+            <div
+              className="tl-perf-compare-anchor"
+              id={tooltipId}
+              role="tooltip"
+              style={{
+                left: `${Math.min(54, Math.max(2, Math.round((xForIndex(activePoint.index) / chartWidth) * 100) - 22))}%`,
+              }}
+            >
+              {renderTooltip(activeMonth, activePoint.index)}
+            </div>
+          ) : (
+            <div className="performance-dashboard__mini-tooltip" id={tooltipId} role="tooltip">
+              <strong>{activeMonth.label} {activeMonth.year}</strong>
+              {seriesLabel ? (
+                <span>{seriesLabel}: {values[activePoint.index]} / {max}</span>
+              ) : activePoint.series === "attendance" || activePoint.series === "punctuality" ? (
+                <>
+                  <span>Attendance: {activeMonth.attendance} / 5</span>
+                  <span>Punctuality: {activeMonth.punctuality} / 5</span>
+                </>
+              ) : (
+                <span>
+                  {activePoint.series === "delivery" ? "Production / Delivery" : "Quality"}:{" "}
+                  {values[activePoint.index]} / 5
+                </span>
+              )}
+            </div>
+          )
         )}
       </div>
-      {mode === "bars-and-line" && (
+      {mode === "bars-and-line" && lineValues && (
         <div className="performance-dashboard__chart-legend">
           <span><i />Attendance</span><span className="is-line"><i />Punctuality</span>
         </div>
       )}
       <div className="performance-dashboard__average">
-        {dataRangeLabel(months.length)} average {average.toFixed(1)} / 5
+        {dataRangeLabel(months.length)} average {average.toFixed(1)} / {max}
       </div>
       <span className="visually-hidden">Average is calculated from {averageLabel} scores.</span>
     </article>
@@ -989,7 +1028,7 @@ function dataRangeLabel(monthCount: number): string {
   return `${monthCount}-month`;
 }
 
-function FeedbackIcon() {
+export function FeedbackIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
@@ -1014,7 +1053,7 @@ function feedbackStatusLabel(
   return status === "Pending" ? pendingLabel : status;
 }
 
-function FeedbackStatusBadge({
+export function FeedbackStatusBadge({
   status,
   label = status,
 }: {
@@ -1412,7 +1451,7 @@ function feedbackStatusTextClass(status: FeedbackReviewStatus): string {
   return `feedback-status-text feedback-status-text--${status.toLowerCase().replace(/\s+/g, "-")}`;
 }
 
-function ReviewFeedbackSection({
+export function ReviewFeedbackSection({
   title,
   stage,
   role,
@@ -1463,7 +1502,7 @@ function ReviewFeedbackSection({
   );
 }
 
-function FeedbackFlow({
+export function FeedbackFlow({
   teamLead,
   hr,
 }: {
@@ -1603,7 +1642,8 @@ function FeedbackModal({
   );
 }
 
-function AppraisalsGrid() {
+function AppraisalsGrid({ hideSearch }: { hideSearch?: boolean }) {
+  const user = useCurrentUser();
   const location = useLocation();
   const [filterOpen, setFilterOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -1633,7 +1673,11 @@ function AppraisalsGrid() {
   }, []);
 
   function handleOpenAppraisalPdf(record: AppraisalRecord) {
-    const url = openAppraisalPdf(record);
+    const url = openAppraisalPdf({
+      ...record,
+      employeeName: user.name,
+      employeeId: user.id,
+    });
     if (url) {
       pdfUrlsRef.current.push(url);
     }
@@ -1701,7 +1745,9 @@ function AppraisalsGrid() {
         <div className="performance-grid-card__head">
           <div><h2>My Appraisals</h2><p>10 records per page · Historical appraisal records</p></div>
           <div className="performance-grid-actions">
-            <label className="performance-search"><span aria-hidden="true">⌕</span><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search" /></label>
+            {!hideSearch && (
+              <label className="performance-search"><span aria-hidden="true">⌕</span><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search" /></label>
+            )}
             <GridFilterPopover
               label="Appraisals"
               open={filterOpen}

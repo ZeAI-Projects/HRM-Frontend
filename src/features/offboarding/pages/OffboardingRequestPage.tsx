@@ -6,6 +6,7 @@ import { DatePickerCalendar } from "@/components/common/DatePickerCalendar";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { PageBackButton } from "@/components/common/PageBackButton";
 import { ROUTES } from "@/constants/routes";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { offboardingService } from "@/features/offboarding/services/offboardingService";
 import {
   OFFBOARDING_DOCUMENTS,
@@ -55,6 +56,8 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 export function OffboardingRequestPage() {
   const navigate = useNavigate();
+  const user = useCurrentUser();
+  const isTeamLead = user.demoRole === "team-lead";
   const [pageMode, setPageMode] = useState<OffboardingPageMode>("form");
   const [values, setValues] = useState<OffboardingFormValues>({
     ...OFFBOARDING_FORM_DEFAULTS,
@@ -290,21 +293,23 @@ export function OffboardingRequestPage() {
         aria-label="Employee details"
       >
         <div className="offboarding-employee-summary__identity">
-          <span className="offboarding-employee-summary__avatar">MC</span>
+          <span className="offboarding-employee-summary__avatar">
+            {user.initials}
+          </span>
           <div>
-            <strong>John Doe</strong>
-            <small>Employee ID: ZeAI001</small>
+            <strong>{user.name}</strong>
+            <small>Employee ID: {user.id}</small>
           </div>
         </div>
         <div className="offboarding-employee-summary__item">
           <span>Domain</span>
           <strong>Resource &amp; Development</strong>
           <span>Role</span>
-          <strong>Tech Trainee</strong>
+          <strong>{user.role}</strong>
         </div>
         <div className="offboarding-employee-summary__item">
           <span>Reports To</span>
-          <strong>Maya Chen</strong>
+          <strong>{isTeamLead ? "Gray Williams - ZeAI004" : "Maya Chen"}</strong>
           <span>Date of Joining</span>
           <strong>02 November 2026</strong>
         </div>

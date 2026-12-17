@@ -1,5 +1,10 @@
 import { ROUTES } from "@/constants/routes";
+import { MOCK_ANNOUNCEMENTS } from "@/features/announcements/services/mockAnnouncementsData.js";
 import { getDemoRoleConfig } from "@/features/authentication/roles";
+import {
+  formatAnnouncementDisplayDate,
+  getTodaysTeamBirthdays,
+} from "@/services/api/endpoints";
 import type {
   AttendanceRangeKey,
   AttendanceRangeStats,
@@ -45,9 +50,10 @@ const TL_PERSONAL_RANGE_STATS: Record<AttendanceRangeKey, AttendanceRangeStats> 
       { label: "Fri, 06", hours: 0 },
     ],
     presentDays: 4,
-    onLeaveDays: 0,
+    onLeaveDays: 2,
     absentDays: 0,
-    totalWorkdays: 4,
+    leaveSummaryText: "2(1)",
+    totalWorkdays: 6,
     onTimeClockIns: 3,
     onTimeTotal: 4,
     summaryNote: "Four workdays completed; today's clock-in is pending.",
@@ -55,36 +61,43 @@ const TL_PERSONAL_RANGE_STATS: Record<AttendanceRangeKey, AttendanceRangeStats> 
   "3m": {
     label: "Last 3 months",
     bars: [
-      { label: "Aug", hours: 7.9 },
-      { label: "Sep", hours: 8.1 },
-      { label: "Oct", hours: 8.0 },
-      { label: "Nov W1", hours: 7.8 },
-      { label: "Nov W2", hours: 7.7 },
+      { label: "October", hours: 8.0 },
+      { label: "November", hours: 7.7 },
+      { label: "December", hours: 7.8 },
     ],
     presentDays: 58,
     onLeaveDays: 2,
     absentDays: 0,
+    leaveSummaryText: "2(1)",
     totalWorkdays: 60,
     onTimeClockIns: 56,
     onTimeTotal: 60,
     summaryNote: "Consistent 96.7% attendance across the last 3 months.",
   },
   "12m": {
-    label: "Last 12 months",
+    label: "Last 12 months (Jan–Dec 2026)",
     bars: [
-      { label: "Q1", hours: 8.0 },
-      { label: "Q2", hours: 7.8 },
-      { label: "Q3", hours: 8.1 },
+      { label: "Jan", hours: 8.0 },
+      { label: "Feb", hours: 7.9 },
+      { label: "Mar", hours: 8.1 },
+      { label: "Apr", hours: 7.8 },
+      { label: "May", hours: 7.8 },
+      { label: "Jun", hours: 7.9 },
+      { label: "Jul", hours: 8.1 },
+      { label: "Aug", hours: 8.0 },
+      { label: "Sep", hours: 8.2 },
       { label: "Oct", hours: 7.9 },
       { label: "Nov", hours: 7.7 },
+      { label: "Dec", hours: 7.8 },
     ],
-    presentDays: 229,
-    onLeaveDays: 9,
+    presentDays: 228,
+    onLeaveDays: 10,
     absentDays: 2,
+    leaveSummaryText: "10(2)",
     totalWorkdays: 240,
     onTimeClockIns: 222,
     onTimeTotal: 240,
-    summaryNote: "Annual attendance rate stands at 95.4%.",
+    summaryNote: "Annual attendance summary · 228 active workdays recorded",
   },
 };
 
@@ -190,7 +203,7 @@ export function buildTlPersonalRanges(
         idx === fiveDay.bars.length - 1 ? { ...bar, hours: todayHours } : bar,
       ),
       presentDays: isDone ? 5 : 4,
-      totalWorkdays: isDone ? 5 : 4,
+      totalWorkdays: (isDone ? 5 : 4) + fiveDay.onLeaveDays,
       onTimeClockIns: isDone ? 4 : 3,
       onTimeTotal: isDone ? 5 : 4,
       summaryNote: isDone
@@ -228,20 +241,12 @@ export function buildTlPersonalSnapshot(
       hoursClockedNote: "Total so far this month",
     },
     ranges: buildTlPersonalRanges(attendance),
-    announcements: [
-      {
-        id: "tl-ann-1",
-        title: "2027 benefits enrollment opens soon · HR Manager",
-        summary: "Review plan options and update your selections starting 10 Nov...",
-        date: "05 Nov 2026",
-      },
-      {
-        id: "tl-ann-2",
-        title: "Monthly town hall - November · HR Manager",
-        summary: "Join the company update on Friday, 13 Nov at 3:00 PM...",
-        date: "04 Nov 2026",
-      },
-    ],
+    announcements: MOCK_ANNOUNCEMENTS.map((announcement) => ({
+      id: announcement.id,
+      title: `${announcement.title} · ${announcement.author}`,
+      summary: announcement.description,
+      date: formatAnnouncementDisplayDate(announcement.date),
+    })),
     upcomingHolidays: [
       {
         id: "tl-hol-1",
@@ -260,35 +265,7 @@ export function buildTlPersonalSnapshot(
         type: "Public",
       },
     ],
-    teamBirthdays: [
-      {
-        id: "tl-bday-1",
-        name: "Rahul Kumar",
-        initials: "RK",
-        roleDept: "Finance Associate · Finance",
-        message: "Happy Birthday, Rahul!",
-        subMessage: "Have a wonderful birthday and a great year ahead.",
-        dateLabel: "TODAY · DEC 15",
-      },
-      {
-        id: "tl-bday-2",
-        name: "Ananya Iyer",
-        initials: "AI",
-        roleDept: "Product Designer · Design",
-        message: "Happy Birthday, Ananya!",
-        subMessage: "Wishing you creativity and success all year!",
-        dateLabel: "DEC 18",
-      },
-      {
-        id: "tl-bday-3",
-        name: "Vikram Seth",
-        initials: "VS",
-        roleDept: "Senior Engineer · Platform",
-        message: "Happy Birthday, Vikram!",
-        subMessage: "Cheers to another great milestone ahead!",
-        dateLabel: "DEC 21",
-      },
-    ],
+    teamBirthdays: getTodaysTeamBirthdays(),
     notifications,
   };
 }

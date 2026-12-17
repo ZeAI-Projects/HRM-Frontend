@@ -8,6 +8,7 @@ import { DateFilterInput } from "@/components/common/DateFilterInput";
 import { PaginationControls } from "@/components/common/PaginationControls";
 import { DEFAULT_EMPLOYEE } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { requestService } from "@/features/requests/services/requestService";
 import { formatRequestTime } from "@/features/requests/utils/formatRequestTime";
 import type {
@@ -293,11 +294,13 @@ function RequestActions({
   isDeleting: boolean;
 }) {
   const navigate = useNavigate();
+  const user = useCurrentUser();
   const isApprovalLocked = areRequestActionsLocked(request);
 
   return (
     <div className="request-action-icons">
-      {request.employeeId === DEFAULT_EMPLOYEE.id && (
+      {(request.employeeId === DEFAULT_EMPLOYEE.id ||
+        request.employeeId === user.id) && (
         <button
           type="button"
           className="request-action-icon request-action-icon--edit"

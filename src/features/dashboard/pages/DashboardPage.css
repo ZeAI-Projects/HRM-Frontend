@@ -204,13 +204,13 @@ button.kpi-card {
 }
 
 button.kpi-card:hover,
-.dashboard-page:not(.tl-dashboard-page) .kpi-card:hover {
+.dashboard-page .kpi-card:hover {
   border-color: var(--color-primary-400);
   transform: translateY(-2px);
   box-shadow: var(--shadow-card);
 }
 
-.dashboard-page:not(.tl-dashboard-page) .kpi-card {
+.dashboard-page .kpi-card {
   cursor: pointer;
 }
 

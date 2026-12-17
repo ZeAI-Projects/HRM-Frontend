@@ -1,17 +1,122 @@
+import { useState } from "react";
 import Modal from "../../ijp/components/Modal";
 
-export default function TrainingFeedbackModal({ program, task, onClose }) {
-  const { feedback } = task;
+export default function TrainingFeedbackModal({
+  program,
+  task,
+  onClose,
+  modalTitle,
+  teamTask,
+  onSubmitFeedback,
+}) {
+  const feedback = teamTask?.feedback ?? task.feedback;
+  const isEditableForm = Boolean(
+    teamTask && teamTask.feedbackStatus !== "Reviewed" && onSubmitFeedback,
+  );
+  const [score, setScore] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    const numeric = Number(score);
+    if (score.trim() === "" || Number.isNaN(numeric) || numeric < 0 || numeric > 5) {
+      setError("Please enter a valid score between 0 and 5.");
+      return;
+    }
+    if (!message.trim()) {
+      setError("Please enter detailed feedback.");
+      return;
+    }
+    setError("");
+    onSubmitFeedback?.({ score: numeric, message: message.trim() });
+  }
 
   return (
     <Modal
       className="training-modal training-feedback-modal"
-      title={`${program.title} - Feedback`}
+      title={modalTitle ?? `${program.title} - Feedback`}
       subtitle={task.title}
       onClose={onClose}
       width={600}
     >
-      {feedback ? (
+      {isEditableForm ? (
+        <form className="training-feedback training-feedback-form" onSubmit={handleSubmit} noValidate>
+          <div className="training-feedback__details">
+            <div>
+              <span>Employee</span>
+              <strong>{teamTask.employeeName}</strong>
+            </div>
+            <div>
+              <span>Employee ID</span>
+              <strong>{teamTask.employeeId}</strong>
+            </div>
+            <div>
+              <span>Feedback status</span>
+              <strong className="training-feedback__status training-feedback__status--pending">
+                {teamTask.feedbackStatus}
+              </strong>
+            </div>
+          </div>
+
+          <label className="training-feedback-form__score-field">
+            <span className="training-feedback-form__label">
+              Score <i>*</i>
+            </span>
+            <div className="training-feedback-form__score-wrap">
+              <input
+                type="number"
+                min={0}
+                max={5}
+                step={0.5}
+                value={score}
+                onChange={(event) => {
+                  setScore(event.target.value);
+                  setError("");
+                }}
+                aria-label="Score"
+                required
+              />
+              <span>0 / 5</span>
+            </div>
+          </label>
+
+          <label className="training-feedback-form__text-field">
+            <span className="training-feedback-form__label">
+              Feedback <i>*</i>
+            </span>
+            <div className="training-feedback-form__box">
+              <strong>Detailed Feedback - {task.title}</strong>
+              <textarea
+                rows={5}
+                maxLength={2000}
+                placeholder="Enter the feedback"
+                value={message}
+                onChange={(event) => {
+                  setMessage(event.target.value);
+                  setError("");
+                }}
+                required
+              />
+              <span className="training-feedback-form__counter">
+                {message.length} / 2000
+              </span>
+            </div>
+          </label>
+
+          {error && (
+            <p className="ijp-error" role="alert">
+              {error}
+            </p>
+          )}
+
+          <div className="training-feedback-form__actions">
+            <button type="submit" className="ijp-btn ijp-btn--primary">
+              Submit
+            </button>
+          </div>
+        </form>
+      ) : feedback ? (
         <div className="training-feedback">
           <div className="training-feedback__details">
             <div>

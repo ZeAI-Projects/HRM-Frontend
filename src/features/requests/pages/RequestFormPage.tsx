@@ -15,6 +15,7 @@ import { StatusBanner } from "@/components/common/StatusBanner";
 import { PageBackButton } from "@/components/common/PageBackButton";
 import { DEFAULT_EMPLOYEE } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { requestService } from "@/features/requests/services/requestService";
 import type {
   CreateRequestPayload,
@@ -292,6 +293,8 @@ function RequestConfirmationDialog({
 export function RequestFormPage({ kind }: RequestFormPageProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const user = useCurrentUser();
+  const isTeamLead = user.demoRole === "team-lead";
   const requestedEdit =
     (location.state as { request?: EmployeeRequest } | null)?.request ?? null;
   const requestedEditId =
@@ -331,7 +334,11 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
         const match = requests.find(
           (request) => request.id === requestedEditId && request.kind === kind,
         );
-        if (!match || match.employeeId !== DEFAULT_EMPLOYEE.id) {
+        if (
+          !match ||
+          (match.employeeId !== DEFAULT_EMPLOYEE.id &&
+            match.employeeId !== user.id)
+        ) {
           setEditingRequest(null);
           setActionError("You can only edit your own requests.");
           navigate(getListRoute(kind), { replace: true });
@@ -573,14 +580,14 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                 <label htmlFor="request-employee">Employee Name</label>
                 <div className="request-input-with-icon">
                   <UserIcon />
-                  <input id="request-employee" value="John Doe" readOnly />
+                  <input id="request-employee" value={user.name} readOnly />
                 </div>
               </div>
               <div className="request-form-field request-form-field--readonly">
                 <label htmlFor="request-employee-id">Employee ID</label>
                 <div className="request-input-with-icon">
                   <UserIcon />
-                  <input id="request-employee-id" value="ZeAI001" readOnly />
+                  <input id="request-employee-id" value={user.id} readOnly />
                 </div>
               </div>
 
@@ -874,7 +881,11 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                 <label htmlFor="request-manager">Reports to</label>
                 <div className="request-input-with-icon">
                   <UserIcon />
-                  <input id="request-manager" value="Maya Chen" readOnly />
+                  <input
+                    id="request-manager"
+                    value={isTeamLead ? "Gray Williams" : "Maya Chen"}
+                    readOnly
+                  />
                 </div>
               </div>
               <div className="request-form-field">

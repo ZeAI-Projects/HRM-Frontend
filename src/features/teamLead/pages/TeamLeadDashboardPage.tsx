@@ -1,19 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  BarChartSquareIcon,
-  CalendarIcon,
-  ClockIcon,
-  PlusCircleCrossIcon,
-} from "@/assets/icons";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { ROUTES } from "@/constants/routes";
-import { AttendanceHoursChart } from "@/features/dashboard/components/AttendanceHoursChart";
-import { AttendanceStatusCard } from "@/features/dashboard/components/AttendanceStatusCard";
-import { AttendanceSummaryChart } from "@/features/dashboard/components/AttendanceSummaryChart";
-import { AttendanceToast } from "@/features/dashboard/components/AttendanceToast";
-import { DashboardWidgetsRow } from "@/features/dashboard/components/DashboardWidgetsRow";
-import { WorkScheduleCard } from "@/features/dashboard/components/WorkScheduleCard";
+import { DashboardPage } from "@/features/dashboard/pages/DashboardPage";
 import { EmployeeSelectionPopover } from "@/features/teamLead/components/EmployeeSelectionPopover";
 import { TeamAttendanceChart } from "@/features/teamLead/components/TeamAttendanceChart";
 import { TeamAvailabilityCard } from "@/features/teamLead/components/TeamAvailabilityCard";
@@ -35,7 +24,6 @@ import {
 } from "@/features/teamLead/teamLeadSlice";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
-import { formatMinutesToHm } from "@/utils/formatters";
 import "@/features/dashboard/pages/DashboardPage.css";
 import "@/features/teamLead/styles/teamLead.css";
 
@@ -60,11 +48,6 @@ export function TeamLeadDashboardPage() {
     null,
   );
   const [selectedDayId, setSelectedDayId] = useState("2026-11-06");
-  const [attendanceToast, setAttendanceToast] = useState<{
-    id: number;
-    message: string;
-  } | null>(null);
-  const attendanceToastId = useRef(0);
 
   useEffect(() => {
     dispatch(fetchTlDashboard());
@@ -102,18 +85,6 @@ export function TeamLeadDashboardPage() {
     return { total, present, onLeave, notClockedIn, attendancePct };
   }, [scopedMembers]);
 
-  const handleBirthdayChange = useCallback(
-    (index: number) => dispatch(setTlBirthdayIndex(index)),
-    [dispatch],
-  );
-
-  const showAttendanceToast = useCallback((message: string) => {
-    attendanceToastId.current += 1;
-    setAttendanceToast({ id: attendanceToastId.current, message });
-  }, []);
-
-  const dismissAttendanceToast = useCallback(() => setAttendanceToast(null), []);
-
   if (loading && !dashboard) {
     return (
       <div className="card loading-state" role="status" aria-live="polite">
@@ -143,9 +114,6 @@ export function TeamLeadDashboardPage() {
   }
 
   const { personal } = dashboard;
-  const totalMonthHours = formatMinutesToHm(
-    personal.attendance.weeklyMinutesBase + personal.attendance.todayMinutes,
-  );
   const scaleRatio =
     assignedMembers.length > 0
       ? scopedMembers.length / assignedMembers.length
@@ -191,169 +159,33 @@ export function TeamLeadDashboardPage() {
       </div>
 
       {activeTab === "personal" ? (
-        <>
-          <section
-            className="dash-top-row"
-            aria-label="Team Lead greeting and attendance"
-          >
-            <div className="welcome-card">
-              <div className="welcome-card__icon" aria-hidden="true">
-                <BarChartSquareIcon />
-              </div>
-              <div>
-                <h1>Welcome back, {personal.employee.name}!</h1>
-                <p>{personal.snapshotDateLabel}</p>
-                <div className="welcome-card__meta">
-                  <span className="role-pill">{personal.employee.role}</span>
-                  <span className="emp-id-text">
-                    Employee ID: {personal.employee.id}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <AttendanceStatusCard
-              attendance={personal.attendance}
-              scheduledShift={personal.employee.scheduledShift}
-              shiftLabel={personal.employee.shiftLabel}
-              busy={actionLoading}
-              onClockIn={async () => {
-                const res = await dispatch(performTlClockIn());
-                if (performTlClockIn.fulfilled.match(res)) {
-                  showAttendanceToast("Clocked in at 09:00 AM.");
-                }
-              }}
-              onToggleBreak={async () => {
-                const wasBreak = personal.attendance.status === "on-break";
-                const res = await dispatch(performTlToggleBreak());
-                if (performTlToggleBreak.fulfilled.match(res)) {
-                  showAttendanceToast(
-                    wasBreak
-                      ? "Break ended. Back on shift."
-                      : "Break started.",
-                  );
-                }
-              }}
-              onClockOut={async () => {
-                const res = await dispatch(performTlClockOut());
-                if (performTlClockOut.fulfilled.match(res)) {
-                  showAttendanceToast(
-                    "Clocked out for today. Have a great evening!",
-                  );
-                }
-              }}
-              onResetDemo={() => dispatch(performTlResetAttendance())}
-            />
-          </section>
-
-          <section className="kpi-grid-4" aria-label="Personal work metrics">
-            <button
-              type="button"
-              className="kpi-card card"
-              onClick={() => navigate(ROUTES.HOLIDAYS)}
-            >
-              <div className="kpi-top">
-                <div className="kpi-icon-circle">
-                  <CalendarIcon />
-                </div>
-                <div>
-                  <div className="kpi-label">WORKING DAYS LEFT</div>
-                  <div className="kpi-value">
-                    {personal.kpis.workingDaysLeft}
-                    <span>days</span>
-                  </div>
-                </div>
-              </div>
-              <div className="kpi-foot">{personal.kpis.workingDaysNote}</div>
-            </button>
-
-            <button
-              type="button"
-              className="kpi-card card"
-              onClick={() => navigate(ROUTES.LEAVES)}
-            >
-              <div className="kpi-top">
-                <div className="kpi-icon-circle">
-                  <PlusCircleCrossIcon />
-                </div>
-                <div>
-                  <div className="kpi-label">LEAVES AVAILABLE</div>
-                  <div className="kpi-value">
-                    {personal.kpis.leavesAvailable}
-                    <span>days</span>
-                  </div>
-                </div>
-              </div>
-              <div className="kpi-foot">{personal.kpis.leavesNote}</div>
-            </button>
-
-            <button
-              type="button"
-              className="kpi-card card"
-              onClick={() => navigate(ROUTES.PERMISSIONS)}
-            >
-              <div className="kpi-top">
-                <div className="kpi-icon-circle">
-                  <ClockIcon />
-                </div>
-                <div>
-                  <div className="kpi-label">PERMISSION HOURS LEFT</div>
-                  <div className="kpi-value">
-                    {personal.kpis.permissionHoursLeft}
-                    <span>hrs</span>
-                  </div>
-                </div>
-              </div>
-              <div className="kpi-foot">{personal.kpis.permissionNote}</div>
-            </button>
-
-            <div className="kpi-card card">
-              <div className="kpi-top">
-                <div className="kpi-icon-circle">
-                  <ClockIcon />
-                </div>
-                <div>
-                  <div className="kpi-label">HOURS CLOCKED</div>
-                  <div className="kpi-value">{totalMonthHours}</div>
-                </div>
-              </div>
-              <div className="kpi-foot">{personal.kpis.hoursClockedNote}</div>
-            </div>
-          </section>
-
-          <section
-            className="dash-charts-row"
-            aria-label="Personal attendance analytics"
-          >
-            <AttendanceHoursChart
-              activeRange={hoursRange}
-              ranges={personal.ranges}
-              onChangeRange={(range) => dispatch(setTlHoursRange(range))}
-            />
-            <AttendanceSummaryChart
-              activeRange={summaryRange}
-              ranges={personal.ranges}
-              onChangeRange={(range) => dispatch(setTlSummaryRange(range))}
-            />
-          </section>
-
-          <section
-            className="dash-bottom-grid"
-            aria-label="Personal schedule and company updates"
-          >
-            <WorkScheduleCard
-              attendance={personal.attendance}
-              scheduledShift={personal.employee.scheduledShift}
-            />
-            <DashboardWidgetsRow
-              announcements={personal.announcements}
-              holidays={personal.upcomingHolidays}
-              birthdays={personal.teamBirthdays}
-              birthdayIndex={birthdayIndex}
-              onChangeBirthday={handleBirthdayChange}
-            />
-          </section>
-        </>
+        <DashboardPage
+          externalState={{
+            snapshot: personal,
+            loading,
+            actionLoading,
+            error: null,
+            hoursRange,
+            summaryRange,
+            birthdayIndex,
+            embedded: true,
+            onRetry: () => dispatch(fetchTlDashboard()),
+            onClockIn: async () =>
+              performTlClockIn.fulfilled.match(await dispatch(performTlClockIn())),
+            onToggleBreak: async () =>
+              performTlToggleBreak.fulfilled.match(
+                await dispatch(performTlToggleBreak()),
+              ),
+            onClockOut: async () =>
+              performTlClockOut.fulfilled.match(
+                await dispatch(performTlClockOut()),
+              ),
+            onResetDemo: () => dispatch(performTlResetAttendance()),
+            onChangeHoursRange: (range) => dispatch(setTlHoursRange(range)),
+            onChangeSummaryRange: (range) => dispatch(setTlSummaryRange(range)),
+            onChangeBirthday: (index) => dispatch(setTlBirthdayIndex(index)),
+          }}
+        />
       ) : (
         <div className="tl-team-view">
           <TeamKpiRow
@@ -401,14 +233,6 @@ export function TeamLeadDashboardPage() {
             <TeamUpdatesCard updates={dashboard.teamUpdates} />
           </section>
         </div>
-      )}
-
-      {attendanceToast && (
-        <AttendanceToast
-          key={attendanceToast.id}
-          message={attendanceToast.message}
-          onDismiss={dismissAttendanceToast}
-        />
       )}
     </div>
   );

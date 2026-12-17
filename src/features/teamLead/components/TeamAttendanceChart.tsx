@@ -76,23 +76,34 @@ export function TeamAttendanceChart({
               ))}
             </div>
 
-            <div className="tl-bar-chart__cols">
+            <div
+              className="tl-bar-chart__cols"
+              style={{
+                gridTemplateColumns: `repeat(${current.bars.length}, minmax(0, 1fr))`,
+              }}
+            >
               {current.bars.map((bar, idx) => {
                 const count = Math.min(
                   yMax,
                   Math.max(0, Math.round(bar.presentCount * scaleRatio)),
                 );
-                const heightPct = yMax > 0 ? Math.max(6, (count / yMax) * 100) : 0;
+                const heightPct =
+                  yMax > 0 && count > 0
+                    ? Math.min(100, Number(((count / yMax) * 100).toFixed(2)))
+                    : 0;
                 const isLatest = idx === current.bars.length - 1;
                 return (
                   <div key={bar.label} className="tl-bar-chart__col">
-                    <span className="tl-bar-chart__val">{count}</span>
-                    <div className="tl-bar-chart__track">
-                      <div
-                        className={`tl-bar-chart__rect ${isLatest ? "is-current" : ""}`}
-                        style={{ height: `${heightPct}%` }}
-                      />
-                    </div>
+                    <span
+                      className="tl-bar-chart__val"
+                      style={{ bottom: `calc(${heightPct}% + 6px)` }}
+                    >
+                      {count}
+                    </span>
+                    <div
+                      className={`tl-bar-chart__rect ${isLatest ? "is-current" : ""}`}
+                      style={{ height: `${heightPct}%` }}
+                    />
                   </div>
                 );
               })}
@@ -100,7 +111,12 @@ export function TeamAttendanceChart({
           </div>
         </div>
 
-        <div className="tl-bar-chart__x-labels">
+        <div
+          className="tl-bar-chart__x-labels"
+          style={{
+            gridTemplateColumns: `repeat(${current.bars.length}, minmax(0, 1fr))`,
+          }}
+        >
           {current.bars.map((bar) => (
             <span key={bar.label}>{bar.label}</span>
           ))}

@@ -32,6 +32,8 @@ import { RequestDetailsPage } from "@/features/requests/pages/RequestDetailsPage
 import { RequestFormPage } from "@/features/requests/pages/RequestFormPage";
 import { RequestsPage } from "@/features/requests/pages/RequestsPage";
 import { PerformancePage } from "@/features/performance/pages/PerformancePage";
+import { TeamLeadPerformanceDashboardPage } from "@/features/teamLead/pages/TeamLeadPerformanceDashboardPage";
+import { TeamLeadPerformancePage } from "@/features/teamLead/pages/TeamLeadPerformancePage";
 import { useAppSelector } from "@/hooks/useAppSelector";
 
 function RequireAuth({ children }: { children: JSX.Element }) {
@@ -293,15 +295,33 @@ function AppRoutes() {
           />
           <Route
             path={ROUTES.PERFORMANCE_DASHBOARD}
-            element={<PerformancePage key="perf-dashboard" view="dashboard" />}
+            element={
+              demoRole === "team-lead" ? (
+                <TeamLeadPerformanceDashboardPage />
+              ) : (
+                <PerformancePage key="perf-dashboard" view="dashboard" />
+              )
+            }
           />
           <Route
             path={ROUTES.PERFORMANCE}
-            element={<PerformancePage key="perf-feedback" view="performance" />}
+            element={
+              demoRole === "team-lead" ? (
+                <TeamLeadPerformancePage />
+              ) : (
+                <PerformancePage key="perf-feedback" view="performance" />
+              )
+            }
           />
           <Route
             path={ROUTES.APPRAISALS}
-            element={<PerformancePage key="perf-appraisals" view="appraisals" />}
+            element={
+              <PerformancePage
+                key="perf-appraisals"
+                view="appraisals"
+                hideSearch={demoRole === "team-lead"}
+              />
+            }
           />
           <Route
             path={ROUTES.RECRUITMENT_IJP}

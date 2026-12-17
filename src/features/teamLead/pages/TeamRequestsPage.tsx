@@ -212,6 +212,10 @@ export function TeamRequestsPage({ kind }: TeamRequestsPageProps) {
     void loadRequests();
   }, [loadRequests]);
 
+  useEffect(() => {
+    setFilterOpen(false);
+  }, [location.pathname, kind]);
+
   const filteredRequests = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
     return requests.filter((request) => {

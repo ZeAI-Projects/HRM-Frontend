@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowLeftIcon, CheckIcon, CloseIcon } from "@/assets/icons";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { MOCK_SALARY_SLIP_DETAILS } from "../services/mockPayrollData";
 
 function formatCurrency(amount) {
@@ -10,7 +11,17 @@ function formatCurrency(amount) {
 }
 
 export default function SalarySlipDetailsPage({ slip, onBack }) {
-  const details = MOCK_SALARY_SLIP_DETAILS;
+  const user = useCurrentUser();
+  const isTeamLead = user.demoRole === "team-lead";
+  const details = isTeamLead
+    ? {
+        ...MOCK_SALARY_SLIP_DETAILS,
+        employeeName: user.name,
+        employeeId: user.id,
+        email: user.email,
+        role: user.role,
+      }
+    : MOCK_SALARY_SLIP_DETAILS;
   const [mailSent, setMailSent] = useState(false);
 
   useEffect(() => {
