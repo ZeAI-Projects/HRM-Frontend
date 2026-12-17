@@ -39,7 +39,7 @@ import { useAppSelector } from "@/hooks/useAppSelector";
 function RequireAuth({ children }: { children: JSX.Element }) {
   const isAuthenticated = useAppSelector((s) => s.auth.session.isAuthenticated);
   if (!isAuthenticated) {
-    return <Navigate to={ROUTES.ROOT} replace />;
+    return <Navigate to={ROUTES.LOGIN} replace />;
   }
   return children;
 }
