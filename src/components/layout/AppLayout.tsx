@@ -115,6 +115,35 @@ export function AppLayout() {
   const dashboardRoute = getDashboardRouteForRole(user.role);
   const isDashboardActive =
     location.pathname === dashboardRoute || location.pathname === ROUTES.ROOT;
+  const navGroups = NAV_GROUPS.map((group) => {
+    if (user.role !== "hr_manager") {
+      return group;
+    }
+
+    if (group.id === "recruitment") {
+      return {
+        ...group,
+        items: [
+          ...group.items,
+          { label: "Onboarding", route: ROUTES.RECRUITMENT_ONBOARDING },
+          { label: "Probation", route: ROUTES.RECRUITMENT_PROBATION },
+        ],
+      };
+    }
+
+    if (group.id === "general") {
+      return {
+        ...group,
+        items: [
+          ...group.items.slice(0, 4),
+          { label: "Configurations", route: ROUTES.CONFIGURATIONS },
+          ...group.items.slice(4),
+        ],
+      };
+    }
+
+    return group;
+  });
 
   const isGroupActive = (group: NavMenuGroup) =>
     group.items.some((item) => location.pathname.startsWith(item.route));
@@ -170,7 +199,7 @@ export function AppLayout() {
               </button>
             )}
 
-            {NAV_GROUPS.map((group) => {
+            {navGroups.map((group) => {
               const isOpen = openMenu === group.id;
               const active = isGroupActive(group);
               return (

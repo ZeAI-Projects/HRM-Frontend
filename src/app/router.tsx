@@ -20,6 +20,7 @@ import { TeamLeadDashboardPage } from "@/features/dashboard/pages/TeamLeadDashbo
 import { InternalJobPostingPage } from "@/features/recruitment/ijp";
 import { JobReferralsPage } from "@/features/recruitment/referrals";
 import { TeamTrainingStatusPage, TrainingPage } from "@/features/recruitment/training";
+import OnboardingPage from "@/features/recruitment/onboarding/pages/OnboardingPage";
 import { AnnouncementsPage } from "@/features/announcements";
 import { HolidaysPage } from "@/features/holidays";
 import { PoliciesPage } from "@/features/policies";
@@ -27,6 +28,7 @@ import { FinancePayrollPage } from "@/features/payroll";
 import { MyProfilePage } from "@/features/profile";
 import { buildRoleProfile } from "@/features/profile/utils/roleProfile";
 import { OffboardingRequestPage } from "@/features/offboarding/pages/OffboardingRequestPage";
+import { ComingSoonPage } from "@/components/common/ComingSoonPage";
 import { RequestDetailsPage } from "@/features/requests/pages/RequestDetailsPage";
 import { RequestFormPage } from "@/features/requests/pages/RequestFormPage";
 import { RequestsPage } from "@/features/requests/pages/RequestsPage";
@@ -137,6 +139,21 @@ function TeamTrainingRoute() {
     <TeamTrainingStatusPage
       programId={programId}
       onBack={() => navigate(ROUTES.RECRUITMENT_TRAINING)}
+    />
+  );
+}
+
+function OnboardingRoute({
+  mode,
+}: {
+  mode: "onboarding" | "probation";
+}) {
+  const onBack = useModuleBack();
+  return (
+    <OnboardingPage
+      key={mode}
+      mode={mode}
+      onBack={onBack}
     />
   );
 }
@@ -348,10 +365,34 @@ function AppRoutes() {
               </RequireRole>
             }
           />
+          <Route
+            path={ROUTES.RECRUITMENT_ONBOARDING}
+            element={
+              <RequireRole role="hr_manager">
+                <OnboardingRoute mode="onboarding" />
+              </RequireRole>
+            }
+          />
+          <Route
+            path={ROUTES.RECRUITMENT_PROBATION}
+            element={
+              <RequireRole role="hr_manager">
+                <OnboardingRoute mode="probation" />
+              </RequireRole>
+            }
+          />
           <Route path={ROUTES.ANNOUNCEMENTS} element={<AnnouncementsPage />} />
           <Route path={ROUTES.PAYROLL} element={<PayrollRoute />} />
           <Route path={ROUTES.POLICIES} element={<PoliciesRoute />} />
           <Route path={ROUTES.HOLIDAYS} element={<HolidaysRoute />} />
+          <Route
+            path={ROUTES.CONFIGURATIONS}
+            element={
+              <RequireRole role="hr_manager">
+                <ComingSoonPage title="Configurations" />
+              </RequireRole>
+            }
+          />
           <Route
             path={ROUTES.OFFBOARDING}
             element={<OffboardingRequestPage />}
