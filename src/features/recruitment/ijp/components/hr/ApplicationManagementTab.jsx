@@ -6,7 +6,10 @@ import { formatDate } from '../../utils/formatters';
 import RowActionMenu from './RowActionMenu';
 import StatusPill from './StatusPill';
 import HrApplicationDetailsModal from './HrApplicationDetailsModal';
+import { decideApplication } from '../../services/ijpManageApi';
+import { getErrorMessage } from '../../services/ijpApi';
 import '../../styles/hr.css';
+import '../../styles/manage.css';
 
 const COLUMNS = [
   {
@@ -27,18 +30,41 @@ const COLUMNS = [
   { key: 'status', label: 'Status', sortable: true, render: (r) => <StatusPill status={r.status} /> },
 ];
 
-/** HR Executive only – review applications received for internal job postings (designs 68 / 68-1). */
-export default function ApplicationManagementTab() {
+/** HR Manager view (design 68): experience + location instead of the work mail column. */
+const MANAGER_COLUMNS = [
+  ...COLUMNS.slice(0, 3),
+  { key: 'experience', label: 'Experience', sortable: true },
+  { key: 'location', label: 'Location', sortable: true },
+  ...COLUMNS.slice(4),
+];
+
+/** HR Executive (read-only) and HR Manager (`canDecide`: Approve / Reject) – review applications received for internal job postings (designs 68 / 68-1). */
+export default function ApplicationManagementTab({ canDecide = false }) {
   // The list lives here (not in the page) so employees never trigger this fetch.
   const list = usePagedList(fetchApplicationsForReview, { pageSize: 10 });
   const [viewing, setViewing] = useState(null);
+  const [actionError, setActionError] = useState('');
+
+  async function decide(row, status) {
+    setActionError('');
+    try {
+      await decideApplication(row.id, status);
+      list.reload();
+      return true;
+    } catch (err) {
+      setActionError(getErrorMessage(err));
+      return false;
+    }
+  }
   return (
     <>
+      {actionError && <p className="ijp-error" role="alert" style={{ marginBottom: 12 }}>{actionError}</p>}
       <ListCard
         title="Available Open Job Postings"
         subtitle={`${list.pageSize} job applications per page · Track Submitted Applications.`}
         list={list}
-        columns={COLUMNS}
+        columns={canDecide ? MANAGER_COLUMNS : COLUMNS}
+        onRowClick={setViewing}
         tableClassName="hr-table"
         actionsWidth={90}
         countLabel="Job postings"
@@ -52,11 +78,19 @@ export default function ApplicationManagementTab() {
             label={`Actions for ${row.employeeName}'s application`}
             items={[
               { key: 'view', label: 'View Details', onSelect: () => setViewing(row) },
+              ...(canDecide ? [
+                { key: 'approve', label: 'Approve', tone: 'success', disabled: row.status !== 'Pending', onSelect: () => decide(row, 'Approved') },
+                { key: 'reject', label: 'Reject', tone: 'danger', disabled: row.status !== 'Pending', onSelect: () => decide(row, 'Rejected') },
+              ] : []),
             ]}
           />
         )}
       />
-      {viewing && <HrApplicationDetailsModal application={viewing} onClose={() => setViewing(null)} />}
+      {viewing && <HrApplicationDetailsModal
+          application={viewing}
+          onClose={() => setViewing(null)}
+          onDecide={canDecide ? async (status) => { const ok = await decide(viewing, status); if (ok) setViewing(null); return ok; } : undefined}
+        />}
     </>
   );
 }

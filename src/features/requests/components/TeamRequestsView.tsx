@@ -1,3 +1,4 @@
+import { rowActivationProps } from "@/utils/rowActivation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PaginationControls } from "@/components/common/PaginationControls";
 import { SortableTableHeader } from "@/components/common/SortableTableHeader";
@@ -806,7 +807,7 @@ export function TeamRequestsView({
                 </thead>
                 <tbody>
                   {visibleRequests.map((request) => (
-                    <tr key={request.id}>
+                    <tr key={request.id} {...rowActivationProps(() => onView(request), `View ${request.title} details`)}>
                       <td>
                         <button
                           type="button"

@@ -1,0 +1,84 @@
+/* ------------------------------------------------------------------
+   Grid search bars: one size across every screen and role.
+   Reference: Leave & Permission grid (390 x 42, 10px radius, 1px
+   border, 13.33px text).
+   ------------------------------------------------------------------ */
+
+/* Wrapper-bordered searches (the label draws the border) */
+.app-shell .performance-search,
+.app-shell .ijp-search,
+.app-shell .directory-search,
+.app-shell .team-requests__search {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  flex: 0 1 390px;
+  gap: 8px;
+  width: 390px;
+  max-width: 100%;
+  height: 42px;
+  padding: 0 13px;
+  border: 1px solid var(--color-border-input);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.app-shell .performance-search input,
+.app-shell .ijp-search input,
+.app-shell .directory-search input,
+.app-shell .team-requests__search input {
+  font-size: 13.3333px;
+}
+
+.app-shell .performance-search:focus-within,
+.app-shell .ijp-search:focus-within,
+.app-shell .directory-search:focus-within,
+.app-shell .team-requests__search:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(112, 56, 223, 0.12);
+}
+
+/* Input-bordered searches (the input draws the border, icon is absolute) */
+.app-shell .payroll-search,
+.app-shell .policies-search {
+  box-sizing: border-box;
+  position: relative;
+  flex: 0 1 390px;
+  width: 390px;
+  max-width: 100%;
+  height: 42px;
+}
+
+.app-shell .payroll-search input,
+.app-shell .policies-search input {
+  height: 42px;
+  padding: 0 13px 0 42px;
+  border: 1px solid var(--color-border-input);
+  border-radius: 10px;
+  font-size: 13.3333px;
+}
+
+.app-shell .payroll-search input:focus,
+.app-shell .policies-search input:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(112, 56, 223, 0.12);
+}
+
+.app-shell .payroll-search svg,
+.app-shell .policies-search svg {
+  left: 13px;
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 720px) {
+  .app-shell .performance-search,
+  .app-shell .ijp-search,
+  .app-shell .directory-search,
+  .app-shell .team-requests__search,
+  .app-shell .payroll-search,
+  .app-shell .policies-search {
+    width: 100%;
+    flex-basis: 100%;
+  }
+}

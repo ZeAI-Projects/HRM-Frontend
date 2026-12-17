@@ -1,17 +1,53 @@
+import { useState } from "react";
 import Modal from "../../../ijp/components/Modal";
+import { formatDate } from "../../../ijp/utils/formatters";
+import { MOCK_REFERRAL_JOBS } from "../../services/mockReferralData";
+import "../../styles/referrals.css";
+import "../../../ijp/styles/manage.css";
 
-/** HR view of one referral (design 75-1). Read-only. */
-export default function HrReferralDetailsModal({ referral, onClose }) {
+/**
+ * Referral details popup for the HR roles (My Referrals and Referral Management). Read-only.
+ * `label` is the subtitle prefix, e.g. "My Referral" · Submitted 20 Jul 2026.
+ * `onDecide(status)` (HR Manager, Referral Management) adds Reject / Approve for pending referrals.
+ */
+export default function HrReferralDetailsModal({ referral, onClose, label = "Referral", onDecide }) {
+  const [busy, setBusy] = useState(false);
+  const decidable = Boolean(onDecide) && referral.status === "Pending";
+  const decide = async (status) => {
+    setBusy(true);
+    await onDecide(status);
+    setBusy(false);
+  };
+  const job = MOCK_REFERRAL_JOBS.find((item) => item.id === referral.jobId);
+  const roleLine = [
+    referral.jobTitle ?? job?.title,
+    referral.role ?? job?.role,
+    job?.experience,
+    referral.location ?? job?.location,
+    referral.employmentType ?? job?.employmentType,
+  ].filter((part) => part && part !== "—");
+  const nextStep = `${referral.lastUpdated ?? formatDate(referral.submittedAt)} · ${
+    referral.updateNote ?? `Status: ${referral.status}`
+  }`;
+
   return (
     <Modal
       title="Referral details"
-      subtitle="Review the candidate referral and hiring progress."
+      subtitle={`${label} · Submitted ${formatDate(referral.submittedAt)}`}
       onClose={onClose}
       width={920}
+      footer={
+        decidable ? (
+          <div className="ijpm-decision">
+            <button type="button" className="ijp-btn ijpm-btn--reject" disabled={busy} onClick={() => decide("Rejected")}>Reject</button>
+            <button type="button" className="ijp-btn ijpm-btn--approve" disabled={busy} onClick={() => decide("Approved")}>Approve</button>
+          </div>
+        ) : undefined
+      }
     >
-      <div className="ijp-summary ijp-summary--stack">
-        <span className="ijp-label ijp-label--caps">Referral ID</span>
-        <p className="ijp-summary__line">{referral.referralId}</p>
+      <div className="ijp-summary ijp-summary--stack referral-role-box">
+        <span className="ijp-label ijp-label--caps">Referred role</span>
+        <p className="ijp-summary__line">{roleLine.join(" · ") || "Role no longer available"}</p>
       </div>
 
       <section className="ijp-section">
@@ -25,30 +61,18 @@ export default function HrReferralDetailsModal({ referral, onClose }) {
       </section>
 
       <section className="ijp-section">
-        <h3>Referred position</h3>
-        <div className="ijp-role-box">
-          <strong>{referral.jobTitle}</strong>
-          <span>
-            {[referral.role, referral.location, referral.employmentType].filter(Boolean).join(" · ")}
-          </span>
-        </div>
-      </section>
-
-      <div className="hr-last-updated">
-        <strong>Last updated</strong>
-        <span>
-          {referral.lastUpdated} · {referral.updateNote}
-        </span>
-      </div>
-
-      <section className="ijp-section">
-        <h3>Submitted application</h3>
+        <h3>Submitted referral</h3>
         <div className="ijp-answer">
           <span className="ijp-label ijp-label--caps">Why are you a good fit?</span>
           <p className="ijp-text">{referral.recommendationReason || "—"}</p>
-          {referral.resumeName && <span className="ijp-link-btn">Resume: {referral.resumeName}</span>}
+          {referral.resumeName && <p className="ijp-text">Resume: {referral.resumeName}</p>}
         </div>
       </section>
+
+      <div className="referral-next-step">
+        <span className="ijp-label ijp-label--caps">Next step</span>
+        <p className="ijp-text">{nextStep}</p>
+      </div>
     </Modal>
   );
 }

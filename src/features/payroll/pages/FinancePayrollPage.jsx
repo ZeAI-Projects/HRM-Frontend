@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { rowActivationProps } from "@/utils/rowActivation";
 import { ArrowLeftIcon } from "@/assets/icons";
 import { FirstIcon, LastIcon, NextIcon, PrevIcon } from "../../recruitment/ijp/components/icons";
 import PayrollFilterPopover from "../components/PayrollFilterPopover";
@@ -274,7 +275,15 @@ export default function FinancePayrollPage({ onBack }) {
             </thead>
             <tbody>
               {visibleSlips.map((slip) => (
-                <tr key={slip.id}>
+                <tr
+                  key={slip.id}
+                  {...(slip.status === "Paid"
+                    ? rowActivationProps(
+                        () => setSelectedSlip(slip),
+                        `View ${slip.month} salary slip`,
+                      )
+                    : {})}
+                >
                   <th scope="row">{slip.month}</th>
                   <td>{slip.payDate}</td>
                   <td>

@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { hasHrWorkspace } from "@/features/authentication/utils/roleAccess";
+import { rowActivationProps } from "@/utils/rowActivation";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import {
   BarChartSquareIcon,
@@ -277,12 +279,12 @@ export function PerformancePage({ view }: PerformancePageProps) {
   const role = useAppSelector((state) => state.auth.session.user.role);
   if (view === "dashboard") return <PerformanceDashboard />;
   if (view === "performance") return <FeedbackGrid />;
-  return role === "hr_executive" ? <HrAppraisalsPage /> : <AppraisalsGrid />;
+  return hasHrWorkspace(role) ? <HrAppraisalsPage /> : <AppraisalsGrid />;
 }
 
 function PerformanceDashboard() {
   const user = useAppSelector((state) => state.auth.session.user);
-  const isHrExecutive = user.role === "hr_executive";
+  const isHrExecutive = hasHrWorkspace(user.role);
   const [period, setPeriod] = useState<PerformancePeriod>("6");
   const [audience, setAudience] = useState<"my" | "team-leads" | "employees">("my");
   const [selectedLeads, setSelectedLeads] = useState(["Alex Martin", "Divya Menon"]);
@@ -408,6 +410,7 @@ function PerformanceDashboard() {
             <PerformanceDashboardContent
               data={adjustDashboardForResources(dashboard, selectedResources)}
               executiveResourceView={isHrExecutive}
+              resources={isHrExecutive ? selectedResources : undefined}
             />
           ) : (
             <PerformanceSelectionEmpty label="resources" />
@@ -568,13 +571,96 @@ const HR_OVERVIEW = {
   leadership: [1.2, 1.3, 1.4, 1.5, 1.4, 1.6, 1.4, 1.5, 1.6, 1.4, 1.4, 1.7],
 };
 const TEAM_LEAD_OVERVIEW = {
-  trend: [67, 69, 71, 73, 75, 74, 72, 76, 81, 74, 77, 79],
+  trend: [67, 69, 71, 73, 75, 74, 72, 76, 81, 74, 77, 88],
+  attendance: [1.5, 1.6, 1.7, 1.7, 1.8, 1.7, 1.6, 1.7, 1.8, 1.6, 1.7, 2.0],
   employeePerformance: [5.2, 5.4, 5.5, 5.6, 5.7, 5.5, 5.6, 5.9, 6.2, 5.8, 5.9, 6.1],
   productivity: [2.7, 2.8, 3.0, 2.9, 3.1, 3.0, 3.0, 3.2, 3.4, 3.0, 3.1, 3.2],
   accountability: [1.9, 2.0, 2.1, 2.0, 2.2, 2.1, 2.1, 2.2, 2.4, 2.2, 2.3, 2.4],
   quality: [1.9, 2.0, 2.1, 2.0, 2.2, 2.1, 2.1, 2.2, 2.4, 2.2, 2.3, 2.4],
   leadership: [2.0, 2.1, 2.2, 2.1, 2.3, 2.2, 2.2, 2.3, 2.4, 2.3, 2.4, 2.4],
 };
+
+type TrendTooltipDetail = {
+  heading: string;
+  total: string;
+  percent: string;
+  rows: { label: string; score: string; percent: string }[];
+};
+
+const HR_TREND_CATEGORIES = [
+  { label: "Overall Dept Emp Performance", key: "employeePerformance", max: 8 },
+  { label: "Dept Productivity & Target Achievement", key: "productivity", max: 4 },
+  { label: "Team Leader Performance & Accountability", key: "accountability", max: 3 },
+  { label: "Dept Quality & Operational Efficiency", key: "quality", max: 3 },
+  { label: "Leadership, Planning & Emp Development", key: "leadership", max: 2 },
+] as const;
+
+/** Latest month (Oct 2026): the PACE-20 reference breakdown shown on the KPI card (17.5 / 20 = 88%). */
+const HR_OCTOBER_SCORES = [7, 3, 3, 2.5, 2];
+
+const formatScore = (value: number) => String(Number(value.toFixed(1)));
+
+type TrendCategory = { label: string; key: string; max: number };
+
+const TEAM_LEAD_TREND_CATEGORIES: readonly TrendCategory[] = [
+  { label: "Team Employee Performance", key: "employeePerformance", max: 8 },
+  { label: "Team Productivity & Target", key: "productivity", max: 4 },
+  { label: "Team Quality & Errors", key: "quality", max: 3 },
+  { label: "Team Attendance & Discipline", key: "attendance", max: 2 },
+  { label: "Team Management & Development", key: "leadership", max: 3 },
+];
+
+/** Latest month (Oct 2026) for a team lead: 17.5 / 20 = 88%, same as the KPI card. */
+const TEAM_LEAD_OCTOBER_SCORES = [7, 3, 3, 2, 2.5];
+
+/**
+ * Hover card for a "Performance trend" bar: PACE-20 total plus the five category scores.
+ * `displayedPercent` is the bar's own value (the Team Lead view shifts it by the selected leads).
+ */
+function buildTrendDetail(
+  source: Record<string, number[]>,
+  categories: readonly TrendCategory[],
+  latestScores: number[],
+  index: number,
+  period: PerformancePeriod,
+  displayedPercent?: number,
+): TrendTooltipDetail {
+  const offset = source.trend.length - Number(period) + index;
+  const percent = displayedPercent ?? source.trend[offset];
+  const label = OVERVIEW_MONTHS_12.slice(-Number(period))[index];
+  const year = label === "Nov" || label === "Dec" ? 2025 : 2026;
+  const isLatest = offset === source.trend.length - 1;
+  const totalScore = (percent / 100) * 20;
+  let scores: number[];
+  if (isLatest) {
+    scores = latestScores;
+  } else {
+    // Scale the monthly category series so they add up to that month's PACE-20 total.
+    const raw = categories.map((category) => source[category.key][offset]);
+    const factor = totalScore / raw.reduce((sum, value) => sum + value, 0);
+    scores = raw.map((value, i) => Math.min(categories[i].max, Math.round(value * factor * 10) / 10));
+  }
+  return {
+    heading: `${label} ${year}`,
+    total: `PACE-20 · ${formatScore(isLatest ? scores.reduce((sum, value) => sum + value, 0) : totalScore)} / 20`,
+    percent: `${Math.round(percent)}%`,
+    rows: categories.map((category, i) => ({
+      label: category.label,
+      score: `${formatScore(scores[i])} / ${category.max}`,
+      percent: `${Math.round((scores[i] / 20) * 100)}%`,
+    })),
+  };
+}
+
+/** HR dashboard (department view). */
+function hrTrendDetail(index: number, period: PerformancePeriod): TrendTooltipDetail {
+  return buildTrendDetail(HR_OVERVIEW, HR_TREND_CATEGORIES, HR_OCTOBER_SCORES, index, period);
+}
+
+/** HR dashboard, Team Lead tab. */
+function teamLeadTrendDetail(index: number, period: PerformancePeriod, displayedPercent: number): TrendTooltipDetail {
+  return buildTrendDetail(TEAM_LEAD_OVERVIEW, TEAM_LEAD_TREND_CATEGORIES, TEAM_LEAD_OCTOBER_SCORES, index, period, displayedPercent);
+}
 
 function getPeriodSeries(values: number[], period: PerformancePeriod) {
   return values.slice(-Number(period));
@@ -591,7 +677,7 @@ function HrDashboardContent({ period }: { period: PerformancePeriod }) {
         <ExecutiveKpi title={<>Attendance<br />percentage</>} value="94%" note={`For last ${period} months`} icon={<CalendarIcon />} />
       </section>
       <div className="performance-dashboard__executive-main-grid">
-        <ScoreMetricCard title="Performance trend" subtitle={`Monthly manager PACE-20 percentage, ${performanceDateRange(period)}.`} values={series(HR_OVERVIEW.trend)} months={months} max={100} suffix="%" kind="bar" axisTicks={5} wide />
+        <ScoreMetricCard title="Performance trend" subtitle={`Monthly manager PACE-20 percentage, ${performanceDateRange(period)}.`} values={series(HR_OVERVIEW.trend)} months={months} max={100} suffix="%" kind="bar" axisTicks={5} wide trendDetail={(index) => hrTrendDetail(index, period)} />
         <RadarBreakdownCard />
       </div>
       <section className="performance-dashboard__executive-chart-grid" aria-label="Department performance metrics">
@@ -620,7 +706,7 @@ function TeamLeadDashboardContent({ period, selectedLeads }: { period: Performan
         <ExecutiveKpi title={<>Attendance<br />percentage</>} value="94%" note={`For last ${period} months`} icon={<CalendarIcon />} />
       </section>
       <div className="performance-dashboard__executive-main-grid is-team-lead">
-        <ScoreMetricCard title="Performance trend" subtitle={`Monthly leadership PACE-20 percentage, ${performanceDateRange(period)}.`} values={series(TEAM_LEAD_OVERVIEW.trend)} months={months} max={100} suffix="%" kind="bar" axisTicks={5} wide />
+        <ScoreMetricCard title="Performance trend" subtitle={`Monthly leadership PACE-20 percentage, ${performanceDateRange(period)}.`} values={series(TEAM_LEAD_OVERVIEW.trend)} months={months} max={100} suffix="%" kind="bar" axisTicks={5} wide trendDetail={(index) => teamLeadTrendDetail(index, period, series(TEAM_LEAD_OVERVIEW.trend)[index])} />
         <ScoreBreakdownList />
       </div>
       <section className="performance-dashboard__executive-chart-grid" aria-label="Team performance metrics">
@@ -639,14 +725,150 @@ function PerformanceSelectionEmpty({ label }: { label: string }) {
   return <div className="performance-dashboard__selection-empty card"><strong>No {label} selected</strong><span>Open the selector and choose at least one {label.slice(0, -1)} to see the dashboard.</span></div>;
 }
 
-function adjustDashboardForResources(data: PerformanceDashboardData, selected: string[]): PerformanceDashboardData {
-  const offsets: Record<string, number> = {
-    "Maya Chen": 0.1,
-    "John Doe": -0.1,
-    "Ravi Kumar": 0.2,
-    "Neha Paul": -0.2,
-    "Sana Iqbal": 0.35,
+const RESOURCE_OFFSETS: Record<string, number> = {
+  "Maya Chen": 0.1,
+  "John Doe": -0.1,
+  "Ravi Kumar": 0.2,
+  "Neha Paul": -0.2,
+  "Sana Iqbal": 0.35,
+};
+
+type ContributionDetail = {
+  title: string;
+  subtitle: string;
+  total: string;
+  delta?: { text: string; tone: "up" | "down" | "flat" };
+  rows: { name: string; label: string; ratio: number; isTop: boolean }[];
+};
+
+/**
+ * Employee Dashboard hover: how each selected employee contributes to the chart's average for a month.
+ * Sample data: each person's value is the month's average shifted by their usual offset plus a small
+ * steady variation, balanced so the selected employees average out to the plotted value.
+ */
+function buildContribution({
+  title,
+  subtitle,
+  seed,
+  values,
+  months,
+  index,
+  max,
+  percent = false,
+  names,
+}: {
+  title: string;
+  subtitle: string;
+  seed: string;
+  values: number[];
+  months: PerformanceMonth[];
+  index: number;
+  max: number;
+  percent?: boolean;
+  names: string[];
+}): ContributionDetail {
+  const average = values[index];
+  const scale = max / 5;
+  const meanOffset = names.reduce((sum, name) => sum + (RESOURCE_OFFSETS[name] ?? 0), 0) / Math.max(names.length, 1);
+  const jitter = names.map((name) => {
+    let hash = 0;
+    for (const char of `${name}|${seed}|${months[index].label}${months[index].year}`) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+    return ((hash % 1000) / 1000) * 0.6 - 0.3;
+  });
+  const meanJitter = jitter.reduce((sum, value) => sum + value, 0) / Math.max(jitter.length, 1);
+  const scores = names.map((name, i) => {
+    const deviation = ((RESOURCE_OFFSETS[name] ?? 0) - meanOffset) * 2 + (jitter[i] - meanJitter);
+    const value = Math.max(0, Math.min(max, average + scale * deviation));
+    return percent ? Math.round(value) : Number(value.toFixed(1));
+  });
+  const top = Math.max(...scores);
+  const firstNames = names.map((name) => name.split(" ")[0]);
+  const previous = index > 0 ? values[index - 1] : undefined;
+  const change = previous === undefined ? undefined : average - previous;
+  const sign = (value: number) => (value > 0 ? "+" : "");
+  return {
+    title,
+    subtitle: `${subtitle} · ${months[index].label}`,
+    total: percent ? `${Math.round(average)}%` : `${Number(average.toFixed(1))} / ${max}`,
+    delta:
+      change === undefined
+        ? undefined
+        : {
+            text: `${sign(change)}${percent ? `${Math.round(change)}%` : change.toFixed(1)} vs ${months[index - 1].label}`,
+            tone: Math.abs(change) < 0.05 ? "flat" : change > 0 ? "up" : "down",
+          },
+    rows: names.map((name, i) => ({
+      name: firstNames.filter((first) => first === firstNames[i]).length > 1 ? name : firstNames[i],
+      label: percent ? `${scores[i]}%` : scores[i].toFixed(1),
+      ratio: max ? scores[i] / max : 0,
+      isTop: scores[i] === top,
+    })),
   };
+}
+
+type AnchorRect = { left: number; right: number; top: number; bottom: number };
+
+const snapshotRect = (element: Element): AnchorRect => {
+  const rect = element.getBoundingClientRect();
+  return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+};
+
+/**
+ * Hover card for one chart point. Rendered on <body> so no transformed ancestor (e.g. a lifted chart card)
+ * can shift it, and positioned after measuring its real size so it always stays inside the window:
+ * beside the point when there is room, otherwise on the other side, and moved up near the bottom edge.
+ */
+function ContributionHover({ detail, anchor, id }: { detail: ContributionDetail; anchor: AnchorRect | null; id: string }) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (!card || !anchor) return;
+    const width = card.offsetWidth;
+    const height = card.offsetHeight;
+    const fitsRight = anchor.right + 12 + width <= window.innerWidth - 8;
+    const preferredLeft = fitsRight ? anchor.right + 12 : anchor.left - 12 - width;
+    setPosition({
+      left: Math.max(8, Math.min(preferredLeft, window.innerWidth - width - 8)),
+      top: Math.max(8, Math.min(anchor.top - 24, window.innerHeight - height - 8)),
+    });
+  }, [anchor, detail.title, detail.subtitle, detail.rows.length]);
+
+  return createPortal(
+    <div
+      ref={cardRef}
+      className="performance-dashboard__contrib"
+      id={id}
+      role="tooltip"
+      style={{ left: `${position?.left ?? 0}px`, top: `${position?.top ?? 0}px`, visibility: position ? "visible" : "hidden" }}
+    >
+      <header>
+        <div>
+          <strong>{detail.title}</strong>
+          <span>{detail.subtitle}</span>
+        </div>
+        <div className="performance-dashboard__contrib-total">
+          <b>{detail.total}</b>
+          {detail.delta && <em className={`is-${detail.delta.tone}`}>{detail.delta.text}</em>}
+        </div>
+      </header>
+      <ul>
+        {detail.rows.map((row) => (
+          <li key={row.name}>
+            <span>{row.name}</span>
+            <i><u className={row.isTop ? "is-top" : ""} style={{ width: `${Math.round(row.ratio * 100)}%` }} /></i>
+            <b>{row.label}</b>
+          </li>
+        ))}
+      </ul>
+    </div>,
+    document.body,
+  );
+}
+
+function adjustDashboardForResources(data: PerformanceDashboardData, selected: string[]): PerformanceDashboardData {
+  const offsets = RESOURCE_OFFSETS;
   const averageOffset = selected.reduce((sum, name) => sum + (offsets[name] ?? 0), 0) / selected.length;
   return {
     ...data,
@@ -694,6 +916,7 @@ function ScoreMetricCard({
   kind,
   axisTicks = 4,
   wide = false,
+  trendDetail,
 }: {
   title: string;
   subtitle: string;
@@ -706,8 +929,26 @@ function ScoreMetricCard({
   kind: "bar" | "line" | "lollipop" | "area";
   axisTicks?: number;
   wide?: boolean;
+  /** Bar charts only: richer hover card (HR trend). Replaces the small value pill. */
+  trendDetail?: (index: number) => TrendTooltipDetail;
 }) {
   const [active, setActive] = useState<number | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [anchor, setAnchor] = useState({ left: 0, top: 0 });
+  const activate = (index: number, target: Element) => {
+    setActive(index);
+    const wrap = wrapRef.current;
+    if (!trendDetail || !wrap) return;
+    // Fixed to the viewport so the card is never clipped by the chart panel.
+    const bar = target.getBoundingClientRect();
+    const cardWidth = 340;
+    const cardHeight = 210;
+    const fitsRight = bar.right + 10 + cardWidth <= window.innerWidth - 8;
+    setAnchor({
+      left: Math.max(8, fitsRight ? bar.right + 10 : bar.left - 10 - cardWidth),
+      top: Math.max(8, Math.min(bar.top - 24, window.innerHeight - cardHeight - 8)),
+    });
+  };
   const width = wide ? 520 : 400;
   const left = 34;
   const right = wide ? 510 : 390;
@@ -721,7 +962,7 @@ function ScoreMetricCard({
   return (
     <article className="performance-dashboard__executive-chart card">
       <header><h2>{title}</h2><p>{subtitle}</p></header>
-      <div className="performance-dashboard__executive-chart-wrap">
+      <div className="performance-dashboard__executive-chart-wrap" ref={wrapRef}>
         <svg viewBox={`0 0 ${width} 164`} role="group" aria-label={`${title}, average ${average.toFixed(1)}${averageSuffix ?? ""}`} onMouseLeave={() => setActive(null)}>
           {Array.from({ length: axisTicks + 1 }, (_, step) => {
             const value = min + ((max - min) * step) / axisTicks;
@@ -731,15 +972,29 @@ function ScoreMetricCard({
           {kind === "area" && <><defs><linearGradient id={gradientId} x1="0" y1={top} x2="0" y2={bottom} gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#743de3" stopOpacity=".28" /><stop offset="1" stopColor="#743de3" stopOpacity=".02" /></linearGradient></defs><polygon points={`${left},${bottom} ${points} ${right},${bottom}`} fill={`url(#${gradientId})`} /></>}
           {kind === "bar" && values.map((value, index) => {
             const barWidth = wide ? 40 : 32;
-            return <rect key={index} x={x(index) - barWidth / 2} y={y(value)} width={barWidth} height={bottom - y(value)} rx="5" className={`performance-dashboard__executive-bar${active === index ? " is-active" : ""}`} onMouseEnter={() => setActive(index)} onFocus={() => setActive(index)} onClick={() => setActive(index)} tabIndex={0} role="button" aria-label={`${months[index]}: ${value}${suffix}`} />;
+            return <rect key={index} x={x(index) - barWidth / 2} y={y(value)} width={barWidth} height={bottom - y(value)} rx="5" className={`performance-dashboard__executive-bar${active === index ? " is-active" : ""}`} onMouseEnter={(event) => activate(index, event.currentTarget)} onFocus={(event) => activate(index, event.currentTarget)} onClick={(event) => activate(index, event.currentTarget)} tabIndex={0} role="button" aria-label={`${months[index]}: ${value}${suffix}`} aria-describedby={trendDetail && active === index ? "hr-trend-tooltip" : undefined} />;
           })}
           {(kind === "line" || kind === "area") && <polyline points={points} className="performance-dashboard__executive-line" />}
           {kind === "lollipop" && values.map((value, index) => <g key={index} role="button" tabIndex={0} aria-label={`${months[index]}: ${value}${averageSuffix ?? ""}`} onMouseEnter={() => setActive(index)} onFocus={() => setActive(index)} onClick={() => setActive(index)}><line x1={x(index)} x2={x(index)} y1={y(value)} y2={bottom} className="performance-dashboard__executive-lollipop" /><circle cx={x(index)} cy={y(value)} r={active === index ? 6 : 5} className="performance-dashboard__executive-point" /></g>)}
           {(kind === "line" || kind === "area") && values.map((value, index) => <g key={index} role="button" tabIndex={0} aria-label={`${months[index]}: ${value}${averageSuffix ?? ""}`} onMouseEnter={() => setActive(index)} onFocus={() => setActive(index)} onClick={() => setActive(index)}><circle cx={x(index)} cy={y(value)} r={active === index ? 6 : 4} className="performance-dashboard__executive-point" /></g>)}
           {kind === "bar" && values.map((value, index) => <text key={`label-${index}`} x={x(index)} y={y(value) - 7} textAnchor="middle" className="performance-dashboard__executive-value">{value}{suffix}</text>)}
           {months.map((month, index) => <text key={`${month}-${index}`} x={x(index)} y="153" textAnchor="middle" className="performance-dashboard__executive-axis">{month}</text>)}
-          {active !== null && <g className="performance-dashboard__executive-tooltip"><rect x={Math.max(35, Math.min(x(active) - 40, 315))} y={Math.max(0, y(values[active]) - 29)} width="82" height="21" rx="6" /><text x={Math.max(76, Math.min(x(active) + 1, 356))} y={Math.max(14, y(values[active]) - 15)} textAnchor="middle">{months[active]} · {values[active]}{suffix || averageSuffix}</text></g>}
+          {active !== null && !(trendDetail && kind === "bar") && <g className="performance-dashboard__executive-tooltip"><rect x={Math.max(35, Math.min(x(active) - 40, 315))} y={Math.max(0, y(values[active]) - 29)} width="82" height="21" rx="6" /><text x={Math.max(76, Math.min(x(active) + 1, 356))} y={Math.max(14, y(values[active]) - 15)} textAnchor="middle">{months[active]} · {values[active]}{suffix || averageSuffix}</text></g>}
         </svg>
+        {trendDetail && kind === "bar" && active !== null && (() => {
+          const detail = trendDetail(active);
+          return (
+            <div className="performance-dashboard__trend-hover" id="hr-trend-tooltip" role="tooltip" style={{ left: `${anchor.left}px`, top: `${anchor.top}px` }}>
+              <span className="performance-dashboard__trend-hover-month">{detail.heading}</span>
+              <div className="performance-dashboard__trend-hover-head"><strong>{detail.total}</strong><b>{detail.percent}</b></div>
+              <ul>
+                {detail.rows.map((row) => (
+                  <li key={row.label}><span>{row.label}</span><em>{row.score}</em><b>{row.percent}</b></li>
+                ))}
+              </ul>
+            </div>
+          );
+        })()}
       </div>
       <footer>{periodRangeFromLabels(months.length)} average {average.toFixed(1)} {averageSuffix ?? suffix}</footer>
     </article>
@@ -841,9 +1096,12 @@ function FeedbackSummary() {
 function PerformanceDashboardContent({
   data,
   executiveResourceView = false,
+  resources,
 }: {
   data: PerformanceDashboardData;
   executiveResourceView?: boolean;
+  /** HR Employee Dashboard: the selected employees, shown in each chart's hover card. */
+  resources?: string[];
 }) {
   const months = data.months;
   const average = (values: number[]) =>
@@ -901,6 +1159,7 @@ function PerformanceDashboardContent({
         <TrendChart
           months={months}
           breakdown={data.breakdown}
+          resources={resources}
         />
         <p className="performance-dashboard__note">Completed reviews only. The chart updates when a new feedback is completed.</p>
       </section>
@@ -915,6 +1174,7 @@ function PerformanceDashboardContent({
           lineValues={months.map((month) => month.punctuality)}
           averageLabel="attendance"
           mode="bars-and-line"
+          resources={resources}
         />
         <BreakdownCard
           icon={<TrendLineIcon />}
@@ -924,6 +1184,7 @@ function PerformanceDashboardContent({
           values={months.map((month) => month.delivery)}
           averageLabel="delivery"
           mode="line"
+          resources={resources}
         />
         <BreakdownCard
           icon={<BarChartSquareIcon />}
@@ -933,6 +1194,7 @@ function PerformanceDashboardContent({
           values={months.map((month) => month.quality)}
           averageLabel="quality"
           mode="points"
+          resources={resources}
         />
       </section>
 
@@ -985,10 +1247,13 @@ function SectionHeading({
 function TrendChart({
   months,
   breakdown,
+  resources,
 }: {
   months: PerformanceMonth[];
   breakdown: PerformanceDashboardData["breakdown"];
+  resources?: string[];
 }) {
+  const [hoverAnchor, setHoverAnchor] = useState<AnchorRect | null>(null);
   const [activeTooltipMonth, setActiveTooltipMonth] = useState<PerformanceMonth | null>(null);
   const [tooltipPosition, setTooltipPosition] = useState({ left: 8, top: 8 });
   const plotRef = useRef<HTMLDivElement>(null);
@@ -1130,10 +1395,12 @@ function TrendChart({
                 onMouseEnter={(event) => {
                   activeColumnRef.current = event.currentTarget;
                   setActiveTooltipMonth(month);
+                  if (resources) setHoverAnchor(trendHoverAnchor(event.currentTarget));
                 }}
                 onFocus={(event) => {
                   activeColumnRef.current = event.currentTarget;
                   setActiveTooltipMonth(month);
+                  if (resources) setHoverAnchor(trendHoverAnchor(event.currentTarget));
                 }}
               >
                 <strong style={{ bottom: `calc(${month.pacePercentage}% + 6px)` }}>{month.pacePercentage}%</strong>
@@ -1142,7 +1409,24 @@ function TrendChart({
               </button>
             );
           })}
-          {activeTooltipMonth && (
+          {activeTooltipMonth && resources && (
+            <ContributionHover
+              id="performance-trend-tooltip"
+              anchor={hoverAnchor}
+              detail={buildContribution({
+                title: "Performance Trend",
+                subtitle: "Average PACE-20 percentage",
+                seed: "trend",
+                values: months.map((item) => item.pacePercentage),
+                months,
+                index: months.findIndex((item) => item.label === activeTooltipMonth.label && item.year === activeTooltipMonth.year),
+                max: 100,
+                percent: true,
+                names: resources,
+              })}
+            />
+          )}
+          {activeTooltipMonth && !resources && (
             <div
               className="performance-dashboard__tooltip"
               id="performance-trend-tooltip"
@@ -1166,6 +1450,10 @@ function TrendChart({
   );
 }
 
+function trendHoverAnchor(column: HTMLElement): AnchorRect {
+  return snapshotRect(column.querySelector<HTMLElement>(".performance-dashboard__trend-bar") ?? column);
+}
+
 function BreakdownCard({
   icon,
   title,
@@ -1175,6 +1463,7 @@ function BreakdownCard({
   lineValues,
   averageLabel,
   mode,
+  resources,
 }: {
   icon: ReactNode;
   title: string;
@@ -1184,7 +1473,10 @@ function BreakdownCard({
   lineValues?: number[];
   averageLabel: string;
   mode: "bars-and-line" | "line" | "points";
+  /** HR Employee Dashboard: show each selected employee's contribution in the hover card. */
+  resources?: string[];
 }) {
+  const [hoverAnchor, setHoverAnchor] = useState<AnchorRect | null>(null);
   const average = values.reduce((sum, value) => sum + value, 0) / values.length;
   const [activePoint, setActivePoint] = useState<{
     index: number;
@@ -1211,7 +1503,15 @@ function BreakdownCard({
   const showTooltipFor = (
     index: number,
     series: NonNullable<typeof activePoint>["series"],
-  ) => setActivePoint({ index, series });
+    element?: Element,
+  ) => {
+    setActivePoint({ index, series });
+    if (resources && element) {
+      setHoverAnchor(snapshotRect(element));
+    }
+  };
+  const seriesLabel = (series: NonNullable<typeof activePoint>["series"]) =>
+    series === "punctuality" ? "punctuality" : series === "attendance" ? "attendance" : series === "delivery" ? "delivery" : "quality";
 
   return (
     <article className="performance-dashboard__breakdown card">
@@ -1273,9 +1573,9 @@ function BreakdownCard({
                 tabIndex={0}
                 aria-label={`${months[index].label} ${months[index].year} attendance: ${value} / 5`}
                 aria-describedby={isActive("attendance", index) ? tooltipId : undefined}
-                onMouseEnter={() => showTooltipFor(index, "attendance")}
-                onFocus={() => showTooltipFor(index, "attendance")}
-                onClick={() => showTooltipFor(index, "attendance")}
+                onMouseEnter={(event) => showTooltipFor(index, "attendance", event.currentTarget)}
+                onFocus={(event) => showTooltipFor(index, "attendance", event.currentTarget)}
+                onClick={(event) => showTooltipFor(index, "attendance", event.currentTarget)}
               >
                 <rect
                   x={x - 11}
@@ -1304,9 +1604,9 @@ function BreakdownCard({
                 tabIndex={0}
                 aria-label={`${months[index].label} ${months[index].year} ${series}: ${value} / 5`}
                 aria-describedby={isActive(series, index) ? tooltipId : undefined}
-                onMouseEnter={() => showTooltipFor(index, series)}
-                onFocus={() => showTooltipFor(index, series)}
-                onClick={() => showTooltipFor(index, series)}
+                onMouseEnter={(event) => showTooltipFor(index, series, event.currentTarget)}
+                onFocus={(event) => showTooltipFor(index, series, event.currentTarget)}
+                onClick={(event) => showTooltipFor(index, series, event.currentTarget)}
               >
                 <circle
                   cx={xForIndex(index)}
@@ -1352,9 +1652,9 @@ function BreakdownCard({
               tabIndex={0}
               aria-label={`${months[index].label} ${months[index].year} quality: ${value} / 5`}
               aria-describedby={isActive("quality", index) ? tooltipId : undefined}
-              onMouseEnter={() => showTooltipFor(index, "quality")}
-              onFocus={() => showTooltipFor(index, "quality")}
-              onClick={() => showTooltipFor(index, "quality")}
+              onMouseEnter={(event) => showTooltipFor(index, "quality", event.currentTarget)}
+              onFocus={(event) => showTooltipFor(index, "quality", event.currentTarget)}
+              onClick={(event) => showTooltipFor(index, "quality", event.currentTarget)}
             >
               <line
                 x1={xForIndex(index)}
@@ -1397,7 +1697,23 @@ function BreakdownCard({
             </text>
           ))}
         </svg>
-        {activePoint && activeMonth && (
+        {activePoint && activeMonth && resources && (
+          <ContributionHover
+            id={tooltipId}
+            anchor={hoverAnchor}
+            detail={buildContribution({
+              title,
+              subtitle: `Average ${seriesLabel(activePoint.series)} score`,
+              seed: activePoint.series,
+              values: activePoint.series === "punctuality" ? lineValues ?? values : values,
+              months,
+              index: activePoint.index,
+              max: 5,
+              names: resources,
+            })}
+          />
+        )}
+        {activePoint && activeMonth && !resources && (
           <div className="performance-dashboard__mini-tooltip" id={tooltipId} role="tooltip">
             <strong>{activeMonth.label} {activeMonth.year}</strong>
             {activePoint.series === "attendance" || activePoint.series === "punctuality" ? (
@@ -1476,6 +1792,25 @@ function feedbackStatusLabel(
   pendingLabel = "Pending",
 ): string {
   return status === "Pending" ? pendingLabel : status;
+}
+
+/** Team grid wording: a finished review reads "Approved", a rejected one "Declined". */
+function teamGridStatusLabel(status: FeedbackReviewStatus): string {
+  if (status === "Completed") return "Approved";
+  if (status === "Rejected") return "Declined";
+  return status;
+}
+
+/**
+ * Team grid review flow: HR can only act once the Team Lead has approved.
+ * TL approved -> HR is Pending (or Approved once HR has submitted); anything else -> HR "Not sent".
+ */
+function enforceTeamReviewFlow(record: PerformanceFeedbackRecord): PerformanceFeedbackRecord {
+  if (record.teamLead.status !== "Completed") {
+    return record.hr.status === "Not sent" ? record : { ...record, hr: { status: "Not sent" } };
+  }
+  if (record.hr.status === "Completed" || record.hr.status === "Pending") return record;
+  return { ...record, hr: { status: "Pending" } };
 }
 
 function FeedbackStatusBadge({
@@ -1607,7 +1942,7 @@ function toDateInputValue(value: string): string {
 
 function FeedbackGrid() {
   const user = useAppSelector((state) => state.auth.session.user);
-  const isHrExecutive = user.role === "hr_executive";
+  const isHrExecutive = hasHrWorkspace(user.role);
   const [activeGrid, setActiveGrid] = useState<"team" | "feedback">(
     "feedback",
   );
@@ -1650,12 +1985,24 @@ function FeedbackGrid() {
         employeeName: teamMembers[index % teamMembers.length][0],
         employeeId: teamMembers[index % teamMembers.length][1],
         month: reviewMonths[index],
+        // A team lead has no Team Lead review of their own, so it always shows as approved.
+        ...(HR_TEAM_LEAD_IDS.includes(teamMembers[index % teamMembers.length][1])
+          ? {
+              teamLead: {
+                status: "Completed" as const,
+                feedback: { reviewer: "Not applicable", score: "-", description: "Team lead review is not required for team leads." },
+              },
+            }
+          : {}),
       }))
     : PERFORMANCE_FEEDBACK_RECORDS;
   const sourceRecords: PerformanceFeedbackRecord[] = isHrTeamGrid
-    ? baseRecords.map((record) => {
+    ? baseRecords.map((rawRecord) => {
+        const record = enforceTeamReviewFlow(rawRecord);
         const submitted = hrSubmissions[`${record.employeeId}-${record.month}`];
-        return submitted ? applyHrSubmission(record, submitted) : record;
+        return submitted && record.hr.status === "Pending"
+          ? applyHrSubmission(record, submitted)
+          : record;
       })
     : baseRecords;
   const teamTotal = sourceRecords.length;
@@ -1843,20 +2190,20 @@ function FeedbackGrid() {
                     <span>TL Feedback</span>
                     <select value={draftTlFilter} onChange={(event) => setDraftTlFilter(event.target.value)}>
                       <option value="all">Select</option>
-                      <option value="Completed">Completed</option>
+                      <option value="Completed">{isHrTeamGrid ? "Approved" : "Completed"}</option>
                       <option value="Pending">Pending</option>
                       <option value="Not sent">Not sent</option>
-                      <option value="Rejected">Rejected</option>
+                      <option value="Rejected">{isHrTeamGrid ? "Declined" : "Rejected"}</option>
                     </select>
                   </label>
                   <label>
                     <span>HR Feedback</span>
                     <select value={draftHrFilter} onChange={(event) => setDraftHrFilter(event.target.value)}>
                       <option value="all">Select</option>
-                      <option value="Completed">Completed</option>
+                      <option value="Completed">{isHrTeamGrid ? "Approved" : "Completed"}</option>
                       <option value="Pending">Pending</option>
                       <option value="Not sent">Not sent</option>
-                      <option value="Rejected">Rejected</option>
+                      <option value="Rejected">{isHrTeamGrid ? "Declined" : "Rejected"}</option>
                     </select>
                   </label>
                 </>
@@ -1873,19 +2220,22 @@ function FeedbackGrid() {
                 {renderSortHeader("Attendance", "attendance")}
                 {renderSortHeader("PACE-20 Score", "paceScore")}
                 {renderSortHeader("PACE-20 Percentage", "percentage")}
-                {isHrFeedbackGrid ? renderSortHeader("HR Approval", "overall") : isHrTeamGrid ? renderSortHeader("HR Feedback", "hr") : <>{renderSortHeader("TL Feedback", "teamLead")}{renderSortHeader("HR Feedback", "hr")}</>}
+                {isHrFeedbackGrid ? renderSortHeader("HR Approval", "overall") : isHrTeamGrid ? <>{renderSortHeader("TL Feedback", "teamLead")}{renderSortHeader("HR Feedback", "hr")}</> : <>{renderSortHeader("TL Feedback", "teamLead")}{renderSortHeader("HR Feedback", "hr")}</>}
                 <th>Action</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={`${row.employeeId}-${row.month}`} onClick={() => setSelected(row)}>
+                <tr key={`${row.employeeId}-${row.month}`} {...rowActivationProps(() => setSelected(row), `View ${row.month} feedback details`)}>
                   {isHrExecutive && activeGrid === "team" && <td><strong className="performance-employee-name">{row.employeeName}</strong><small className="performance-employee-id">{row.employeeId}</small></td>}
                   <td>{row.month}</td><td>{row.attendance}</td><td>{row.paceScore}</td><td>{row.percentage}</td>
                   {isHrFeedbackGrid ? (
                     <td>{(() => { const overall = getOverallReviewStatus(row); return <FeedbackStatusBadge status={overall} label={overall === "Completed" ? "Approved" : overall} />; })()}</td>
                   ) : isHrTeamGrid ? (
-                    <td><FeedbackStatusBadge status={row.hr.status} /></td>
+                    <>
+                      <td><FeedbackStatusBadge status={row.teamLead.status} label={teamGridStatusLabel(row.teamLead.status)} /></td>
+                      <td><FeedbackStatusBadge status={row.hr.status} label={teamGridStatusLabel(row.hr.status)} /></td>
+                    </>
                   ) : (
                     <>
                       <td><FeedbackStatusBadge status={row.teamLead.status} /></td>
@@ -2088,7 +2438,7 @@ function FeedbackModal({
 
   return (
     <div className="performance-modal-backdrop" role="presentation" onMouseDown={onClose}>
-      <section className="performance-feedback-modal" role="dialog" aria-modal="true" aria-labelledby="feedback-modal-title" onMouseDown={(event) => event.stopPropagation()}>
+      <section className={`performance-feedback-modal${hrEntry ? " hr-feedback-modal" : ""}`} role="dialog" aria-modal="true" aria-labelledby="feedback-modal-title" onMouseDown={(event) => event.stopPropagation()}>
         <header>
           <div>
             <h2 id="feedback-modal-title">Employee Feedback Details</h2>
@@ -2369,7 +2719,7 @@ function AppraisalsGrid({ tabs }: { tabs?: ReactNode }) {
         <div className="performance-table-wrap">
           <table className="performance-table appraisal-table">
             <thead><tr>{renderSortHeader("Appraisal Type", "type")}{renderSortHeader("Appraisal", "appraisal")}{renderSortHeader("Appraised By", "by")}{renderSortHeader("Created At", "created")}<SortableTableHeader label="Action" sortable={false} /></tr></thead>
-            <tbody>{rows.map((row) => <tr key={`${row.type}-${row.created}-${row.appraisal}`}><td>{row.type}</td><td>{row.appraisal}</td><td>{row.by}</td><td>{row.created}</td><td><button type="button" className="btn-secondary performance-view-details" onClick={() => setSelectedAppraisal(row)}>View Details</button></td></tr>)}</tbody>
+            <tbody>{rows.map((row) => <tr key={`${row.type}-${row.created}-${row.appraisal}`} {...rowActivationProps(() => setSelectedAppraisal(row), `View ${row.appraisal} appraisal details`)}><td>{row.type}</td><td>{row.appraisal}</td><td>{row.by}</td><td>{row.created}</td><td><button type="button" className="btn-secondary performance-view-details" onClick={() => setSelectedAppraisal(row)}>View Details</button></td></tr>)}</tbody>
           </table>
         </div>
         <div className="performance-pagination">
@@ -2595,7 +2945,7 @@ function HrAppraisalsGrid({
                 <tr><td colSpan={7} className="hr-appraisal-empty">No appraisals match your search or filters.</td></tr>
               ) : (
                 rows.map((row) => (
-                  <tr key={row.id}>
+                  <tr key={row.id} {...rowActivationProps(() => setModal({ mode: "edit", record: row }), `View appraisal details for ${row.employeeName}`)}>
                     <td>{row.employeeId}</td>
                     <td>{row.employeeName}</td>
                     <td>{row.domain}</td>
@@ -2871,7 +3221,7 @@ function HrMyFeedbackModal({
 
   return (
     <div className="performance-modal-backdrop" role="presentation" onMouseDown={onClose}>
-      <section className="performance-feedback-modal" role="dialog" aria-modal="true" aria-labelledby="hr-my-feedback-title" onMouseDown={(event) => event.stopPropagation()}>
+      <section className="performance-feedback-modal hr-feedback-modal" role="dialog" aria-modal="true" aria-labelledby="hr-my-feedback-title" onMouseDown={(event) => event.stopPropagation()}>
         <header>
           <div>
             <h2 id="hr-my-feedback-title">HR Manager Feedback Details</h2>
@@ -2953,7 +3303,7 @@ function HrTeamLeadFeedbackModal({
 
   return (
     <div className="performance-modal-backdrop" role="presentation" onMouseDown={onClose}>
-      <section className="performance-feedback-modal" role="dialog" aria-modal="true" aria-labelledby="hr-lead-feedback-title" onMouseDown={(event) => event.stopPropagation()}>
+      <section className="performance-feedback-modal hr-feedback-modal" role="dialog" aria-modal="true" aria-labelledby="hr-lead-feedback-title" onMouseDown={(event) => event.stopPropagation()}>
         <header>
           <div>
             <h2 id="hr-lead-feedback-title">Employee Feedback Details</h2>

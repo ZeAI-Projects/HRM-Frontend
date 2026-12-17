@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { hasHrWorkspace } from "@/features/authentication/utils/roleAccess";
 import { useNavigate } from "react-router-dom";
 import {
   BarChartSquareIcon,
@@ -96,7 +97,7 @@ export function DashboardPage() {
     );
   }
 
-  if (user.role === "hr_executive" && dashboardView === "team") {
+  if (hasHrWorkspace(user.role) && dashboardView === "team") {
     return (
       <div className="dashboard-page dashboard-page--team">
         <div
@@ -126,7 +127,7 @@ export function DashboardPage() {
 
   return (
     <div className="dashboard-page">
-      {user.role === "hr_executive" && (
+      {hasHrWorkspace(user.role) && (
         <div
           className="dashboard-view-switch"
           role="tablist"
@@ -283,6 +284,7 @@ export function DashboardPage() {
           activeRange={summaryRange}
           ranges={snapshot.ranges}
           onChangeRange={(range) => dispatch(setSummaryRange(range))}
+          summaryMode="present-leaves"
         />
       </section>
 

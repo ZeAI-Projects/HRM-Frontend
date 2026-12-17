@@ -173,13 +173,16 @@
 .performance-grid-card--hr .performance-table th:nth-child(7) { width:13%; }
 .performance-grid-card--hr .performance-table th:last-child { width:9%; }
 .performance-grid-card--hr .performance-table .performance-view-details { height:30px; min-height:30px; padding-inline:14px; font-size:11px; }
-.performance-grid-card--hr.performance-grid-card--team .performance-table th:first-child { width:17%; }
-.performance-grid-card--hr.performance-grid-card--team .performance-table th:nth-child(2) { width:15%; }
-.performance-grid-card--hr.performance-grid-card--team .performance-table th:nth-child(3) { width:12%; }
-.performance-grid-card--hr.performance-grid-card--team .performance-table th:nth-child(4) { width:12%; }
-.performance-grid-card--hr.performance-grid-card--team .performance-table th:nth-child(5) { width:14%; }
-.performance-grid-card--hr.performance-grid-card--team .performance-table th:nth-child(6) { width:17%; }
-.performance-grid-card--hr.performance-grid-card--team .performance-table th:last-child { width:13%; }
+.performance-grid-card--hr.performance-grid-card--team .performance-table th:first-child { width:16%; }
+.performance-grid-card--hr.performance-grid-card--team .performance-table th:nth-child(2) { width:12%; }
+.performance-grid-card--hr.performance-grid-card--team .performance-table th:nth-child(3) { width:10%; }
+.performance-grid-card--hr.performance-grid-card--team .performance-table th:nth-child(4) { width:10%; }
+.performance-grid-card--hr.performance-grid-card--team .performance-table th:nth-child(5) { width:12%; }
+.performance-grid-card--hr.performance-grid-card--team .performance-table th:nth-child(6),
+.performance-grid-card--hr.performance-grid-card--team .performance-table th:nth-child(7) { width:14%; }
+.performance-grid-card--hr.performance-grid-card--team .performance-table th:last-child { width:12%; }
+.performance-grid-card--hr.performance-grid-card--team .performance-table .feedback-status { min-width:96px; height:auto; justify-content:center; gap:7px; padding:6px 12px; border-radius:99px; font-size:11px; }
+.performance-grid-card--hr.performance-grid-card--team .performance-table .feedback-status::before { width:6px; height:6px; }
 .performance-grid-card--hr:not(.performance-grid-card--team) .performance-table-wrap { margin-inline:10px; border-radius:6px; }
 .performance-grid-card--hr:not(.performance-grid-card--team) .performance-grid-card__head { min-height:82px; padding:12px 18px; }
 .performance-grid-card--hr:not(.performance-grid-card--team) .performance-grid-card__head h2 { font-size:16px; }
@@ -909,3 +912,149 @@
 .performance-grid-card--inset .performance-grid-card__head { padding-inline:22px; }
 .performance-grid-card--inset .performance-table-wrap { margin-inline:22px; border-radius:8px; }
 .performance-grid-card--inset .performance-pagination { padding-inline:34px; }
+
+/* HR Executive / HR Manager feedback popups: soft card look (summary tiles, bordered entry box, pill buttons). */
+.performance-feedback-modal.hr-feedback-modal { width:min(740px,92vw); border:1px solid var(--color-border); border-radius:18px; }
+.hr-feedback-modal header { height:auto; align-items:flex-start; padding:26px 32px 12px; border-bottom:0; }
+.hr-feedback-modal header h2 { margin:0 0 4px; font-size:22px; font-weight:800; }
+.hr-feedback-modal header p { font-size:11px; }
+.hr-feedback-modal .performance-feedback-modal__header-actions { align-items:center; gap:14px; }
+.hr-feedback-modal .feedback-status { height:20px; gap:0; padding:0 12px; font-size:9px; }
+.hr-feedback-modal .feedback-status::before { display:none; }
+.hr-feedback-modal header button[aria-label="Close"] { width:34px; height:34px; display:grid; place-items:center; padding:0; border-radius:50%; background:var(--color-pill-bg); color:var(--color-primary); font-size:20px; line-height:1; align-self:center; }
+.hr-feedback-modal .performance-feedback-modal__body { padding:4px 32px 18px; }
+.hr-feedback-modal .performance-feedback-modal__body h3 { margin:18px 0 8px; font-size:12px; font-weight:700; }
+.hr-feedback-modal .performance-summary-grid { gap:8px; }
+.hr-feedback-modal .performance-summary-grid label { min-height:0; gap:2px; padding:6px 10px; border-radius:8px; background:var(--color-surface); }
+.hr-feedback-modal .performance-summary-grid label span { font-size:8px; }
+.hr-feedback-modal .performance-summary-grid label strong { font-size:11px; }
+.hr-feedback-modal .hr-lead-entry,
+.hr-feedback-modal .hr-feedback-entry { max-width:86%; padding:12px 14px; border:1px solid var(--color-border); border-radius:12px; background:var(--color-surface); }
+.hr-feedback-modal .hr-lead-entry label > span,
+.hr-feedback-modal .hr-lead-entry__by > span,
+.hr-feedback-modal .hr-lead-entry__desc > span,
+.hr-feedback-modal .hr-feedback-entry label > span,
+.hr-feedback-modal .hr-feedback-entry__score > div > span { color:var(--color-text-muted); font-size:8.5px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; }
+.hr-feedback-modal .hr-lead-entry__by strong { margin-top:2px; font-size:14px; font-weight:800; }
+.hr-feedback-modal .hr-score-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.hr-feedback-modal .hr-score-grid label { align-content:end; }
+.hr-feedback-modal .hr-score-grid input,
+.hr-feedback-modal .hr-feedback-entry input,
+.hr-feedback-modal .hr-lead-entry textarea,
+.hr-feedback-modal .hr-feedback-entry textarea { border:1px solid var(--color-border); border-radius:8px; background:var(--color-surface); font-size:11px; }
+.hr-feedback-modal .hr-score-grid input,
+.hr-feedback-modal .hr-feedback-entry input { height:34px; padding:0 10px; }
+.hr-feedback-modal .hr-lead-entry textarea,
+.hr-feedback-modal .hr-feedback-entry textarea { min-height:70px; padding:8px 10px; }
+.hr-feedback-modal .hr-score-grid input:focus,
+.hr-feedback-modal .hr-feedback-entry input:focus,
+.hr-feedback-modal .hr-lead-entry textarea:focus,
+.hr-feedback-modal .hr-feedback-entry textarea:focus { outline:0; border-color:var(--color-primary-400); box-shadow:0 0 0 3px var(--color-primary-100); }
+.hr-feedback-modal .feedback-flow-card { padding:18px 20px 14px; border:1px solid var(--color-border); border-radius:12px; background:var(--color-surface); }
+.hr-feedback-modal .feedback-flow { width:min(560px,100%); }
+.hr-feedback-modal .feedback-flow__line { top:11px; left:calc(25% + 11px); right:calc(25% + 11px); }
+.hr-feedback-modal .feedback-flow__icon { width:22px; height:22px!important; border-width:2px; }
+.hr-feedback-modal .feedback-flow__stage b { font-size:10px; font-weight:700; }
+.hr-feedback-modal .feedback-flow__label { padding:3px 10px; font-size:8px; }
+.hr-feedback-modal .hr-modal-footer { gap:14px; padding:6px 32px 26px; border-top:0; }
+.hr-feedback-modal .hr-modal-footer button { height:42px; min-width:104px; padding:0 22px; border:0; border-radius:999px; font-size:13px; font-weight:700; cursor:pointer; }
+.hr-feedback-modal .hr-modal-footer .btn-secondary { background:var(--color-pill-bg); color:var(--color-primary); }
+.hr-feedback-modal .hr-modal-footer .btn-primary { background:var(--color-primary); color:#fff; }
+@media(max-width:700px){ .hr-feedback-modal .hr-score-grid { grid-template-columns:1fr; } .hr-feedback-modal .hr-lead-entry, .hr-feedback-modal .hr-feedback-entry { max-width:100%; } .hr-feedback-modal header, .hr-feedback-modal .performance-feedback-modal__body, .hr-feedback-modal .hr-modal-footer { padding-left:18px; padding-right:18px; } }
+/* ---- HR Executive / HR Manager "Employee Feedback Details" popup: look only (reference screenshots) ---- */
+.performance-feedback-modal.hr-feedback-modal { --hr-fb-fill:#fbfaff; --hr-fb-line:#e6e0f2; width:min(860px,92vw); }
+.hr-feedback-modal header { padding:24px 32px 10px; }
+.hr-feedback-modal header h2 { font-size:20px; letter-spacing:-.005em; }
+.hr-feedback-modal header p { font-size:10.5px; color:var(--color-text-muted); }
+.hr-feedback-modal .performance-feedback-modal__header-actions { gap:12px; }
+.hr-feedback-modal .feedback-status { height:18px; padding:0 11px; font-size:8.5px; font-weight:700; }
+.hr-feedback-modal header button[aria-label="Close"] { width:28px; height:28px; font-size:18px; }
+.hr-feedback-modal .performance-feedback-modal__body { padding:2px 32px 14px; }
+.hr-feedback-modal .performance-feedback-modal__body h3 { margin:16px 0 8px; font-size:11.5px; font-weight:800; letter-spacing:.005em; }
+
+/* summary tiles: soft lavender fill, hairline border, compact */
+.hr-feedback-modal .performance-summary-grid { gap:6px 10px; }
+.hr-feedback-modal .performance-summary-grid label { padding:5px 10px 6px; gap:1px; border:1px solid var(--hr-fb-line); border-radius:7px; background:var(--hr-fb-fill); }
+.hr-feedback-modal .performance-summary-grid label span { font-size:7.5px; line-height:1.3; letter-spacing:.01em; color:var(--color-text-light); }
+.hr-feedback-modal .performance-summary-grid label strong { font-size:10px; line-height:1.35; font-weight:800; }
+/* pending placeholders read as amber text, not pills */
+.hr-feedback-modal .performance-summary-grid label > .feedback-status { height:auto; padding:0; border-radius:0; background:transparent; font-size:9.5px; font-weight:800; line-height:1.35; color:var(--feedback-status-color); }
+.hr-feedback-modal .performance-summary-grid label > .feedback-status::before { display:none; }
+.hr-feedback-modal .hr-pending-value { font-size:10px; }
+
+/* Team Lead / HR feedback: one panel, dividers between the three columns and above the description */
+.hr-feedback-modal .feedback-detail-grid { gap:0; border:1px solid var(--hr-fb-line); border-radius:10px; background:var(--hr-fb-fill); overflow:hidden; }
+.hr-feedback-modal .feedback-detail-grid label { min-height:0; gap:3px; padding:9px 14px; border:0; border-radius:0; background:transparent; }
+.hr-feedback-modal .feedback-detail-grid label + label:not(.feedback-detail-wide) { border-left:1px solid var(--hr-fb-line); }
+.hr-feedback-modal .feedback-detail-grid .feedback-detail-wide { min-height:0; border-top:1px solid var(--hr-fb-line); }
+.hr-feedback-modal .feedback-detail-grid label span { font-size:7.5px; font-weight:600; letter-spacing:.02em; color:var(--color-text-light); }
+.hr-feedback-modal .feedback-detail-grid label strong { font-size:11px; font-weight:800; }
+.hr-feedback-modal .feedback-detail-grid p { margin:2px 0 0; font-size:10px; line-height:1.5; color:var(--color-heading); }
+.hr-feedback-modal .feedback-detail-grid .feedback-status { height:16px; padding:0 10px; font-size:7.5px; }
+.hr-feedback-modal .feedback-detail-grid .feedback-detail-status { border-top:0; }
+
+/* entry panels (HR feedback entry / score entry) */
+.hr-feedback-modal .hr-lead-entry,
+.hr-feedback-modal .hr-feedback-entry { max-width:86%; padding:12px 14px 14px; border:1px solid var(--hr-fb-line); border-radius:10px; background:var(--hr-fb-fill); }
+.hr-feedback-modal .hr-lead-entry__by strong { font-size:12px; }
+.hr-feedback-modal .hr-lead-entry label > span,
+.hr-feedback-modal .hr-lead-entry__by > span,
+.hr-feedback-modal .hr-lead-entry__desc > span,
+.hr-feedback-modal .hr-feedback-entry label > span,
+.hr-feedback-modal .hr-feedback-entry__score > div > span { font-size:7.5px; color:var(--color-text-light); }
+.hr-feedback-modal .hr-score-grid { gap:10px 12px; }
+.hr-feedback-modal .hr-score-grid input,
+.hr-feedback-modal .hr-feedback-entry input,
+.hr-feedback-modal .hr-lead-entry textarea,
+.hr-feedback-modal .hr-feedback-entry textarea { background:#fff; border:1px solid var(--hr-fb-line); border-radius:7px; font-size:10px; }
+.hr-feedback-modal .hr-score-grid input,
+.hr-feedback-modal .hr-feedback-entry input { height:32px; }
+.hr-feedback-modal .hr-lead-entry--readonly .hr-score-grid label { padding:6px 10px; border:1px solid var(--hr-fb-line); border-radius:7px; background:#fff; }
+.hr-feedback-modal .hr-lead-entry__desc p { font-size:10px; }
+
+/* feedback flow card */
+.hr-feedback-modal .feedback-flow-card { padding:16px 20px 12px; border:1px solid var(--hr-fb-line); border-radius:10px; background:var(--hr-fb-fill); }
+.hr-feedback-modal .feedback-flow { width:min(600px,100%); }
+.hr-feedback-modal .feedback-flow__icon { width:24px; height:24px!important; border-width:2px; font-size:12px; }
+.hr-feedback-modal .feedback-flow__line { top:12px; left:calc(25% + 12px); right:calc(25% + 12px); }
+.hr-feedback-modal .feedback-flow__stage { gap:5px; }
+.hr-feedback-modal .feedback-flow__stage b { font-size:9px; }
+.hr-feedback-modal .feedback-flow__label { min-height:18px; padding:2px 9px; font-size:7.5px; }
+.hr-feedback-modal .feedback-flow__message { margin-top:10px; padding-top:8px; border-top:1px solid var(--hr-fb-line); font-size:8.5px; }
+
+/* footer buttons */
+.hr-feedback-modal .hr-modal-footer { padding:4px 32px 24px; }
+.hr-feedback-modal .hr-modal-footer button { height:38px; min-width:96px; font-size:12px; }
+.hr-feedback-modal .hr-modal-footer .btn-primary { box-shadow:0 6px 14px rgba(112,56,223,.25); }
+@media(max-width:700px){ .hr-feedback-modal .feedback-detail-grid label + label:not(.feedback-detail-wide) { border-left:0; border-top:1px solid var(--hr-fb-line); } }
+.hr-feedback-modal .hr-feedback-entry label > small { font-size:8px; color:var(--color-text-muted); }
+/* HR "Performance trend" hover card (reference screenshot): PACE-20 total + category breakdown */
+.performance-dashboard__executive-chart-wrap { position: relative; }
+.performance-dashboard__trend-hover { position: fixed; z-index: 4; box-sizing: border-box; width: 340px; max-width: calc(100vw - 16px); padding: 14px 18px 12px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); box-shadow: 0 14px 34px rgba(35,25,70,.2); pointer-events: none; }
+.performance-dashboard__trend-hover-month { display: block; color: var(--color-text-muted); font-size: 10px; font-weight: 500; }
+.performance-dashboard__trend-hover-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 2px 0 10px; padding-bottom: 10px; border-bottom: 1px solid var(--color-divider); }
+.performance-dashboard__trend-hover-head strong { color: var(--color-heading); font-size: 14px; font-weight: 800; }
+.performance-dashboard__trend-hover-head b { color: var(--color-primary); font-size: 14px; font-weight: 800; }
+.performance-dashboard__trend-hover ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.performance-dashboard__trend-hover li { display: grid; grid-template-columns: minmax(0, 1fr) 40px 34px; align-items: baseline; gap: 6px; color: var(--color-heading); font-size: 10px; line-height: 1.3; }
+.performance-dashboard__trend-hover li em { color: var(--color-text-muted); font-style: normal; text-align: right; white-space: nowrap; }
+.performance-dashboard__trend-hover li b { font-weight: 800; text-align: right; }
+
+
+/* ---- HR Employee Dashboard: per-employee contribution hover ---- */
+.performance-dashboard__contrib { position:fixed; z-index:5; box-sizing:border-box; width:330px; max-width:calc(100vw - 16px); padding:16px 20px 14px; border:1px solid var(--color-border); border-radius:16px; background:var(--color-surface); box-shadow:0 14px 34px rgba(35,25,70,.2); pointer-events:none; }
+.performance-dashboard__contrib header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.performance-dashboard__contrib header strong { display:block; color:var(--color-heading); font-size:14px; font-weight:800; line-height:1.25; }
+.performance-dashboard__contrib header span { display:block; margin-top:4px; color:var(--color-text-muted); font-size:10.5px; }
+.performance-dashboard__contrib-total { flex:none; text-align:right; }
+.performance-dashboard__contrib-total b { display:block; color:var(--color-heading); font-size:19px; font-weight:800; line-height:1.1; }
+.performance-dashboard__contrib-total em { display:block; margin-top:3px; font-size:10.5px; font-style:normal; font-weight:700; color:var(--color-text-muted); }
+.performance-dashboard__contrib-total em.is-up { color:var(--color-green-text); }
+.performance-dashboard__contrib-total em.is-down { color:var(--color-red-text); }
+.performance-dashboard__contrib ul { display:grid; gap:10px; margin:0; padding:0; list-style:none; }
+.performance-dashboard__contrib li { display:grid; grid-template-columns:62px minmax(0,1fr) 34px; align-items:center; gap:10px; color:var(--color-heading); font-size:11.5px; }
+.performance-dashboard__contrib li > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.performance-dashboard__contrib li > i { display:block; height:14px; overflow:hidden; border-radius:7px; background:var(--color-pill-bg); }
+.performance-dashboard__contrib li u { display:block; height:100%; border-radius:7px; background:#cdbcf7; text-decoration:none; }
+.performance-dashboard__contrib li u.is-top { background:var(--color-primary); }
+.performance-dashboard__contrib li > b { text-align:right; font-size:13px; font-weight:800; }

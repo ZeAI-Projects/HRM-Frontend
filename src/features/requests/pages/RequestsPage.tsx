@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { hasHrWorkspace } from "@/features/authentication/utils/roleAccess";
 import { useLocation, useNavigate } from "react-router-dom";
 import { CalendarIcon, ClockIcon, PlusIcon, SunIcon } from "@/assets/icons";
 import { SortableTableHeader } from "@/components/common/SortableTableHeader";
@@ -278,7 +279,7 @@ export function RequestsPage({ kind }: RequestsPageProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const user = useAppSelector((state) => state.auth.session.user);
-  const isHrExecutive = user.role === "hr_executive";
+  const isHrExecutive = hasHrWorkspace(user.role);
   const [teamView, setTeamView] = useState(false);
   const [requests, setRequests] = useState<EmployeeRequest[]>([]);
   const [loading, setLoading] = useState(true);

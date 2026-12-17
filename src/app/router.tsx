@@ -32,6 +32,10 @@ import { RequestFormPage } from "@/features/requests/pages/RequestFormPage";
 import { RequestsPage } from "@/features/requests/pages/RequestsPage";
 import { PerformancePage } from "@/features/performance/pages/PerformancePage";
 import { TeamDirectoryPage } from "@/features/teamDirectory";
+import {
+  HR_WORKSPACE_ROLES,
+  hasHrWorkspace,
+} from "@/features/authentication/utils/roleAccess";
 import { useAppSelector } from "@/hooks/useAppSelector";
 
 /** Each role's own landing page (employee -> /dashboard, team lead -> /team-lead/dashboard, ...). */
@@ -51,13 +55,17 @@ function RequireAuth({ children }: { children: JSX.Element }) {
 /** Only the given role may open the page; anyone else is sent to their own dashboard. */
 function RequireRole({
   role,
+  roles,
   children,
 }: {
-  role: UserRole;
+  role?: UserRole;
+  /** Allow any of these roles (use instead of `role`). */
+  roles?: readonly UserRole[];
   children: JSX.Element;
 }) {
   const userRole = useAppSelector((s) => s.auth.session.user.role);
-  if (userRole !== role) {
+  const allowed = roles ?? (role ? [role] : []);
+  if (!allowed.includes(userRole)) {
     return <Navigate to={getDashboardRouteForRole(userRole)} replace />;
   }
   return children;
@@ -77,33 +85,44 @@ function useModuleBack() {
   };
 }
 
-// Recruitment: HR Executives get extra tabs / views on top of the employee pages.
+// Recruitment: both HR roles get extra tabs / views on top of the employee pages.
 // The role is resolved here so the feature modules stay role-agnostic.
-function useIsHrExecutive() {
-  return useAppSelector((s) => s.auth.session.user.role) === "hr_executive";
-}
 
 function InternalJobPostingRoute() {
   const onBack = useModuleBack();
+  const role = useAppSelector((s) => s.auth.session.user.role);
+  // Both HR roles review applications; only the HR Manager publishes / edits postings and decides.
   return (
-    <InternalJobPostingPage onBack={onBack} canManage={useIsHrExecutive()} />
+    <InternalJobPostingPage
+      onBack={onBack}
+      canManage={role === "hr_executive" || role === "hr_manager"}
+      canPublish={role === "hr_manager"}
+    />
   );
 }
 
 function JobReferralsRoute() {
   const onBack = useModuleBack();
-  return <JobReferralsPage onBack={onBack} canManage={useIsHrExecutive()} />;
+  const role = useAppSelector((s) => s.auth.session.user.role);
+  // Both HR roles review referrals; only the HR Manager creates / edits jobs and decides.
+  return (
+    <JobReferralsPage
+      onBack={onBack}
+      canManage={role === "hr_executive" || role === "hr_manager"}
+      canPublish={role === "hr_manager"}
+    />
+  );
 }
 
 function TrainingRoute() {
   const onBack = useModuleBack();
   const navigate = useNavigate();
-  const isHrExecutive = useIsHrExecutive();
+  const hasTeamView = useAppSelector((s) => hasHrWorkspace(s.auth.session.user.role));
   return (
     <TrainingPage
       onBack={onBack}
       onViewTeam={
-        isHrExecutive
+        hasTeamView
           ? (program: { id: string }) => navigate(trainingTeamPath(program.id))
           : undefined
       }
@@ -257,7 +276,7 @@ function AppRoutes() {
             path={ROUTES.HR_MANAGER_DASHBOARD}
             element={
               <RequireRole role="hr_manager">
-                <RoleDashboardPage roleId="hr_manager" />
+                <DashboardPage />
               </RequireRole>
             }
           />
@@ -272,7 +291,7 @@ function AppRoutes() {
           <Route
             path={ROUTES.TEAM_DIRECTORY}
             element={
-              <RequireRole role="hr_executive">
+              <RequireRole roles={HR_WORKSPACE_ROLES}>
                 <TeamDirectoryPage />
               </RequireRole>
             }
@@ -324,7 +343,7 @@ function AppRoutes() {
           <Route
             path={ROUTES.RECRUITMENT_TRAINING_TEAM}
             element={
-              <RequireRole role="hr_executive">
+              <RequireRole roles={HR_WORKSPACE_ROLES}>
                 <TeamTrainingRoute />
               </RequireRole>
             }

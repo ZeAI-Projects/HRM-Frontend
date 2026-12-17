@@ -14,6 +14,7 @@ export default function MyApplicationsTab({ list, onView }) {
       subtitle={`${list.pageSize} job applications per page · Track applications you've submitted for open roles.`}
       list={list}
       columns={POSTING_COLUMNS}
+      onRowClick={onView}
       actionsWidth={160}
       countLabel="applications"
       emptyTitle="You haven't applied for any roles yet"

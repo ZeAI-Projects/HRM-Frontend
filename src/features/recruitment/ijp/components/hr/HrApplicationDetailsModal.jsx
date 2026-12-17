@@ -1,14 +1,29 @@
+import { useState } from 'react';
 import Modal from '../Modal';
+import '../../styles/manage.css';
 import { formatDate } from '../../utils/formatters';
 
-/** HR view of one employee application (design 68-1). Read-only; Approve / Reject live in the row menu. */
-export default function HrApplicationDetailsModal({ application: a, onClose }) {
+/** HR view of one employee application (design 68-1). Approve / Reject shown to HR Managers for pending applications. */
+export default function HrApplicationDetailsModal({ application: a, onClose, onDecide }) {
+  const [busy, setBusy] = useState(false);
+  const decidable = Boolean(onDecide) && a.status === 'Pending';
+  const decide = async (status) => {
+    setBusy(true);
+    await onDecide(status);
+    setBusy(false);
+  };
   return (
     <Modal
       title={a.title}
       subtitle={`Application · Submitted ${formatDate(a.submittedAt)}`}
       onClose={onClose}
       width={920}
+      footer={decidable ? (
+        <div className="ijpm-decision">
+          <button type="button" className="ijp-btn ijpm-btn--reject" disabled={busy} onClick={() => decide('Rejected')}>Reject</button>
+          <button type="button" className="ijp-btn ijpm-btn--approve" disabled={busy} onClick={() => decide('Approved')}>Approve</button>
+        </div>
+      ) : undefined}
     >
       <div className="ijp-summary ijp-summary--stack">
         <span className="ijp-label ijp-label--caps">Applied role</span>

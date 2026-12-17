@@ -1,0 +1,49 @@
+/* Row-click grids and popup scrolling (ported from the reference build). */
+/* Whole-row "view details" grids (same feel as the Leave grid rows) */
+tr.row-clickable {
+  cursor: pointer;
+}
+
+tr.row-clickable:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+/* Popup cards: keep scrolling inside the card and show a slim scrollbar so it is clearly scrollable */
+.app-shell
+  :is(
+    .performance-feedback-modal,
+    .ijp-modal__body,
+    .policies-modal__content,
+    .request-details-card,
+    .request-confirmation-modal,
+    .profile-document-preview,
+    .offboarding-confirmation-dialog
+  ) {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-input) transparent;
+  -ms-overflow-style: auto;
+}
+
+.app-shell .performance-feedback-modal::-webkit-scrollbar,
+.app-shell .ijp-modal__body::-webkit-scrollbar,
+.app-shell .policies-modal__content::-webkit-scrollbar,
+.app-shell .request-details-card::-webkit-scrollbar,
+.app-shell .request-confirmation-modal::-webkit-scrollbar,
+.app-shell .profile-document-preview::-webkit-scrollbar,
+.app-shell .offboarding-confirmation-dialog::-webkit-scrollbar {
+  display: block;
+  width: 8px;
+}
+
+.app-shell .performance-feedback-modal::-webkit-scrollbar-thumb,
+.app-shell .ijp-modal__body::-webkit-scrollbar-thumb,
+.app-shell .policies-modal__content::-webkit-scrollbar-thumb,
+.app-shell .request-details-card::-webkit-scrollbar-thumb,
+.app-shell .request-confirmation-modal::-webkit-scrollbar-thumb,
+.app-shell .profile-document-preview::-webkit-scrollbar-thumb,
+.app-shell .offboarding-confirmation-dialog::-webkit-scrollbar-thumb {
+  background: var(--color-border-input);
+  border-radius: 8px;
+}

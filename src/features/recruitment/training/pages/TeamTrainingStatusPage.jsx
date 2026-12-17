@@ -81,6 +81,7 @@ function TeamTrainingStatusView({ program, onBack }) {
           columns={columns}
           tableClassName="hr-table"
           actionsWidth={160}
+          onRowClick={setViewing}
           countLabel="employee tasks"
           searchPlaceholder="Search by Name, Employee ID, Task"
           fetchOptions={noFilterOptions}

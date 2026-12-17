@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+
+import { useModalScrollAssist } from "@/hooks/useModalScrollAssist";
+import { hasHrWorkspace } from "@/features/authentication/utils/roleAccess";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   BellIcon,
@@ -22,6 +25,8 @@ import {
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import "./AppLayout.css";
+import "@/styles/row-popup.css";
+import "@/styles/grid-consistency.css";
 
 interface NavMenuGroup {
   id: string;
@@ -89,6 +94,8 @@ export function AppLayout() {
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
+  useModalScrollAssist();
+
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
@@ -148,7 +155,7 @@ export function AppLayout() {
               Dashboard
             </button>
 
-            {user.role === "hr_executive" && (
+            {hasHrWorkspace(user.role) && (
               <button
                 type="button"
                 className={`app-nav__trigger ${location.pathname === ROUTES.TEAM_DIRECTORY ? "is-active" : ""}`}

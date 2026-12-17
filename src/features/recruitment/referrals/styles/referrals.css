@@ -61,3 +61,17 @@
     gap: 5px;
   }
 }
+
+/* HR roles: referral details popup (reference screenshot) */
+.referral-role-box { margin-bottom: 22px; }
+.referral-role-box .ijp-summary__line { margin: 0; font-weight: 700; }
+.referral-next-step {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+  padding: 16px 22px;
+  border-radius: 10px;
+  background: #f3f1f6;
+}
+.referral-next-step .ijp-text { margin: 0; color: var(--ijp-text); }
+[data-theme="dark"] .referral-next-step { background: #251d3d; }
