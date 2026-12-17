@@ -1135,6 +1135,13 @@ export const API_ENDPOINTS = {
           STORAGE_KEYS.DASHBOARD_ATTENDANCE,
           INITIAL_ATTENDANCE,
         );
+        storageService.set(
+          STORAGE_KEYS.NOTIFICATIONS,
+          INITIAL_NOTIFICATIONS.map((notification) => ({
+            ...notification,
+            read: false,
+          })),
+        );
         return INITIAL_ATTENDANCE;
       },
     } satisfies ApiEndpoint<void, AttendanceSessionState>,

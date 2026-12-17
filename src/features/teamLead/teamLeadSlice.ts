@@ -151,6 +151,7 @@ const teamLeadSlice = createSlice({
       .addCase(performTlResetAttendance.fulfilled, (state, action) => {
         state.actionLoading = false;
         state.dashboard = action.payload;
+        state.notifications = action.payload.personal.notifications;
       })
       .addCase(markAllTlNotifsRead.fulfilled, (state, action) => {
         state.notifications = action.payload;

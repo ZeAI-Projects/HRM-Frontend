@@ -254,6 +254,12 @@ describe("employee notification targets", () => {
     expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
       "Medical appointment",
     );
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
+      "2-level approval",
+    );
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
+      "Approval completed by Team Lead and HR.",
+    );
 
     // 3. Approved Permission notification opens exact Permission Details dialog
     await clickNotificationByTitle("Permission approved");
@@ -294,11 +300,45 @@ describe("employee notification targets", () => {
     // Non-Employee (Team Lead) does NOT receive app-shell--employee class
     await store.dispatch(signOutSession());
     signInAs("team-lead");
+    window.localStorage.setItem(
+      "zeka_tl_notifications",
+      JSON.stringify([
+        {
+          id: "tl-n1",
+          title: "Leave Request Approved",
+          description: "A team member's leave request has been approved.",
+          time: "10 min ago",
+          read: false,
+          route: "/leaves",
+        },
+      ]),
+    );
     await renderAppAt("/team-lead/dashboard");
     await flushPromises();
     expect(
       container.querySelector(".app-shell")?.classList.contains("app-shell--employee"),
     ).toBe(false);
+
+    const teamLeadBell = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="Notifications"]',
+    );
+    await act(async () => {
+      teamLeadBell?.click();
+      await Promise.resolve();
+    });
+    const approvedLeaveNotification = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".notif-popover__item"),
+    ).find((item) => item.textContent?.includes("Leave Request Approved"));
+    expect(approvedLeaveNotification).toBeDefined();
+    await act(async () => {
+      approvedLeaveNotification?.click();
+      await Promise.resolve();
+    });
+    await flushPromises();
+    expect(window.location.pathname).toBe("/leaves/team-leave-1");
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
+      "Personal appointment",
+    );
   });
 
   it("shows mock notifications immediately when landing directly on a non-dashboard route like /leaves", async () => {
@@ -326,5 +366,134 @@ describe("employee notification targets", () => {
     const items = container.querySelectorAll(".notif-popover__item");
     expect(items.length).toBeGreaterThanOrEqual(7);
     expect(container.textContent).not.toContain("No notifications right now.");
+  });
+
+  it("resolves approved Leave and Permission notifications when their stored request IDs differ", async () => {
+    const snapshot = API_ENDPOINTS.dashboard.getSnapshot.mockResponse();
+    const notifications = snapshot.notifications.map((notification) => ({
+      ...notification,
+      route:
+        notification.id === "notif-2"
+          ? "/leaves/old-leave-id"
+          : notification.id === "notif-5"
+            ? "/permissions/old-permission-id"
+            : notification.id === "notif-6"
+              ? "/wfh/old-wfh-id"
+              : notification.route,
+      description:
+        ["notif-2", "notif-5", "notif-6"].includes(notification.id)
+          ? "An approved request."
+          : notification.description,
+    }));
+    const requests = API_ENDPOINTS.requests.getAll
+      .mockResponse()
+      .map((request) => ({
+        ...request,
+        id:
+          request.id === "leave-2"
+            ? "current-leave-id"
+            : request.id === "permission-2"
+              ? "current-permission-id"
+              : request.id === "wfh-2"
+                ? "current-wfh-id"
+              : request.id,
+      }));
+
+    vi.spyOn(dashboardService, "getDashboard").mockImplementation(async () => ({
+      ...snapshot,
+      notifications,
+    }));
+    vi.spyOn(dashboardService, "getNotifications").mockResolvedValue(
+      notifications,
+    );
+    vi.spyOn(dashboardService, "markNotificationRead").mockImplementation(
+      async (id) =>
+        notifications.map((notification) =>
+          notification.id === id
+            ? { ...notification, read: true }
+            : notification,
+        ),
+    );
+    vi.spyOn(requestService, "getRequests").mockResolvedValue(requests);
+
+    signInAs("employee");
+    await renderAppAt("/dashboard");
+    await flushPromises();
+
+    async function clickNotificationByTitle(title: string) {
+      await act(async () => {
+        container
+          .querySelector<HTMLButtonElement>('button[aria-label="Notifications"]')
+          ?.click();
+        await Promise.resolve();
+      });
+      const target = Array.from(
+        container.querySelectorAll<HTMLButtonElement>(".notif-popover__item"),
+      ).find((item) => item.textContent?.includes(title));
+      expect(target).toBeDefined();
+      await act(async () => {
+        target?.click();
+        await Promise.resolve();
+      });
+      await flushPromises();
+    }
+
+    await clickNotificationByTitle("Leave approved");
+    expect(window.location.pathname).toBe("/leaves/current-leave-id");
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
+      "Leave Description",
+    );
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
+      "Medical appointment",
+    );
+
+    await clickNotificationByTitle("Permission approved");
+    expect(window.location.pathname).toBe(
+      "/permissions/current-permission-id",
+    );
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
+      "Permission Description",
+    );
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
+      "Family commitment",
+    );
+
+    await clickNotificationByTitle("Work from home approved");
+    expect(window.location.pathname).toBe("/wfh/current-wfh-id");
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
+      "Work From Home Request Summary",
+    );
+  });
+
+  it("resets Employee notifications to unread with the dashboard demo", () => {
+    API_ENDPOINTS.dashboard.markAllNotificationsRead.mockResponse();
+    expect(
+      API_ENDPOINTS.dashboard.getNotifications
+        .mockResponse()
+        .every((notification) => notification.read),
+    ).toBe(true);
+
+    API_ENDPOINTS.dashboard.resetAttendanceDemo.mockResponse();
+
+    expect(
+      API_ENDPOINTS.dashboard.getNotifications
+        .mockResponse()
+        .every((notification) => !notification.read),
+    ).toBe(true);
+  });
+
+  it("resets Team Lead notifications to unread with the dashboard demo", async () => {
+    const { teamLeadService } = await import(
+      "@/features/teamLead/services/teamLeadService"
+    );
+    await teamLeadService.markAllNotificationsRead();
+
+    const snapshot = await teamLeadService.resetAttendanceDemo();
+
+    expect(
+      snapshot.personal.notifications.every(
+        (notification) => !notification.read,
+      ),
+    ).toBe(true);
   });
 });

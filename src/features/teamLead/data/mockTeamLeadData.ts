@@ -92,10 +92,11 @@ export const INITIAL_TL_NOTIFICATIONS: NotificationItem[] = [
   {
     id: "tl-n1",
     title: "Leave Request Approved",
-    description: "Your leave request has been approved.",
+    description: "A team member's leave request has been approved.",
     time: "10 min ago",
     read: false,
-    route: ROUTES.LEAVES,
+    route: `${ROUTES.LEAVES}/team-leave-1`,
+    isTeamRequest: true,
   },
   {
     id: "tl-n2",

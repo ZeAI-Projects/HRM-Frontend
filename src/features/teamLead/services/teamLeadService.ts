@@ -28,10 +28,23 @@ function readAttendance(): AttendanceSessionState {
 }
 
 function readNotifications(): NotificationItem[] {
-  return storageService.get<NotificationItem[]>(
-    TL_STORAGE_KEYS.NOTIFICATIONS,
-    INITIAL_TL_NOTIFICATIONS,
+  const storedById = new Map(
+    storageService
+      .get<NotificationItem[]>(TL_STORAGE_KEYS.NOTIFICATIONS, [])
+      .filter(
+        (notification): notification is NotificationItem =>
+          Boolean(
+            notification &&
+              typeof notification === "object" &&
+              "id" in notification,
+          ),
+      )
+      .map((notification) => [notification.id, notification]),
   );
+  return INITIAL_TL_NOTIFICATIONS.map((notification) => ({
+    ...notification,
+    read: storedById.get(notification.id)?.read ?? notification.read,
+  }));
 }
 
 export const teamLeadService = {
@@ -90,6 +103,13 @@ export const teamLeadService = {
 
   async resetAttendanceDemo(): Promise<TeamLeadDashboardSnapshot> {
     storageService.set(TL_STORAGE_KEYS.ATTENDANCE, INITIAL_TL_ATTENDANCE);
+    storageService.set(
+      TL_STORAGE_KEYS.NOTIFICATIONS,
+      INITIAL_TL_NOTIFICATIONS.map((notification) => ({
+        ...notification,
+        read: false,
+      })),
+    );
     return this.getDashboardSnapshot();
   },
 
