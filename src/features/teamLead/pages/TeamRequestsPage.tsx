@@ -270,9 +270,16 @@ export function TeamRequestsPage({ kind }: TeamRequestsPageProps) {
   }, [filteredRequests, sort]);
 
   const pageCount = Math.max(1, Math.ceil(sortedRequests.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount);
+  const teamLeadStatusOptions = STATUS_OPTIONS.filter(
+    (status) => status !== "Not sent",
+  );
+  useEffect(() => {
+    setPage((currentPage) => Math.min(currentPage, pageCount));
+  }, [pageCount]);
   const visibleRequests = sortedRequests.slice(
-    (page - 1) * PAGE_SIZE,
-    page * PAGE_SIZE,
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE,
   );
   const details = TEAM_PAGE_DETAILS[kind];
   const pendingCount = requests.filter(
@@ -669,12 +676,12 @@ export function TeamRequestsPage({ kind }: TeamRequestsPageProps) {
             <div className="requests-pagination">
               <span>
                 Showing{" "}
-                {Math.min((page - 1) * PAGE_SIZE + 1, filteredRequests.length)}–
-                {Math.min(page * PAGE_SIZE, filteredRequests.length)} of{" "}
+                {Math.min((safePage - 1) * PAGE_SIZE + 1, filteredRequests.length)}–
+                {Math.min(safePage * PAGE_SIZE, filteredRequests.length)} of{" "}
                 {filteredRequests.length} requests
               </span>
               <PaginationControls
-                page={page}
+                page={safePage}
                 pageCount={pageCount}
                 onPageChange={setPage}
               />
@@ -706,6 +713,7 @@ export function TeamRequestsPage({ kind }: TeamRequestsPageProps) {
                     kind === "leave" ? "Leave from date" : "Start date"
                   }
                   value={startDateFilter}
+                  max={endDateFilter || undefined}
                   onChange={setStartDateFilter}
                 />
               </label>
@@ -714,6 +722,7 @@ export function TeamRequestsPage({ kind }: TeamRequestsPageProps) {
                 <DateFilterInput
                   ariaLabel={kind === "leave" ? "Leave to date" : "End date"}
                   value={endDateFilter}
+                  min={startDateFilter || undefined}
                   onChange={setEndDateFilter}
                 />
               </label>
@@ -741,7 +750,7 @@ export function TeamRequestsPage({ kind }: TeamRequestsPageProps) {
                   onChange={(event) => setTeamLeadFilter(event.target.value)}
                 >
                   <option value="all">Select</option>
-                  {STATUS_OPTIONS.map((status) => (
+                  {teamLeadStatusOptions.map((status) => (
                     <option key={status} value={status}>
                       {status}
                     </option>

@@ -76,9 +76,9 @@ const RANGE_STATS: Record<AttendanceRangeKey, AttendanceRangeStats> = {
   "3m": {
     label: "Last 3 months",
     bars: [
-      { label: "December", hours: 7.8 },
-      { label: "November", hours: 7.7 },
       { label: "October", hours: 8.0 },
+      { label: "November", hours: 7.7 },
+      { label: "December", hours: 7.8 },
     ],
     presentDays: 58,
     onLeaveDays: 2,
@@ -1134,6 +1134,13 @@ export const API_ENDPOINTS = {
         storageService.set(
           STORAGE_KEYS.DASHBOARD_ATTENDANCE,
           INITIAL_ATTENDANCE,
+        );
+        storageService.set(
+          STORAGE_KEYS.NOTIFICATIONS,
+          INITIAL_NOTIFICATIONS.map((notification) => ({
+            ...notification,
+            read: false,
+          })),
         );
         return INITIAL_ATTENDANCE;
       },

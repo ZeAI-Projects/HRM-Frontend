@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RequestsPage } from "@/features/requests/pages/RequestsPage";
 import { requestService } from "@/features/requests/services/requestService";
 import { API_ENDPOINTS } from "@/services/api/endpoints";
+import type { EmployeeRequest } from "@/features/requests/types/request.types";
 
 describe("leaves screen KPI layout and leave type column", () => {
   let container: HTMLDivElement;
@@ -116,9 +117,67 @@ describe("leaves screen KPI layout and leave type column", () => {
     expect(leaveTypeCells.length).toBeGreaterThan(0);
     expect(leaveTypeCells).not.toContain("LOP");
     expect(container.querySelector(".lop-status")).toBeNull();
+  });
+
+  it("keeps the employee leave filter open when selecting a calendar date", async () => {
+    vi.spyOn(requestService, "getRequests").mockResolvedValue([]);
+    await renderRequestsPage("leave");
+
+    act(() => {
+      container
+        .querySelector<HTMLButtonElement>('button[aria-label="Filter requests"]')
+        ?.click();
+    });
+    act(() => {
+      container
+        .querySelector<HTMLButtonElement>(
+          'button[aria-label="Open leave from date calendar"]',
+        )
+        ?.click();
+    });
+
+    const dateButton = document.querySelector<HTMLButtonElement>(
+      ".date-picker-calendar__day:not(:disabled)",
+    );
+    expect(dateButton).not.toBeNull();
+
+    act(() => {
+      dateButton?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+      dateButton?.click();
+    });
+
     expect(
-      container.querySelector(".requests-table__lop-dot--active"),
+      container.querySelector(".request-filter-drawer"),
     ).not.toBeNull();
+    const startDateInput = container.querySelector<HTMLInputElement>(
+      'input[aria-label="Leave from date"]',
+    );
+    const endDateInput = container.querySelector<HTMLInputElement>(
+      'input[aria-label="Leave to date"]',
+    );
+    expect(endDateInput?.min).toBe(startDateInput?.value);
+    expect(
+      container.querySelector(".date-filter-input__display")?.textContent,
+    ).not.toBe("dd-mm-yyyy");
+
+    act(() => {
+      container
+        .querySelector<HTMLButtonElement>(
+          'button[aria-label="Open leave to date calendar"]',
+        )
+        ?.click();
+    });
+    const endDateButton = document.querySelector<HTMLButtonElement>(
+      ".date-picker-calendar__day:not(:disabled)",
+    );
+    expect(endDateButton).not.toBeNull();
+    act(() => {
+      endDateButton?.dispatchEvent(
+        new MouseEvent("mousedown", { bubbles: true }),
+      );
+      endDateButton?.click();
+    });
+    expect(startDateInput?.max).toBe(endDateInput?.value);
   });
 
   it("suppresses legacy LOP leaveType values in the leave type column", async () => {
@@ -155,5 +214,134 @@ describe("leaves screen KPI layout and leave type column", () => {
     expect(
       container.querySelector(".requests-table__lop-dot--active"),
     ).not.toBeNull();
+  });
+
+  it("filters by LOP and Non-LOP, combines filters, and clears the LOP filter", async () => {
+    const leaveRequests: EmployeeRequest[] = [
+      {
+        id: "lop-filter-record",
+        kind: "leave",
+        title: "LOP record",
+        description: "Loss of pay request",
+        projectName: "Project Phoenix",
+        startDate: "2026-12-21",
+        endDate: "2026-12-21",
+        contactNumber: "+91 98765 43210",
+        leaveType: "LOP",
+        leaveDuration: "full",
+        employeeName: "John Doe",
+        employeeId: "ZeAI001",
+        managerName: "Maya Chen",
+        managerId: "ZeAI002",
+        requestedOn: "2026-12-10",
+        status: "Approved",
+        teamLeadApproval: "Approved",
+        hrApproval: "Approved",
+      },
+      {
+        id: "non-lop-filter-record",
+        kind: "leave",
+        title: "Regular leave record",
+        description: "Paid leave request",
+        projectName: "Project Phoenix",
+        startDate: "2026-12-22",
+        endDate: "2026-12-22",
+        contactNumber: "+91 98765 43210",
+        leaveType: "Casual",
+        leaveDuration: "full",
+        employeeName: "John Doe",
+        employeeId: "ZeAI001",
+        managerName: "Maya Chen",
+        managerId: "ZeAI002",
+        requestedOn: "2026-12-10",
+        status: "Pending",
+        teamLeadApproval: "Pending",
+        hrApproval: "Pending",
+      },
+    ];
+    vi.spyOn(requestService, "getRequests").mockResolvedValue(leaveRequests);
+
+    await renderRequestsPage("leave");
+
+    const openFilters = () =>
+      act(() => {
+        container
+          .querySelector<HTMLButtonElement>(
+            'button[aria-label="Filter requests"]',
+          )
+          ?.click();
+      });
+    const selectValue = (select: HTMLSelectElement, value: string) => {
+      const setter = Object.getOwnPropertyDescriptor(
+        HTMLSelectElement.prototype,
+        "value",
+      )?.set;
+      setter?.call(select, value);
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    const findSelect = (labelText: string) => {
+      const label = Array.from(
+        container.querySelectorAll(".request-filter-drawer label"),
+      ).find(
+        (item) => item.querySelector("span")?.textContent === labelText,
+      );
+      return label?.querySelector<HTMLSelectElement>("select");
+    };
+    const clickFilterButton = (text: string) =>
+      act(() => {
+        Array.from(
+          container.querySelectorAll<HTMLButtonElement>(
+            ".request-filter-drawer button",
+          ),
+        )
+          .find((button) => button.textContent?.trim() === text)
+          ?.click();
+      });
+
+    openFilters();
+    expect(
+      Array.from(findSelect("TL Approval")?.options ?? []).map(
+        (option) => option.value,
+      ),
+    ).toEqual(["all", "Pending", "Approved", "Rejected"]);
+    const lopSelect = findSelect("LOP");
+    expect(lopSelect).not.toBeNull();
+    expect(
+      Array.from(lopSelect?.options ?? [])
+        .filter((option) => !option.disabled && !option.hidden)
+        .map((option) => option.textContent?.trim()),
+    ).toEqual(["LOP", "Non-LOP"]);
+
+    await act(async () => {
+      selectValue(lopSelect!, "LOP");
+      selectValue(findSelect("TL Approval")!, "Approved");
+      await Promise.resolve();
+    });
+    clickFilterButton("Apply");
+    expect(container.querySelectorAll(".requests-table tbody tr")).toHaveLength(
+      1,
+    );
+    expect(container.querySelector("tbody tr")?.textContent).toContain(
+      "LOP record",
+    );
+
+    openFilters();
+    clickFilterButton("Clear");
+    expect(findSelect("LOP")?.value).toBe("");
+    expect(container.querySelectorAll(".requests-table tbody tr")).toHaveLength(
+      2,
+    );
+
+    await act(async () => {
+      selectValue(findSelect("LOP")!, "Non-LOP");
+      await Promise.resolve();
+    });
+    clickFilterButton("Apply");
+    expect(container.querySelectorAll(".requests-table tbody tr")).toHaveLength(
+      1,
+    );
+    expect(container.querySelector("tbody tr")?.textContent).toContain(
+      "Regular leave record",
+    );
   });
 });

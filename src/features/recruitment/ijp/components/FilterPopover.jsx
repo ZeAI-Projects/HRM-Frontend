@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CloseIcon } from './icons';
 import DateInput from '@/components/common/DateInput';
 import { validateDateRange } from '../utils/validation';
+import { isDatePickerCalendarTarget } from '@/utils/datePicker';
 
 /** Filter panel (design 43). Applies on "Apply", resets on "Clear". */
 export default function FilterPopover({ filters, options, optionsLoading, onApply, onClear, onClose }) {
@@ -11,7 +12,7 @@ export default function FilterPopover({ filters, options, optionsLoading, onAppl
 
   useEffect(() => {
     const onDown = (e) => {
-      if (ref.current && !ref.current.contains(e.target) && !e.target.closest('[data-ijp-filter-toggle]')) onClose();
+      if (ref.current && !ref.current.contains(e.target) && !isDatePickerCalendarTarget(e.target) && !e.target.closest('[data-ijp-filter-toggle]')) onClose();
     };
     const onKey = (e) => e.key === 'Escape' && onClose();
     document.addEventListener('mousedown', onDown);
@@ -24,6 +25,10 @@ export default function FilterPopover({ filters, options, optionsLoading, onAppl
 
   const set = (k) => (e) => {
     setDraft((d) => ({ ...d, [k]: e.target.value }));
+    setError('');
+  };
+  const setDate = (k) => (value) => {
+    setDraft((d) => ({ ...d, [k]: value }));
     setError('');
   };
 
@@ -50,11 +55,11 @@ export default function FilterPopover({ filters, options, optionsLoading, onAppl
       <div className="ijp-filter__grid">
         <label className="ijp-field">
           <span className="ijp-label">Start Date</span>
-          <DateInput type="date" className="ijp-input" value={draft.startDate} onChange={set('startDate')} />
+          <DateInput type="date" className="ijp-input" aria-label="Start date" value={draft.startDate} max={draft.endDate || undefined} onChange={set('startDate')} onDateSelect={setDate('startDate')} />
         </label>
         <label className="ijp-field">
           <span className="ijp-label">End Date</span>
-          <DateInput type="date" className="ijp-input" value={draft.endDate} min={draft.startDate || undefined} onChange={set('endDate')} />
+          <DateInput type="date" className="ijp-input" aria-label="End date" value={draft.endDate} min={draft.startDate || undefined} onChange={set('endDate')} onDateSelect={setDate('endDate')} />
         </label>
         <label className="ijp-field">
           <span className="ijp-label">Location</span>

@@ -84,7 +84,7 @@ describe("Employee Dashboard UI corrections", () => {
       "Fri, 06",
     ]);
 
-    // 2B. Last 3 months displays December, November, October in order
+    // 2B. Last 3 months displays October, November, December in order
     const hoursTablist = container.querySelector(
       '[aria-label="Attendance hours range"]',
     );
@@ -92,7 +92,7 @@ describe("Employee Dashboard UI corrections", () => {
       hoursTablist?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [],
     ).find((btn) => btn.textContent?.trim() === "Last 3 months");
     act(() => hours3mTab?.click());
-    expect(getXAxisLabels()).toEqual(["December", "November", "October"]);
+    expect(getXAxisLabels()).toEqual(["October", "November", "December"]);
 
     // 2C. Last 12 months displays Jan-Dec chronologically
     const hours12mTab = Array.from(

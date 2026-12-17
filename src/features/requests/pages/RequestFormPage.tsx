@@ -10,6 +10,7 @@ import {
   PlusIcon,
   UserIcon,
 } from "@/assets/icons";
+import { DatePickerCalendar } from "@/components/common/DatePickerCalendar";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { PageBackButton } from "@/components/common/PageBackButton";
 import { DEFAULT_EMPLOYEE } from "@/constants/app";
@@ -25,7 +26,6 @@ import {
   getRequestValidationErrors,
   type RequestFieldErrors,
 } from "@/features/requests/validation/requestValidation";
-import { openDatePicker } from "@/utils/datePicker";
 import {
   LEAVE_BALANCES,
   PERMISSION_BALANCE_SUMMARY,
@@ -306,9 +306,12 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
   const [step, setStep] = useState<"form" | "confirm" | "submitted">("form");
   const [submitting, setSubmitting] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [openDateCalendar, setOpenDateCalendar] = useState<
+    "start" | "end" | null
+  >(null);
   const submissionInFlight = useRef(false);
-  const startDateInputRef = useRef<HTMLInputElement>(null);
-  const endDateInputRef = useRef<HTMLInputElement>(null);
+  const startDateTriggerRef = useRef<HTMLButtonElement>(null);
+  const endDateTriggerRef = useRef<HTMLButtonElement>(null);
   const details = FORM_DETAILS[kind];
 
   useEffect(() => {
@@ -397,6 +400,47 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
   function updateDraft(field: keyof RequestDraft, value: string) {
     setDraft((current) => ({ ...current, [field]: value }));
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
+  }
+
+  function updateStartDate(nextDate: string) {
+    setDraft((current) => ({
+      ...current,
+      startDate: nextDate,
+      ...(kind === "permission" ||
+      (kind === "leave" && current.leaveDuration === "half")
+        ? { endDate: nextDate }
+        : kind === "wfh" &&
+            current.endDate &&
+            nextDate &&
+            current.endDate < nextDate
+          ? { endDate: "" }
+          : kind === "leave" && current.endDate < nextDate
+            ? { endDate: nextDate }
+            : {}),
+    }));
+    setFieldErrors((current) => ({
+      ...current,
+      startDate: undefined,
+      endDate: undefined,
+    }));
+  }
+
+  function updateEndDate(nextEndDate: string) {
+    setDraft((current) => ({
+      ...current,
+      endDate: nextEndDate,
+      ...(kind === "wfh" &&
+      current.startDate &&
+      nextEndDate &&
+      nextEndDate < current.startDate
+        ? { startDate: "" }
+        : {}),
+    }));
+    setFieldErrors((current) => ({
+      ...current,
+      startDate: undefined,
+      endDate: undefined,
+    }));
   }
 
   function handleReview(event: FormEvent<HTMLFormElement>) {
@@ -646,7 +690,6 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                 </label>
                 <div className="request-date-input">
                   <input
-                    ref={startDateInputRef}
                     id="request-start-date"
                     type="date"
                     max={
@@ -659,40 +702,40 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                     aria-describedby={
                       fieldErrors.startDate ? "start-date-error" : undefined
                     }
-                    onChange={(event) => {
-                      const nextDate = event.target.value;
-                      setDraft((current) => ({
-                        ...current,
-                        startDate: nextDate,
-                        ...(kind === "permission" ||
-                        (kind === "leave" &&
-                          current.leaveDuration === "half")
-                          ? { endDate: nextDate }
-                          : kind === "wfh" &&
-                              current.endDate &&
-                              nextDate &&
-                              current.endDate < nextDate
-                            ? { endDate: "" }
-                            : kind === "leave" && current.endDate < nextDate
-                              ? { endDate: nextDate }
-                              : {}),
-                      }));
-                      setFieldErrors((current) => ({
-                        ...current,
-                        startDate: undefined,
-                        endDate: undefined,
-                      }));
-                    }}
+                    onChange={(event) => updateStartDate(event.target.value)}
                     required
                   />
                   <button
+                    ref={startDateTriggerRef}
                     type="button"
                     className="request-date-input__trigger"
                     aria-label="Open start date calendar"
-                    onClick={() => openDatePicker(startDateInputRef.current)}
+                    aria-haspopup="dialog"
+                    aria-expanded={openDateCalendar === "start"}
+                    onClick={() =>
+                      setOpenDateCalendar((current) =>
+                        current === "start" ? null : "start",
+                      )
+                    }
                   >
                     <CalendarIcon />
                   </button>
+                  {openDateCalendar === "start" && (
+                    <DatePickerCalendar
+                      anchorRef={startDateTriggerRef}
+                      ariaLabel={
+                        kind === "permission" ? "Permission Date" : "Start Date"
+                      }
+                      value={draft.startDate}
+                      max={
+                        kind !== "permission" && draft.endDate
+                          ? draft.endDate
+                          : undefined
+                      }
+                      onSelect={updateStartDate}
+                      onClose={() => setOpenDateCalendar(null)}
+                    />
+                  )}
                 </div>
                 <FieldError
                   id="start-date-error"
@@ -706,7 +749,6 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                   </label>
                   <div className="request-date-input">
                     <input
-                      ref={endDateInputRef}
                       id="request-end-date"
                       type="date"
                       min={draft.startDate || undefined}
@@ -716,24 +758,7 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                           : undefined
                       }
                       value={draft.endDate}
-                      onChange={(event) => {
-                        const nextEndDate = event.target.value;
-                        setDraft((current) => ({
-                          ...current,
-                          endDate: nextEndDate,
-                          ...(kind === "wfh" &&
-                          current.startDate &&
-                          nextEndDate &&
-                          nextEndDate < current.startDate
-                            ? { startDate: "" }
-                            : {}),
-                        }));
-                        setFieldErrors((current) => ({
-                          ...current,
-                          startDate: undefined,
-                          endDate: undefined,
-                        }));
-                      }}
+                      onChange={(event) => updateEndDate(event.target.value)}
                       aria-invalid={Boolean(fieldErrors.endDate)}
                       aria-describedby={
                         fieldErrors.endDate ? "end-date-error" : undefined
@@ -741,13 +766,35 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                       required
                     />
                     <button
+                      ref={endDateTriggerRef}
                       type="button"
                       className="request-date-input__trigger"
                       aria-label="Open end date calendar"
-                      onClick={() => openDatePicker(endDateInputRef.current)}
+                      aria-haspopup="dialog"
+                      aria-expanded={openDateCalendar === "end"}
+                      onClick={() =>
+                        setOpenDateCalendar((current) =>
+                          current === "end" ? null : "end",
+                        )
+                      }
                     >
                       <CalendarIcon />
                     </button>
+                    {openDateCalendar === "end" && (
+                      <DatePickerCalendar
+                        anchorRef={endDateTriggerRef}
+                        ariaLabel="End Date"
+                        value={draft.endDate}
+                        min={draft.startDate || undefined}
+                        max={
+                          kind === "leave" && draft.leaveDuration === "half"
+                            ? draft.startDate || undefined
+                            : undefined
+                        }
+                        onSelect={updateEndDate}
+                        onClose={() => setOpenDateCalendar(null)}
+                      />
+                    )}
                   </div>
                   <FieldError
                     id="end-date-error"

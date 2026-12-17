@@ -93,8 +93,8 @@ describe("performance feedback details modal", () => {
 
     closeDetails(decModal);
     const novModal = openDetails("November 2026");
-    expect(novModal.textContent).toContain("Alex Martin");
-    expect(novModal.textContent).toContain("Meera Nair");
+    expect(novModal.textContent).toContain("Maya Chen");
+    expect(novModal.textContent).toContain("Gray Williams");
     expect(novModal.textContent).toContain("PACE-20 Total (out of 20)17.5");
     expect(novModal.textContent).toContain("PACE-20 Percentage87.5 %");
     expect(
@@ -138,7 +138,10 @@ describe("performance feedback details modal", () => {
     closeDetails(october);
     const september = openDetails("September 2026");
     expect(september.textContent).toContain("September 2026");
-    expect(september.textContent).not.toContain("Gray Williams");
+    expect(september.textContent).toContain("Maya Chen");
+    expect(september.textContent).toContain("Gray Williams");
+    expect(september.textContent).toContain("2.5/3");
+    expect(september.textContent).not.toContain("October deliverables");
     expect(september.textContent).toContain("PACE-20 Percentage80 %");
   });
 

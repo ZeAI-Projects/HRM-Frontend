@@ -324,6 +324,12 @@
   overflow-y: auto;
 }
 
+.notif-popover__error {
+  padding: 10px 16px;
+  color: var(--color-red-text);
+  font-size: 12px;
+}
+
 .notif-popover__item {
   width: 100%;
   text-align: left;

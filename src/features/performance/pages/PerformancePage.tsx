@@ -17,6 +17,7 @@ import { ROUTES } from "@/constants/routes";
 import { PERFORMANCE_FEEDBACK_RECORDS } from "@/features/performance/data/performanceFeedback.data";
 import { performanceDashboardService } from "@/features/performance/services/performanceDashboardService";
 import { openAppraisalPdf } from "@/features/performance/utils/appraisalPdf";
+import { isDatePickerCalendarTarget } from "@/utils/datePicker";
 import type {
   PerformanceDashboardData,
   PerformanceMonth,
@@ -167,6 +168,7 @@ function GridFilterPopover({
       const target = event.target;
       if (
         target instanceof Node &&
+        !isDatePickerCalendarTarget(target) &&
         !triggerRef.current?.contains(target) &&
         !popoverRef.current?.contains(target)
       ) {
@@ -1228,7 +1230,11 @@ function FeedbackGrid() {
     [filtered, sort],
   );
   const pageCount = Math.max(1, Math.ceil(sorted.length / 10));
-  const rows = sorted.slice((page - 1) * 10, page * 10);
+  const safePage = Math.min(page, pageCount);
+  useEffect(() => {
+    setPage((currentPage) => Math.min(currentPage, pageCount));
+  }, [pageCount]);
+  const rows = sorted.slice((safePage - 1) * 10, safePage * 10);
   const renderSortHeader = (label: string, key: FeedbackSortKey) => (
     <SortableTableHeader
       label={label}
@@ -1390,8 +1396,8 @@ function FeedbackGrid() {
           </table>
         </div>
         <div className="performance-pagination">
-          <span>Showing {filtered.length ? (page - 1) * 10 + 1 : 0}-{Math.min(page * 10, filtered.length)} of {filtered.length} feedbacks</span>
-          <PaginationControls page={page} pageCount={pageCount} onPageChange={setPage} />
+          <span>Showing {filtered.length ? (safePage - 1) * 10 + 1 : 0}-{Math.min(safePage * 10, filtered.length)} of {filtered.length} feedbacks</span>
+          <PaginationControls page={safePage} pageCount={pageCount} onPageChange={setPage} />
         </div>
       </section>
 
@@ -1670,7 +1676,11 @@ function AppraisalsGrid() {
     [filtered, sort],
   );
   const pageCount = Math.max(1, Math.ceil(sorted.length / 10));
-  const rows = sorted.slice((page - 1) * 10, page * 10);
+  const safePage = Math.min(page, pageCount);
+  useEffect(() => {
+    setPage((currentPage) => Math.min(currentPage, pageCount));
+  }, [pageCount]);
+  const rows = sorted.slice((safePage - 1) * 10, safePage * 10);
   const renderSortHeader = (label: string, key: AppraisalSortKey) => (
     <SortableTableHeader
       label={label}
@@ -1780,8 +1790,8 @@ function AppraisalsGrid() {
           </table>
         </div>
         <div className="performance-pagination">
-          <span>Showing {filtered.length ? (page - 1) * 10 + 1 : 0}-{Math.min(page * 10, filtered.length)} of {filtered.length} records</span>
-          <PaginationControls page={page} pageCount={pageCount} onPageChange={setPage} />
+          <span>Showing {filtered.length ? (safePage - 1) * 10 + 1 : 0}-{Math.min(safePage * 10, filtered.length)} of {filtered.length} records</span>
+          <PaginationControls page={safePage} pageCount={pageCount} onPageChange={setPage} />
         </div>
       </section>
     </div>

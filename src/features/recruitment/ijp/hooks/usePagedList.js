@@ -59,6 +59,10 @@ export default function usePagedList(fetcher, { pageSize = 10 } = {}) {
   const hasActiveQuery = !!(search || Object.values(filters).some(Boolean));
   const totalPages = Math.max(1, Math.ceil(state.total / pageSize));
 
+  useEffect(() => {
+    setPage((currentPage) => Math.min(currentPage, totalPages));
+  }, [totalPages]);
+
   return {
     ...state,
     page,

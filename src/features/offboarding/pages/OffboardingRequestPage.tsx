@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { CalendarIcon, CheckIcon, PlusIcon } from "@/assets/icons";
+import { DatePickerCalendar } from "@/components/common/DatePickerCalendar";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { PageBackButton } from "@/components/common/PageBackButton";
 import { ROUTES } from "@/constants/routes";
@@ -16,7 +17,6 @@ import type {
   OffboardingDocument,
   OffboardingFormValues,
 } from "@/features/offboarding/mockData";
-import { openDatePicker } from "@/utils/datePicker";
 import "./OffboardingRequestPage.css";
 
 function formatLongDate(value: string): string {
@@ -70,11 +70,14 @@ export function OffboardingRequestPage() {
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRevoking, setIsRevoking] = useState(false);
+  const [openDateCalendar, setOpenDateCalendar] = useState<
+    "resignation" | "lastWorkingDay" | null
+  >(null);
   const cancelConfirmationButtonRef = useRef<HTMLButtonElement>(null);
   const submitButtonRef = useRef<HTMLButtonElement>(null);
   const successButtonRef = useRef<HTMLButtonElement>(null);
-  const resignationDateInputRef = useRef<HTMLInputElement>(null);
-  const lastWorkingDayInputRef = useRef<HTMLInputElement>(null);
+  const resignationDateTriggerRef = useRef<HTMLButtonElement>(null);
+  const lastWorkingDayTriggerRef = useRef<HTMLButtonElement>(null);
   const isDirty =
     JSON.stringify(values) !== JSON.stringify(OFFBOARDING_FORM_DEFAULTS) ||
     JSON.stringify(documents) !== JSON.stringify(OFFBOARDING_DOCUMENTS);
@@ -331,8 +334,8 @@ export function OffboardingRequestPage() {
                 </span>
                 <span className="offboarding-date-input">
                   <input
-                    ref={resignationDateInputRef}
                     type="date"
+                    max={values.proposedLastWorkingDay || undefined}
                     value={values.resignationDate}
                     onChange={(event) =>
                       updateValue("resignationDate", event.target.value)
@@ -343,15 +346,29 @@ export function OffboardingRequestPage() {
                     }
                   />
                   <button
+                    ref={resignationDateTriggerRef}
                     type="button"
                     className="offboarding-date-input__trigger"
                     aria-label="Open resignation date calendar"
+                    aria-haspopup="dialog"
+                    aria-expanded={openDateCalendar === "resignation"}
                     onClick={() =>
-                      openDatePicker(resignationDateInputRef.current)
+                      setOpenDateCalendar((current) =>
+                        current === "resignation" ? null : "resignation",
+                      )
                     }
                   >
                     <CalendarIcon />
                   </button>
+                  {openDateCalendar === "resignation" && (
+                    <DatePickerCalendar
+                      anchorRef={resignationDateTriggerRef}
+                      ariaLabel="Resignation Date"
+                      value={values.resignationDate}
+                      onSelect={(date) => updateValue("resignationDate", date)}
+                      onClose={() => setOpenDateCalendar(null)}
+                    />
+                  )}
                 </span>
                 <FieldError
                   id="resignation-date-error"
@@ -365,8 +382,8 @@ export function OffboardingRequestPage() {
                 </span>
                 <span className="offboarding-date-input">
                   <input
-                    ref={lastWorkingDayInputRef}
                     type="date"
+                    min={values.resignationDate || undefined}
                     value={values.proposedLastWorkingDay}
                     onChange={(event) =>
                       updateValue("proposedLastWorkingDay", event.target.value)
@@ -377,15 +394,32 @@ export function OffboardingRequestPage() {
                     }
                   />
                   <button
+                    ref={lastWorkingDayTriggerRef}
                     type="button"
                     className="offboarding-date-input__trigger"
                     aria-label="Open proposed last working day calendar"
+                    aria-haspopup="dialog"
+                    aria-expanded={openDateCalendar === "lastWorkingDay"}
                     onClick={() =>
-                      openDatePicker(lastWorkingDayInputRef.current)
+                      setOpenDateCalendar((current) =>
+                        current === "lastWorkingDay" ? null : "lastWorkingDay",
+                      )
                     }
                   >
                     <CalendarIcon />
                   </button>
+                  {openDateCalendar === "lastWorkingDay" && (
+                    <DatePickerCalendar
+                      anchorRef={lastWorkingDayTriggerRef}
+                      ariaLabel="Proposed Last Working Day"
+                      value={values.proposedLastWorkingDay}
+                      min={values.resignationDate || undefined}
+                      onSelect={(date) =>
+                        updateValue("proposedLastWorkingDay", date)
+                      }
+                      onClose={() => setOpenDateCalendar(null)}
+                    />
+                  )}
                 </span>
                 <FieldError
                   id="last-working-day-error"

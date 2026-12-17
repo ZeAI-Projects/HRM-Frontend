@@ -47,8 +47,8 @@ describe("performance dashboard data", () => {
       ["2.5 / 3", "12.5%"],
     ]);
     expect(dashboard.latestFeedback.map(({ name, score }) => [name, score])).toEqual([
-      ["Alex Martin", "2 / 2"],
-      ["Meera Nair", "2.5 / 3"],
+      ["Maya Chen", "2 / 2"],
+      ["Gray Williams", "2.5 / 3"],
     ]);
     expect(dashboard.latestFeedback[1].comments).toContain(
       "Plan leaves in advance to avoid last-minute gaps.",

@@ -35,8 +35,11 @@ export default function AnnouncementFilterPopover({
           <span>Start date</span>
           <DateInput
             type="date"
+            aria-label="Announcement start date"
             value={filters.startDate}
+            max={filters.endDate || undefined}
             onChange={(event) => onChange("startDate", event.target.value)}
+            onDateSelect={(value) => onChange("startDate", value)}
             aria-invalid={Boolean(invalidDateRange)}
             aria-describedby={
               invalidDateRange ? "announcement-filter-error" : undefined
@@ -47,8 +50,11 @@ export default function AnnouncementFilterPopover({
           <span>End date</span>
           <DateInput
             type="date"
+            aria-label="Announcement end date"
             value={filters.endDate}
+            min={filters.startDate || undefined}
             onChange={(event) => onChange("endDate", event.target.value)}
+            onDateSelect={(value) => onChange("endDate", value)}
             aria-invalid={Boolean(invalidDateRange)}
             aria-describedby={
               invalidDateRange ? "announcement-filter-error" : undefined

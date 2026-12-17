@@ -1,6 +1,6 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { CalendarIcon } from "@/assets/icons";
-import { openDatePicker } from "@/utils/datePicker";
+import { DatePickerCalendar } from "./DatePickerCalendar";
 import "./DateFilterInput.css";
 
 interface DateFilterInputProps {
@@ -29,7 +29,8 @@ export function DateFilterInput({
   max,
   onChange,
 }: DateFilterInputProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const iconRef = useRef<HTMLButtonElement>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
 
   return (
     <div className="date-filter-input">
@@ -43,16 +44,30 @@ export function DateFilterInput({
         type="button"
         className="date-filter-input__icon"
         aria-label={`Open ${ariaLabel.toLowerCase()} calendar`}
-        onClick={() => openDatePicker(inputRef.current)}
+        aria-haspopup="dialog"
+        aria-expanded={calendarOpen}
+        ref={iconRef}
+        onClick={() => setCalendarOpen((open) => !open)}
       >
         <CalendarIcon />
       </button>
+      {calendarOpen && (
+        <DatePickerCalendar
+          anchorRef={iconRef}
+          ariaLabel={ariaLabel}
+          value={value}
+          min={min}
+          max={max}
+          onSelect={onChange}
+          onClose={() => setCalendarOpen(false)}
+        />
+      )}
       <input
-        ref={inputRef}
         className="date-filter-input__native"
         type="date"
         aria-label={ariaLabel}
         aria-valuetext={value ? formatSelectedDate(value) : "No date selected"}
+        tabIndex={-1}
         min={min}
         max={max}
         value={value}

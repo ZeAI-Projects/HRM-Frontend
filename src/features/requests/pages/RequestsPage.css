@@ -695,6 +695,35 @@
   padding: 0 10px;
 }
 
+@supports (appearance: base-select) {
+  .request-filter-drawer select.request-filter-drawer__lop-select::picker(select) {
+    appearance: base-select;
+    background-color: #ffffff;
+    border-color: #d8c9f5;
+    color: #29243a;
+  }
+
+  .request-filter-drawer select.request-filter-drawer__lop-select option {
+    background-color: #ffffff;
+    color: #29243a;
+  }
+
+  .request-filter-drawer select.request-filter-drawer__lop-select option:checked {
+    background-color: #e9ddff;
+    color: #7138d8;
+  }
+
+  .request-filter-drawer select.request-filter-drawer__lop-select option:checked::checkmark {
+    color: #7138d8;
+  }
+
+  .request-filter-drawer select.request-filter-drawer__lop-select option:hover,
+  .request-filter-drawer select.request-filter-drawer__lop-select option:focus {
+    background-color: #7138d8;
+    color: #ffffff;
+  }
+}
+
 .request-filter-drawer__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

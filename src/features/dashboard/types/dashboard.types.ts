@@ -63,6 +63,7 @@ export interface NotificationItem {
   time: string;
   read: boolean;
   route: string;
+  isTeamRequest?: boolean;
 }
 
 export interface DashboardSnapshot {

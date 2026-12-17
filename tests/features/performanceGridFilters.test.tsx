@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { PerformancePage } from "@/features/performance/pages/PerformancePage";
 
 describe("performance grid filter popovers", () => {
@@ -92,27 +92,39 @@ describe("performance grid filter popovers", () => {
     ).toBeNull();
   });
 
-  it("opens a date filter picker from its calendar button", () => {
+  it("opens the custom date calendar from its calendar button", () => {
     renderGrid("performance");
     click(getFilterButton("Open feedback filter"));
 
     const popover = getPopover("Feedback filters");
-    const input = popover.querySelector<HTMLInputElement>('input[type="date"]');
     const calendarButton = popover.querySelector<HTMLButtonElement>(
       ".date-filter-input__icon",
     );
-    if (!input || !calendarButton) {
-      throw new Error("Missing date filter input or calendar button.");
+    if (!calendarButton) {
+      throw new Error("Missing date filter calendar button.");
     }
 
-    const showPicker = vi.fn();
-    Object.defineProperty(input, "showPicker", {
-      configurable: true,
-      value: showPicker,
-    });
     click(calendarButton);
 
-    expect(showPicker).toHaveBeenCalledOnce();
+    const calendar = document.querySelector(".date-picker-calendar");
+    expect(calendar).not.toBeNull();
+    const dateButton = calendar?.querySelector<HTMLButtonElement>(
+      ".date-picker-calendar__day:not(:disabled)",
+    );
+    expect(dateButton).not.toBeNull();
+
+    act(() => {
+      dateButton?.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      dateButton?.click();
+    });
+
+    expect(document.querySelector(".date-picker-calendar")).toBeNull();
+    expect(getPopover("Feedback filters")).not.toBeNull();
+    expect(
+      getPopover("Feedback filters").querySelector(
+        ".date-filter-input__display",
+      )?.textContent,
+    ).not.toBe("dd-mm-yyyy");
   });
 
   it("applies feedback filters only after Apply and preserves them when reopened", () => {

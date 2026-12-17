@@ -68,14 +68,14 @@ function getMonthsThroughCurrent(referenceDate = new Date()): PerformanceMonth[]
 const LATEST_FEEDBACK: PerformanceDashboardData["latestFeedback"] = [
   {
     role: "TEAM LEAD",
-    name: "Alex Martin",
+    name: "Maya Chen",
     score: "2 / 2",
     comments:
       "Consistently delivered sprint commitments on time and took ownership of the design handoff.",
   },
   {
     role: "HR",
-    name: "Meera Nair",
+    name: "Gray Williams",
     score: "2.5 / 3",
     comments:
       "Good attendance and professional conduct. Plan leaves in advance to avoid last-minute gaps.",

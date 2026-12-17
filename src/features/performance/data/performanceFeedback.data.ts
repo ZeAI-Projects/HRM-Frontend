@@ -45,13 +45,13 @@ const FEEDBACK_RECORD_SEEDS: FeedbackRecordSeed[] = [
     teamLeadStatus: "Completed",
     hrStatus: "Completed",
     teamLeadFeedback: {
-      reviewer: "Alex Martin",
+      reviewer: "Maya Chen",
       score: "2/2",
       description:
         "Consistently delivered sprint commitments on time and took ownership of the design handoff.",
     },
     hrFeedback: {
-      reviewer: "Meera Nair",
+      reviewer: "Gray Williams",
       score: "2.5/3",
       description:
         "Good attendance and professional conduct. Plan leaves in advance to avoid last-minute gaps.",
@@ -99,7 +99,7 @@ const FEEDBACK_RECORD_SEEDS: FeedbackRecordSeed[] = [
         "Maintained steady sprint output and supported peer reviews across September deliverables.",
     },
     hrFeedback: {
-      reviewer: "Meera Nair",
+      reviewer: "Gray Williams",
       score: "2.5/3",
       description:
         "Consistent attendance record and constructive team collaboration throughout September.",
@@ -117,13 +117,13 @@ const FEEDBACK_RECORD_SEEDS: FeedbackRecordSeed[] = [
     teamLeadStatus: "Completed",
     hrStatus: "Completed",
     teamLeadFeedback: {
-      reviewer: "Noah Singh",
+      reviewer: "Maya Chen",
       score: "2/2",
       description:
         "Met the main monthly objectives and collaborated effectively with the team.",
     },
     hrFeedback: {
-      reviewer: "Ava Morgan",
+      reviewer: "Gray Williams",
       score: "2.5/3",
       description:
         "Maintained consistent attendance and followed the required workplace practices.",
@@ -141,13 +141,13 @@ const FEEDBACK_RECORD_SEEDS: FeedbackRecordSeed[] = [
     teamLeadStatus: "Completed",
     hrStatus: "Completed",
     teamLeadFeedback: {
-      reviewer: "Noah Singh",
+      reviewer: "Maya Chen",
       score: "2/2",
       description:
         "Delivered July release milestones cleanly with thorough quality checks.",
     },
     hrFeedback: {
-      reviewer: "Liam Patel",
+      reviewer: "Gray Williams",
       score: "3/3",
       description:
         "Strong attendance consistency and proactive coordination with stakeholders.",
@@ -165,13 +165,13 @@ const FEEDBACK_RECORD_SEEDS: FeedbackRecordSeed[] = [
     teamLeadStatus: "Completed",
     hrStatus: "Completed",
     teamLeadFeedback: {
-      reviewer: "Ethan Brooks",
+      reviewer: "Maya Chen",
       score: "1.5/2",
       description:
         "Completed the agreed deliverables and communicated progress clearly in June.",
     },
     hrFeedback: {
-      reviewer: "Ava Morgan",
+      reviewer: "Gray Williams",
       score: "2/3",
       description:
         "Followed workplace policies and maintained reliable attendance in June.",
@@ -189,13 +189,13 @@ const FEEDBACK_RECORD_SEEDS: FeedbackRecordSeed[] = [
     teamLeadStatus: "Completed",
     hrStatus: "Completed",
     teamLeadFeedback: {
-      reviewer: "Olivia Chen",
+      reviewer: "Maya Chen",
       score: "1.5/2",
       description:
         "Handled sprint deliverables responsibly and resolved QA feedback promptly.",
     },
     hrFeedback: {
-      reviewer: "Liam Patel",
+      reviewer: "Gray Williams",
       score: "2.5/3",
       description:
         "Maintained punctual log-ins and strong workplace conduct in May.",
@@ -213,13 +213,13 @@ const FEEDBACK_RECORD_SEEDS: FeedbackRecordSeed[] = [
     teamLeadStatus: "Completed",
     hrStatus: "Completed",
     teamLeadFeedback: {
-      reviewer: "Olivia Chen",
+      reviewer: "Maya Chen",
       score: "1.5/2",
       description:
         "Delivered the planned work and showed steady improvement in April.",
     },
     hrFeedback: {
-      reviewer: "Liam Patel",
+      reviewer: "Gray Williams",
       score: "2/3",
       description:
         "Followed team processes and maintained constructive workplace communication.",
@@ -237,13 +237,13 @@ const FEEDBACK_RECORD_SEEDS: FeedbackRecordSeed[] = [
     teamLeadStatus: "Completed",
     hrStatus: "Completed",
     teamLeadFeedback: {
-      reviewer: "Noah Singh",
+      reviewer: "Maya Chen",
       score: "2/2",
       description:
         "Achieved the monthly delivery goals and supported shared team priorities.",
     },
     hrFeedback: {
-      reviewer: "Ava Morgan",
+      reviewer: "Gray Williams",
       score: "2.5/3",
       description:
         "Demonstrated dependable attendance and a respectful, collaborative approach.",
@@ -275,15 +275,6 @@ const FEEDBACK_RECORD_SEEDS: FeedbackRecordSeed[] = [
   },
 ];
 
-const REVIEWERS = [
-  "Maya Chen",
-  "Noah Singh",
-  "Ava Morgan",
-  "Ethan Brooks",
-  "Olivia Chen",
-  "Liam Patel",
-];
-
 function createStage(
   status: FeedbackReviewStatus,
   feedback: PerformanceFeedbackDetails,
@@ -296,7 +287,7 @@ function createRecord(
   index: number,
 ): PerformanceFeedbackRecord {
   const defaultFeedback = (role: "Team Lead" | "HR"): PerformanceFeedbackDetails => ({
-    reviewer: REVIEWERS[(index + (role === "HR" ? 2 : 0)) % REVIEWERS.length],
+    reviewer: role === "HR" ? "Gray Williams" : "Maya Chen",
     score: role === "HR" ? `${1 + (index % 3) * 0.5}/3` : `${1 + (index % 3) * 0.5}/2`,
     description: `${role} feedback for ${seed.month}: monthly goals and collaboration were reviewed.`,
   });
@@ -347,12 +338,12 @@ function createAdditionalRecord(index: number): PerformanceFeedbackRecord {
       teamLeadStatus: "Completed",
       hrStatus: "Completed",
       teamLeadFeedback: {
-        reviewer: REVIEWERS[index % REVIEWERS.length],
+        reviewer: "Maya Chen",
         score: `${tlScore}/2`,
         description: `Team Lead feedback for ${month}: monthly goals and collaboration were reviewed.`,
       },
       hrFeedback: {
-        reviewer: REVIEWERS[(index + 2) % REVIEWERS.length],
+        reviewer: "Gray Williams",
         score: `${hrScore}/3`,
         description: `HR feedback for ${month}: attendance and workplace conduct were reviewed.`,
       },

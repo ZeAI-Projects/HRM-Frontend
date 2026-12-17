@@ -547,6 +547,12 @@
   font-weight: 700;
 }
 
+.payroll-pagination__ellipsis {
+  min-width: 20px;
+  color: var(--payroll-muted);
+  text-align: center;
+}
+
 .payroll-pagination__icon svg {
   width: 20px;
   height: 20px;

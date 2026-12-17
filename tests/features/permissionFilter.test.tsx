@@ -105,6 +105,9 @@ describe("permissions filter drawer", () => {
 
     const tlSelect = tlLabel?.querySelector<HTMLSelectElement>("select");
     expect(tlSelect).not.toBeNull();
+    expect(
+      Array.from(tlSelect?.options ?? []).map((option) => option.value),
+    ).toEqual(["all", "Pending", "Approved", "Rejected"]);
 
     await act(async () => {
       if (tlSelect) {

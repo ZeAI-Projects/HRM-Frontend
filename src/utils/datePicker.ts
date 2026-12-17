@@ -1,9 +1,8 @@
-export function openDatePicker(input: HTMLInputElement | null): void {
-  if (!input) return;
-  if (typeof input.showPicker === "function") {
-    input.showPicker();
-    return;
-  }
-  input.focus();
-  input.click();
+export function isDatePickerCalendarTarget(
+  target: EventTarget | null,
+): boolean {
+  return (
+    target instanceof Element &&
+    target.closest(".date-picker-calendar") !== null
+  );
 }
