@@ -138,7 +138,7 @@ export function AppLayout() {
 
   const logout = useLogout();
 
-  function handleNavigate(route: string) {
+  function handleNavigate(route: string, isTeamRequest = false) {
     setOpenMenu(null);
     setNotifOpen(false);
     setUserMenuOpen(false);
