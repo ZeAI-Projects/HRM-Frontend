@@ -103,6 +103,23 @@ describe("Team Lead Performance routes and UI integration", () => {
       currentMonth,
     );
     expect(container.textContent).not.toContain("Latest Feedback");
+    const octTrendBar = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(
+        ".performance-dashboard__trend-plot .performance-dashboard__trend-column",
+      ),
+    ).find((bar) => (bar.getAttribute("aria-label") ?? "").startsWith("Oct 2026:"));
+    expect(octTrendBar).toBeTruthy();
+    await act(async () => {
+      octTrendBar?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+      await Promise.resolve();
+    });
+    const trendTooltipText =
+      container.querySelector("#performance-trend-tooltip")?.textContent ?? "";
+    expect(trendTooltipText).toContain("Attendance & Punctuality");
+    expect(trendTooltipText).toContain("Production / Delivery");
+    expect(trendTooltipText).toContain("Quality");
+    expect(trendTooltipText).toContain("Team Lead Review");
+    expect(trendTooltipText).toContain("HR Review");
     const miniChart = container.querySelector<SVGSVGElement>(
       ".tl-perf-card .performance-dashboard__mini-chart",
     );
@@ -114,6 +131,11 @@ describe("Team Lead Performance routes and UI integration", () => {
       );
       await Promise.resolve();
     });
+    const compareAnchor = container.querySelector<HTMLElement>(
+      ".tl-perf-card .tl-perf-compare-anchor",
+    );
+    expect(compareAnchor?.style.bottom).toContain("%");
+    expect(compareAnchor?.style.top).toBe("");
     const compareTooltip = container.querySelector<HTMLElement>(
       ".tl-perf-card .tl-perf-compare",
     );
@@ -186,6 +208,11 @@ describe("Team Lead Performance routes and UI integration", () => {
 
     expect(modal!.textContent).toContain("Team Lead Feedback");
     expect(modal!.textContent).toContain("Pending HR Review");
+    expect(
+      modal!.querySelectorAll(
+        ".feedback-flow__line-segment.feedback-status--completed",
+      ),
+    ).toHaveLength(2);
   });
 
   it("opens the selected employee's pending feedback form from Team Directory", async () => {

@@ -150,6 +150,7 @@ export default function JobReferralsPage({ onBack }) {
       relationship: String(form.get("relationship")),
       recommendationReason: String(form.get("recommendationReason")).trim(),
       resumeName: resume?.name ?? "",
+      resumeFile: resume ?? null,
       jobId: job.id,
       submittedAt: new Date().toISOString().slice(0, 10),
       status: "Submitted",

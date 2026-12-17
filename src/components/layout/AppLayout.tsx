@@ -21,6 +21,7 @@ import {
   markAllNotifsRead,
   markNotifRead,
 } from "@/features/dashboard/dashboardSlice";
+import { getTeamLeadOwnRequestHrApproval } from "@/features/requests/approvalUtils";
 import { requestService } from "@/features/requests/services/requestService";
 import { markAllTlNotifsRead, markTlNotifRead } from "@/features/teamLead/teamLeadSlice";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
@@ -168,7 +169,11 @@ export function AppLayout() {
       );
 
     setNotificationError(null);
-    if (!isEmployee || !target || !isApprovedRequest) {
+    if (
+      (!isEmployee && !(isTeamLead && !notification.isTeamRequest)) ||
+      !target ||
+      !isApprovedRequest
+    ) {
       handleNavigate(notification.route, notification.isTeamRequest === true);
       return;
     }
@@ -182,11 +187,20 @@ export function AppLayout() {
     try {
       const requests = await requestService.getRequests();
       const requestId = target[2] ? decodeURIComponent(target[2]) : undefined;
-      const isFullyApproved = (item: (typeof requests)[number]) =>
-        item.kind === kind &&
-        item.status === "Approved" &&
-        item.teamLeadApproval === "Approved" &&
-        (kind === "permission" || item.hrApproval === "Approved");
+      const isFullyApproved = (item: (typeof requests)[number]) => {
+        if (item.kind !== kind) return false;
+        if (isTeamLead && !notification.isTeamRequest) {
+          return (
+            getTeamLeadOwnRequestHrApproval(item) === "Approved" ||
+            item.status === "Approved"
+          );
+        }
+        return (
+          item.status === "Approved" &&
+          item.teamLeadApproval === "Approved" &&
+          (kind === "permission" || item.hrApproval === "Approved")
+        );
+      };
       const titleMatches = requests.filter(
         (item) =>
           isFullyApproved(item) &&

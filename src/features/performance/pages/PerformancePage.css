@@ -102,12 +102,14 @@
 .grid-filter-popover__actions button { min-width:68px; height:32px; min-height:32px; padding:0 12px; border-radius:6px; font-size:10px; font-weight:600; }
 .grid-filter-popover__actions .btn-primary { min-width:78px; }
 .performance-modal-backdrop { position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:24px; background:rgba(45,38,70,.28); }
-.performance-feedback-modal { width:min(860px,92vw); max-height:88vh; overflow:auto; background:var(--color-surface); border-radius:14px; box-shadow:0 20px 60px rgba(35,25,70,.22); }
+.performance-feedback-modal { width:min(860px,92vw); max-height:88vh; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; -ms-overflow-style:none; background:var(--color-surface); border-radius:14px; box-shadow:0 20px 60px rgba(35,25,70,.22); }
+.performance-feedback-modal::-webkit-scrollbar { display:none; }
 .performance-feedback-modal header { height:92px; padding:18px 28px; display:flex; justify-content:space-between; border-bottom:1px solid var(--color-divider); }
 .performance-feedback-modal header h2 { margin:0 0 4px; color:var(--color-heading); font-size:22px; }
 .performance-feedback-modal header p { margin:0; color:var(--color-text-muted); }
 .performance-feedback-modal header button { align-self:flex-start; border:0; background:transparent; font-size:22px; color:var(--color-text-muted); cursor:pointer; }
 .performance-feedback-modal__header-actions { display:flex; align-items:flex-start; gap:14px; }
+.performance-feedback-modal .feedback-status::before { display:none; }
 .performance-feedback-modal__current-status { display:grid; justify-items:end; gap:4px; }
 .performance-feedback-modal__current-status > span:first-child { color:var(--color-text-light); font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; }
 .performance-feedback-modal__current-status strong { font-size:13px; font-weight:700; }

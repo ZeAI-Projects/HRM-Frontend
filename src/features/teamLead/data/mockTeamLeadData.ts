@@ -1,9 +1,13 @@
 import { ROUTES } from "@/constants/routes";
 import { MOCK_ANNOUNCEMENTS } from "@/features/announcements/services/mockAnnouncementsData.js";
 import { getDemoRoleConfig } from "@/features/authentication/roles";
+import { MOCK_PAYROLL_SLIPS } from "@/features/payroll/services/mockPayrollData.js";
+import type { EmployeeRequest, RequestKind } from "@/features/requests/types/request.types";
 import {
   formatAnnouncementDisplayDate,
+  formatNotificationDate,
   getTodaysTeamBirthdays,
+  INITIAL_EMPLOYEE_REQUESTS,
 } from "@/services/api/endpoints";
 import type {
   AttendanceRangeKey,
@@ -138,87 +142,109 @@ function getTlPersonalRangeStats(anchor: Date): Record<AttendanceRangeKey, Atten
   };
 }
 
+function getRequiredTlRequest(id: string, kind: RequestKind): EmployeeRequest {
+  const request = INITIAL_EMPLOYEE_REQUESTS.find(
+    (item) => item.id === id && item.kind === kind && item.status === "Approved",
+  );
+  if (!request) {
+    throw new Error(`Team Lead notification mock references missing approved ${kind} request "${id}".`);
+  }
+  return request;
+}
+
+const tlLeaveApprovedRequest = getRequiredTlRequest("leave-2", "leave");
+const tlPermissionApprovedRequest = getRequiredTlRequest("permission-2", "permission");
+const tlWfhApprovedRequest = getRequiredTlRequest("wfh-4", "wfh");
+const tlOctoberSalarySlip = MOCK_PAYROLL_SLIPS.find(
+  (slip) => slip.id === "october-2026" && slip.status === "Paid",
+);
+
+if (!tlOctoberSalarySlip) {
+  throw new Error("Team Lead notification mock references missing paid October 2026 payroll slip.");
+}
+
 export const INITIAL_TL_NOTIFICATIONS: NotificationItem[] = [
   {
     id: "tl-n1",
     title: "Leave Request Approved",
-    description: "A team member's leave request has been approved.",
-    time: "10 min ago",
+    description: "Arjun Nair · Personal appointment approved.",
+    time: "20 Jul 2026",
     read: false,
     route: `${ROUTES.LEAVES}/team-leave-1`,
     isTeamRequest: true,
   },
   {
     id: "tl-n2",
-    title: "Attendance Correction",
-    description: "Your attendance correction is pending.",
-    time: "30 min ago",
+    title: MOCK_ANNOUNCEMENTS[0].title,
+    description: `${MOCK_ANNOUNCEMENTS[0].author} · ${MOCK_ANNOUNCEMENTS[0].department} update.`,
+    time: formatNotificationDate(MOCK_ANNOUNCEMENTS[0].date),
     read: false,
-    route: ROUTES.TEAM_LEAD_DASHBOARD,
+    route: `${ROUTES.ANNOUNCEMENTS}/${MOCK_ANNOUNCEMENTS[0].id}`,
   },
   {
     id: "tl-n3",
-    title: "New Policy Published",
-    description: "A new company policy is available.",
-    time: "1 hour ago",
+    title: "Leave approved",
+    description: `${tlLeaveApprovedRequest.title} (${tlLeaveApprovedRequest.leaveType}) approved.`,
+    time: formatNotificationDate(tlLeaveApprovedRequest.startDate),
     read: false,
-    route: ROUTES.POLICIES,
+    route: `${ROUTES.LEAVES}/${encodeURIComponent(tlLeaveApprovedRequest.id)}`,
   },
   {
     id: "tl-n4",
-    title: "Team Announcement",
-    description: "A new announcement was shared.",
-    time: "2 hours ago",
+    title: MOCK_ANNOUNCEMENTS[1].title,
+    description: `${MOCK_ANNOUNCEMENTS[1].author} · Team event notice.`,
+    time: formatNotificationDate(MOCK_ANNOUNCEMENTS[1].date),
     read: false,
-    route: ROUTES.ANNOUNCEMENTS,
+    route: `${ROUTES.ANNOUNCEMENTS}/${MOCK_ANNOUNCEMENTS[1].id}`,
   },
   {
     id: "tl-n5",
     title: "Payslip Available",
-    description: "Your latest payslip is ready.",
-    time: "Yesterday",
+    description: `${tlOctoberSalarySlip.month} salary slip · ${tlOctoberSalarySlip.status}.`,
+    time: tlOctoberSalarySlip.payDate,
     read: false,
-    route: ROUTES.PAYROLL,
+    route: `${ROUTES.PAYROLL}?slipId=${encodeURIComponent(tlOctoberSalarySlip.id)}`,
   },
   {
     id: "tl-n6",
-    title: "Permission Requests Pending",
-    description: "4 team permission requests await review.",
-    time: "Yesterday",
+    title: "Permission approved",
+    description: `${tlPermissionApprovedRequest.title} (${tlPermissionApprovedRequest.hours}h) approved.`,
+    time: formatNotificationDate(tlPermissionApprovedRequest.startDate),
     read: false,
-    route: ROUTES.PERMISSIONS,
+    route: `${ROUTES.PERMISSIONS}/${encodeURIComponent(tlPermissionApprovedRequest.id)}`,
   },
   {
     id: "tl-n7",
-    title: "Feedback Cycle Reminder",
-    description: "5 team feedback entries awaiting completion.",
-    time: "2 days ago",
+    title: "Work from home approved",
+    description: `${tlWfhApprovedRequest.title} request approved.`,
+    time: formatNotificationDate(tlWfhApprovedRequest.startDate),
     read: false,
-    route: ROUTES.PERFORMANCE,
+    route: `${ROUTES.WFH}/${encodeURIComponent(tlWfhApprovedRequest.id)}`,
   },
   {
     id: "tl-n8",
-    title: "WFH Request Update",
-    description: "2 work from home requests submitted by your team.",
-    time: "3 days ago",
+    title: "WFH Review Pending",
+    description: "Devika Nair · Rest and recovery awaiting approval.",
+    time: "27 Dec 2025",
     read: false,
-    route: ROUTES.WFH,
+    route: `${ROUTES.WFH}/team-wfh-8`,
+    isTeamRequest: true,
   },
   {
     id: "tl-n9",
-    title: "Sprint Capacity Plan",
-    description: "Updated sprint allocation sheet uploaded.",
-    time: "4 days ago",
+    title: "Feedback Cycle Reminder",
+    description: "5 team feedback entries awaiting completion.",
+    time: "2 Nov 2026",
     read: false,
-    route: ROUTES.TEAM_LEAD_DIRECTORY,
+    route: `${ROUTES.PERFORMANCE}?tab=team`,
   },
   {
     id: "tl-n10",
-    title: "Monthly Town Hall",
-    description: "Join the company update on Friday, 13 Nov at 3:00 PM.",
-    time: "5 days ago",
+    title: "New Policy Published",
+    description: "Updated workplace leave guidelines available.",
+    time: "1 Nov 2026",
     read: false,
-    route: ROUTES.ANNOUNCEMENTS,
+    route: ROUTES.POLICIES,
   },
 ];
 

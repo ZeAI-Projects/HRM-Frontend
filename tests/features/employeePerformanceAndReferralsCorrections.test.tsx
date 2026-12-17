@@ -187,5 +187,48 @@ describe("employee performance and referrals corrections", () => {
     expect(modal?.textContent).toContain("Referred role");
     expect(modal?.textContent).toContain("Submitted referral");
     expect(modal?.textContent).toContain("aarav.sharma@email.com");
+
+    const originalCreateObjectURL = URL.createObjectURL;
+    const originalRevokeObjectURL = URL.revokeObjectURL;
+    const createObjectUrlMock = vi.fn((_blob: Blob | MediaSource) => "blob:referral-resume");
+    const revokeObjectUrlMock = vi.fn();
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+    const windowOpenSpy = vi
+      .spyOn(window, "open")
+      .mockImplementation(() => null);
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      value: createObjectUrlMock,
+    });
+    Object.defineProperty(URL, "revokeObjectURL", {
+      configurable: true,
+      value: revokeObjectUrlMock,
+    });
+    try {
+      const resumeBtn = Array.from(
+        modal?.querySelectorAll<HTMLButtonElement>("button") ?? [],
+      ).find((button) =>
+        button.textContent?.includes("Resume: aarav-sharma-resume.pdf"),
+      );
+      expect(resumeBtn).toBeTruthy();
+      act(() => resumeBtn!.click());
+      expect(windowOpenSpy).not.toHaveBeenCalled();
+      expect(createObjectUrlMock).toHaveBeenCalledTimes(1);
+      const createdBlob = createObjectUrlMock.mock.calls[0]?.[0] as Blob;
+      expect(createdBlob.type).toBe("application/pdf");
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+      expect(revokeObjectUrlMock).toHaveBeenCalledWith("blob:referral-resume");
+    } finally {
+      Object.defineProperty(URL, "createObjectURL", {
+        configurable: true,
+        value: originalCreateObjectURL,
+      });
+      Object.defineProperty(URL, "revokeObjectURL", {
+        configurable: true,
+        value: originalRevokeObjectURL,
+      });
+    }
   });
 });

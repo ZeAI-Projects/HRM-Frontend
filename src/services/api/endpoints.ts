@@ -205,7 +205,7 @@ function mockRequest(
   };
 }
 
-const INITIAL_EMPLOYEE_REQUESTS: EmployeeRequest[] = [
+export const INITIAL_EMPLOYEE_REQUESTS: EmployeeRequest[] = [
   mockRequest(
     "leave-1",
     "leave",
@@ -711,7 +711,7 @@ for (let index = 11; index <= 89; index += 1) {
   );
 }
 
-function formatNotificationDate(date: string): string {
+export function formatNotificationDate(date: string): string {
   return new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
     month: "short",
