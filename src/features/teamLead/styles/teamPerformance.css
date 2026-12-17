@@ -4,7 +4,7 @@
 .tl-perf-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
 .tl-perf-toolbar .tl-perf-tabs { margin-right:auto; }
 .tl-perf-card { position:relative; display:grid; min-width:0; }
-.tl-perf-compare-anchor { position:absolute; z-index:12; top:calc(100% - 28px); pointer-events:none; }
+.tl-perf-compare-anchor { position:absolute; z-index:12; top:48px; pointer-events:auto; }
 .tl-perf-compare { width:246px; max-height:240px; overflow-y:auto; padding:12px 14px; border:1px solid var(--color-border); border-radius:12px; background:var(--color-surface); box-shadow:0 12px 28px rgb(36 19 79 / 14%); font-size:10px; }
 .tl-perf-compare header { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:10px; color:var(--color-heading); }
 .tl-perf-compare header strong { display:block; font-size:11px; line-height:1.25; }

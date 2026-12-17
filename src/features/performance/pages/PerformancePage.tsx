@@ -770,7 +770,10 @@ export function BreakdownCard({
   ) => setActivePoint({ index, series });
 
   return (
-    <article className="performance-dashboard__breakdown card">
+    <article
+      className="performance-dashboard__breakdown card"
+      onMouseLeave={() => setActivePoint(null)}
+    >
       <SectionHeading icon={icon} title={title} subtitle={subtitle} />
       <div className="performance-dashboard__mini-chart-wrap">
         <svg
@@ -778,7 +781,6 @@ export function BreakdownCard({
           viewBox={`0 0 ${chartWidth} 176`}
           role="group"
           aria-label={`${title} monthly scores: ${months.map((month, index) => `${month.label} ${values[index]}`).join(", ")}${lineValues ? `; Punctuality scores: ${months.map((month, index) => `${month.label} ${lineValues[index]}`).join(", ")}` : ""}`}
-          onMouseLeave={() => setActivePoint(null)}
           onBlur={(event) => {
             if (
               !(event.relatedTarget instanceof Node) ||
