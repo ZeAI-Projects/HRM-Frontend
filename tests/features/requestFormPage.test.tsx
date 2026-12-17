@@ -17,8 +17,23 @@ const requestServiceMock = vi.hoisted(() => ({
   updateRequest: vi.fn(),
 }));
 
+const currentUserMock = vi.hoisted(() => ({
+  value: {
+    id: "ZeAI001",
+    name: "Alex Morgan",
+    initials: "AM",
+    email: "alex.morgan@zeaisoft.com",
+    role: "Employee",
+    demoRole: "employee",
+  },
+}));
+
 vi.mock("@/features/requests/services/requestService", () => ({
   requestService: requestServiceMock,
+}));
+
+vi.mock("@/hooks/useCurrentUser", () => ({
+  useCurrentUser: () => currentUserMock.value,
 }));
 
 import { MemoryRouter, useLocation } from "react-router-dom";
@@ -112,6 +127,7 @@ function renderPage(kind: RequestKind = "leave") {
     root.render(
       <MemoryRouter>
         <RequestFormPage kind={kind} />
+        <LocationProbe />
       </MemoryRouter>,
     );
   });
@@ -119,7 +135,12 @@ function renderPage(kind: RequestKind = "leave") {
 
 function LocationProbe() {
   const location = useLocation();
-  return <output data-testid="location">{location.pathname}</output>;
+  const state = location.state as { requestView?: string } | null;
+  return (
+    <output data-testid="location" data-request-view={state?.requestView}>
+      {location.pathname}
+    </output>
+  );
 }
 
 function renderEditPage(request: EmployeeRequest) {
@@ -181,6 +202,14 @@ describe("leave request page", () => {
       .mockReset()
       .mockResolvedValue([EXISTING_LEAVE_REQUEST]);
     requestServiceMock.updateRequest.mockReset();
+    currentUserMock.value = {
+      id: "ZeAI001",
+      name: "Alex Morgan",
+      initials: "AM",
+      email: "alex.morgan@zeaisoft.com",
+      role: "Employee",
+      demoRole: "employee",
+    };
   });
 
   afterEach(() => {
@@ -240,6 +269,37 @@ describe("leave request page", () => {
       expect(
         container.querySelectorAll(".request-select__chevron"),
       ).toHaveLength(dropdownCount);
+    },
+  );
+
+  it.each([
+    { kind: "leave" as const, layoutClass: "request-approval-flow--two-stage" },
+    { kind: "permission" as const, layoutClass: "request-approval-flow--two-stage" },
+    { kind: "wfh" as const, layoutClass: "request-approval-flow--two-stage" },
+  ])(
+    "shows the HR-only approval flow for a Team Lead's $kind request",
+    ({ kind, layoutClass }) => {
+      currentUserMock.value = {
+        id: "ZeAI002",
+        name: "Maya Chen",
+        initials: "MC",
+        email: "maya.chen@zeaisoft.com",
+        role: "Team Lead",
+        demoRole: "team-lead",
+      };
+      renderPage(kind);
+
+      const approvalFlow = container.querySelector(".request-approval-flow");
+      const stages = Array.from(
+        container.querySelectorAll(".request-approval-flow ol li"),
+      );
+      expect(approvalFlow?.classList.contains(layoutClass)).toBe(true);
+      expect(
+        stages.map((stage) => stage.querySelector("strong")?.textContent),
+      ).toEqual(["Requested", "HR Approval"]);
+      expect(
+        stages.map((stage) => stage.querySelector("small")?.textContent),
+      ).toEqual([undefined, undefined]);
     },
   );
 
@@ -603,6 +663,50 @@ describe("leave request page", () => {
     );
     expect(container.textContent).toContain(submitted);
   });
+
+  it.each([
+    { kind: "leave" as const },
+    { kind: "permission" as const },
+    { kind: "wfh" as const },
+  ])(
+    "returns a Team Lead to My $kind after submission",
+    async ({ kind }) => {
+      currentUserMock.value = {
+        id: "ZeAI002",
+        name: "Maya Chen",
+        initials: "MC",
+        email: "maya.chen@zeaisoft.com",
+        role: "Team Lead",
+        demoRole: "team-lead",
+      };
+      requestServiceMock.createRequest.mockResolvedValueOnce({});
+      renderPage(kind);
+      completeRequestForm(kind);
+      clickButton("Apply");
+
+      await act(async () => {
+        container
+          .querySelector<HTMLButtonElement>(
+            ".request-confirmation-modal__actions button:last-child",
+          )
+          ?.click();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(container.textContent).toContain("Status: Pending HR approval");
+      expect(container.textContent).toContain("It will be reviewed by HR.");
+      clickButton("Got it");
+      expect(
+        container.querySelector('[data-testid="location"]')?.textContent,
+      ).toBe(kind === "leave" ? "/leaves" : `/${kind === "permission" ? "permissions" : "wfh"}`);
+      expect(
+        container.querySelector('[data-testid="location"]')?.getAttribute(
+          "data-request-view",
+        ),
+      ).toBe("my");
+    },
+  );
 
   it("shows submission failures and offers retry", async () => {
     requestServiceMock.createRequest.mockRejectedValueOnce(

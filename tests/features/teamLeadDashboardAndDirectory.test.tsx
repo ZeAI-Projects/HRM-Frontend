@@ -113,6 +113,38 @@ describe("Team Lead dashboard, team directory, and resource profile", () => {
     );
   });
 
+  it("lands TLs on their dashboard and defaults request modules to personal grids", async () => {
+    signInAs("team-lead");
+    await renderAt("/");
+
+    expect(window.location.pathname).toBe("/team-lead/dashboard");
+
+    for (const [path, teamLabel] of [
+      ["/leaves", "Team Leaves"],
+      ["/permissions", "Team Permissions"],
+      ["/wfh", "Team WFH"],
+    ]) {
+      await renderAt(path);
+      const tabs = Array.from(
+        container.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+      );
+      const personalTab = tabs.find((button) =>
+        button.textContent?.trim().startsWith("My "),
+      );
+      const teamTab = tabs.find(
+        (button) => button.textContent?.trim() === teamLabel,
+      );
+      expect(personalTab?.getAttribute("aria-selected")).toBe("true");
+      expect(teamTab?.getAttribute("aria-selected")).toBe("false");
+
+      await act(async () => {
+        teamTab?.click();
+        await Promise.resolve();
+      });
+      expect(teamTab?.getAttribute("aria-selected")).toBe("true");
+    }
+  });
+
   it("supports TL My Dashboard clock-in/clock-out and Team Dashboard widgets & filters", async () => {
     signInAs("team-lead");
     await renderAt("/team-lead/dashboard");
@@ -232,6 +264,17 @@ describe("Team Lead dashboard, team directory, and resource profile", () => {
       container.querySelectorAll(".tl-kpi-card .tl-kpi-value"),
     ).map((el) => el.textContent?.trim());
     expect(updatedKpis[0]).toBe("1");
+
+    const feedbackUpdate = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".tl-update-row"),
+    ).find((button) => button.textContent?.includes("Feedback Pending"));
+    expect(feedbackUpdate).toBeDefined();
+    await act(async () => {
+      feedbackUpdate?.click();
+      await Promise.resolve();
+    });
+    expect(window.location.pathname).toBe("/performance");
+    expect(window.location.search).toBe("?tab=team");
   });
 
   it("renders Team Directory grid, filters, project popover, kebab actions, and read-only Resource Profile", async () => {

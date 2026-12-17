@@ -366,7 +366,7 @@ export function RequestsPage({
     location.state as { requestView?: "my" | "team" } | null
   )?.requestView;
   const [activeView, setActiveView] = useState<"my" | "team">(
-    showTeamRequests ? (requestedView ?? "team") : "my",
+    showTeamRequests ? (requestedView ?? "my") : "my",
   );
   const [requests, setRequests] = useState<EmployeeRequest[]>([]);
   const [loading, setLoading] = useState(true);

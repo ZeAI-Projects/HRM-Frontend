@@ -77,11 +77,21 @@ describe("Team Lead Performance routes and UI integration", () => {
 
     expect(container.textContent).toContain("Performance Dashboard");
     expect(container.textContent).toContain("OVERALL PERFORMANCE PERCENTAGE");
+    expect(
+      container.querySelector('[role="tab"][aria-selected="true"]')?.textContent,
+    ).toBe("My Dashboard");
 
     clickButton("Team Dashboard");
+    expect(
+      container.querySelector('[role="tab"][aria-selected="true"]')?.textContent,
+    ).toBe("Team Dashboard");
     expect(container.textContent).toContain("PERFORMANCE PERCENTAGE");
     expect(container.textContent).toContain("PRODUCTIVITY PERCENTAGE");
     expect(container.textContent).toContain("ATTENDANCE PERCENTAGE");
+    clickButton("My Dashboard");
+    expect(
+      container.querySelector('[role="tab"][aria-selected="true"]')?.textContent,
+    ).toBe("My Dashboard");
   });
 
   it("renders Team Lead Performance Feedback tabs and submits a pending team review", async () => {
@@ -134,6 +144,21 @@ describe("Team Lead Performance routes and UI integration", () => {
 
     expect(modal!.textContent).toContain("Team Lead Feedback");
     expect(modal!.textContent).toContain("Pending HR Review");
+  });
+
+  it("opens My Performance by default and allows switching to Team Performance", async () => {
+    signInAs("team-lead");
+    await renderAt(ROUTES.PERFORMANCE);
+
+    expect(container.textContent).toContain("My Feedback");
+    expect(container.textContent).not.toContain("Team Feedback");
+
+    clickButton("Team Performance");
+    expect(container.textContent).toContain("Team Feedback");
+    expect(container.textContent).not.toContain("My Feedback");
+
+    clickButton("My Performance");
+    expect(container.textContent).toContain("My Feedback");
   });
 
   it("hides Appraisals search bar for Team Lead and keeps Employee Appraisals and Performance intact", async () => {

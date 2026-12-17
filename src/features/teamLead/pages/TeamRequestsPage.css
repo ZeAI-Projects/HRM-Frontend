@@ -58,17 +58,17 @@
   color: #7038df;
 }
 
-.team-request-summary-card__icon--approved {
+.team-request-summary-card .team-request-summary-card__icon--approved {
   color: var(--color-green-text);
   background: var(--color-green-bg);
 }
 
-.team-request-summary-card__icon--rejected {
+.team-request-summary-card .team-request-summary-card__icon--rejected {
   color: var(--color-red-text);
   background: var(--color-red-bg);
 }
 
-.team-request-summary-card__icon--pending {
+.team-request-summary-card .team-request-summary-card__icon--pending {
   color: var(--color-amber-text);
   background: var(--color-amber-bg);
 }
