@@ -11,7 +11,7 @@ import { teamLeadService } from "@/features/teamLead/services/teamLeadService";
 import type { TeamMemberRecord } from "@/features/teamLead/types/teamLead.types";
 import { storageService } from "@/services/storage/localStorage";
 
-const STORAGE_KEY = "zeka_tl_performance_reviews";
+const STORAGE_KEY = "zeka_tl_performance_reviews_v2";
 const HR_REVIEWER = "Gray Williams";
 
 export interface TeamReview {

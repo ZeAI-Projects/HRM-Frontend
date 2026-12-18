@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronDownIcon, CloseIcon } from "@/assets/icons";
+import type { FeedbackReviewStatus } from "@/features/performance/types/performanceFeedback.types";
 import { TEAM_PROJECTS } from "@/features/teamLead/data/mockTeamLeadData";
 import type {
   ClockedInStatus,
@@ -9,7 +10,8 @@ import type {
 export interface TeamDirectoryFilters {
   projects: string[];
   clockedStatus: ClockedInStatus | "";
-  feedbackStatus: FeedbackStatus | "";
+  tlFeedbackStatus: FeedbackStatus | "";
+  feedbackStatus: Exclude<FeedbackReviewStatus, "Rejected"> | "";
 }
 
 interface TeamDirectoryFilterPopoverProps {
@@ -20,7 +22,12 @@ interface TeamDirectoryFilterPopoverProps {
 }
 
 const CLOCKED_OPTIONS: ClockedInStatus[] = ["Clocked", "Not Yet", "Leave"];
-const FEEDBACK_OPTIONS: FeedbackStatus[] = ["Pending", "Completed"];
+const TL_FEEDBACK_OPTIONS: FeedbackStatus[] = ["Pending", "Completed"];
+const HR_FEEDBACK_OPTIONS: Exclude<FeedbackReviewStatus, "Rejected">[] = [
+  "Pending",
+  "Completed",
+  "Not sent",
+];
 
 export function TeamDirectoryFilterPopover({
   appliedFilters,
@@ -28,14 +35,17 @@ export function TeamDirectoryFilterPopover({
   onClear,
   onClose,
 }: TeamDirectoryFilterPopoverProps) {
-  const [projectsOpen, setProjectsOpen] = useState(true);
+  const [projectsOpen, setProjectsOpen] = useState(false);
   const [projects, setProjects] = useState<string[]>(appliedFilters.projects);
   const [clockedStatus, setClockedStatus] = useState<ClockedInStatus | "">(
     appliedFilters.clockedStatus,
   );
-  const [feedbackStatus, setFeedbackStatus] = useState<FeedbackStatus | "">(
-    appliedFilters.feedbackStatus,
-  );
+  const [tlFeedbackStatus, setTlFeedbackStatus] = useState<
+    FeedbackStatus | ""
+  >(appliedFilters.tlFeedbackStatus);
+  const [feedbackStatus, setFeedbackStatus] = useState<
+    Exclude<FeedbackReviewStatus, "Rejected"> | ""
+  >(appliedFilters.feedbackStatus);
 
   function toggleProject(project: string) {
     setProjects((prev) =>
@@ -71,7 +81,7 @@ export function TeamDirectoryFilterPopover({
       </div>
 
       <div className="tl-dir-filter-grid">
-        <div className="tl-filter-field">
+        <div className="tl-filter-field tl-dir-projects-field">
           <span className="tl-filter-field__label">Projects</span>
           <button
             type="button"
@@ -117,42 +127,60 @@ export function TeamDirectoryFilterPopover({
           )}
         </div>
 
-        <div className="tl-dir-filter-right">
-          <div className="tl-filter-field">
-            <label htmlFor="tl-dir-clocked-select">Clocked Status</label>
-            <select
-              id="tl-dir-clocked-select"
-              value={clockedStatus}
-              onChange={(e) =>
-                setClockedStatus(e.target.value as ClockedInStatus | "")
-              }
-            >
-              <option value="">Select</option>
-              {CLOCKED_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div className="tl-filter-field">
+          <label htmlFor="tl-dir-clocked-select">Clocked Status</label>
+          <select
+            id="tl-dir-clocked-select"
+            value={clockedStatus}
+            onChange={(e) =>
+              setClockedStatus(e.target.value as ClockedInStatus | "")
+            }
+          >
+            <option value="">Select</option>
+            {CLOCKED_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
 
-          <div className="tl-filter-field">
-            <label htmlFor="tl-dir-feedback-select">HR Feedback Status</label>
-            <select
-              id="tl-dir-feedback-select"
-              value={feedbackStatus}
-              onChange={(e) =>
-                setFeedbackStatus(e.target.value as FeedbackStatus | "")
-              }
-            >
-              <option value="">Select</option>
-              {FEEDBACK_OPTIONS.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div className="tl-filter-field">
+          <label htmlFor="tl-dir-tl-feedback-select">TL Feedback Status</label>
+          <select
+            id="tl-dir-tl-feedback-select"
+            value={tlFeedbackStatus}
+            onChange={(e) =>
+              setTlFeedbackStatus(e.target.value as FeedbackStatus | "")
+            }
+          >
+            <option value="">Select</option>
+            {TL_FEEDBACK_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="tl-filter-field">
+          <label htmlFor="tl-dir-feedback-select">HR Feedback Status</label>
+          <select
+            id="tl-dir-feedback-select"
+            value={feedbackStatus}
+            onChange={(e) =>
+              setFeedbackStatus(
+                e.target.value as Exclude<FeedbackReviewStatus, "Rejected"> | "",
+              )
+            }
+          >
+            <option value="">Select</option>
+            {HR_FEEDBACK_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
@@ -163,6 +191,7 @@ export function TeamDirectoryFilterPopover({
           onClick={() => {
             setProjects([]);
             setClockedStatus("");
+            setTlFeedbackStatus("");
             setFeedbackStatus("");
             onClear();
           }}
@@ -173,7 +202,12 @@ export function TeamDirectoryFilterPopover({
           type="button"
           className="btn-primary tl-btn-apply"
           onClick={() =>
-            onApply({ projects, clockedStatus, feedbackStatus })
+            onApply({
+              projects,
+              clockedStatus,
+              tlFeedbackStatus,
+              feedbackStatus,
+            })
           }
         >
           Apply

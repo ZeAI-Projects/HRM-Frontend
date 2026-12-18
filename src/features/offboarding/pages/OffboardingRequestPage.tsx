@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { CalendarIcon, CheckIcon, PlusIcon } from "@/assets/icons";
 import { DatePickerCalendar } from "@/components/common/DatePickerCalendar";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { PageBackButton } from "@/components/common/PageBackButton";
 import { ROUTES } from "@/constants/routes";
+import { MOCK_TEAM_DIRECTORY } from "@/features/teamLead/data/mockTeamLeadData";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { offboardingService } from "@/features/offboarding/services/offboardingService";
 import {
@@ -55,9 +56,40 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 }
 
 export function OffboardingRequestPage() {
+  const location = useLocation();
   const navigate = useNavigate();
   const user = useCurrentUser();
   const isTeamLead = user.demoRole === "team-lead";
+  const linkedState = location.state as {
+    memberId?: string;
+    fromTeamDirectory?: boolean;
+  } | null;
+  const targetMember =
+    isTeamLead && linkedState?.memberId
+      ? MOCK_TEAM_DIRECTORY.find(
+          (member) =>
+            member.id.toLowerCase() === linkedState.memberId?.toLowerCase(),
+        ) ?? null
+      : null;
+  const backRoute =
+    targetMember && linkedState?.fromTeamDirectory
+      ? ROUTES.TEAM_LEAD_DIRECTORY
+      : ROUTES.DASHBOARD;
+  const subjectInitials = targetMember?.initials ?? user.initials;
+  const subjectName = targetMember?.name ?? user.name;
+  const subjectId = targetMember?.id ?? user.id;
+  const subjectDomain =
+    targetMember?.profile.identity.domain ?? "Resource & Development";
+  const subjectRole = targetMember?.designation ?? user.role;
+  const subjectReportsTo = targetMember
+    ? targetMember.profile.identity.manager === "Maya Chen"
+      ? "Maya Chen - ZeAI002"
+      : targetMember.profile.identity.manager
+    : isTeamLead
+      ? "Gray Williams - ZeAI004"
+      : "Maya Chen";
+  const subjectJoinedDate =
+    targetMember?.profile.identity.joinedDate ?? "02 November 2026";
   const [pageMode, setPageMode] = useState<OffboardingPageMode>("form");
   const [values, setValues] = useState<OffboardingFormValues>({
     ...OFFBOARDING_FORM_DEFAULTS,
@@ -257,12 +289,12 @@ export function OffboardingRequestPage() {
       return;
     }
 
-    navigate(ROUTES.DASHBOARD);
+    navigate(backRoute);
   }
 
   function handleConfirmDiscard() {
     setDialog(null);
-    navigate(ROUTES.DASHBOARD);
+    navigate(backRoute);
   }
 
   return (
@@ -270,8 +302,12 @@ export function OffboardingRequestPage() {
       <header className="offboarding-request-heading">
         <PageBackButton onClick={handleBack} />
         <div>
-          <h1>My Offboarding</h1>
-          <p>Manage and submit your offboarding request.</p>
+          <h1>{targetMember ? "Team Offboarding" : "My Offboarding"}</h1>
+          <p>
+            {targetMember
+              ? `Manage and submit offboarding request for ${targetMember.name}.`
+              : "Manage and submit your offboarding request."}
+          </p>
         </div>
         {pageMode === "preview" && request && (
           <button
@@ -294,29 +330,33 @@ export function OffboardingRequestPage() {
       >
         <div className="offboarding-employee-summary__identity">
           <span className="offboarding-employee-summary__avatar">
-            {user.initials}
+            {subjectInitials}
           </span>
           <div>
-            <strong>{user.name}</strong>
-            <small>Employee ID: {user.id}</small>
+            <strong>{subjectName}</strong>
+            <small>Employee ID: {subjectId}</small>
           </div>
         </div>
         <div className="offboarding-employee-summary__item">
           <span>Domain</span>
-          <strong>Resource &amp; Development</strong>
+          <strong>{subjectDomain}</strong>
           <span>Role</span>
-          <strong>{user.role}</strong>
+          <strong>{subjectRole}</strong>
         </div>
         <div className="offboarding-employee-summary__item">
           <span>Reports To</span>
-          <strong>{isTeamLead ? "Gray Williams - ZeAI004" : "Maya Chen"}</strong>
+          <strong>{subjectReportsTo}</strong>
           <span>Date of Joining</span>
-          <strong>02 November 2026</strong>
+          <strong>{subjectJoinedDate}</strong>
         </div>
         <div className="offboarding-employee-summary__prompt">
           <span>Request access</span>
           <strong>Initiate offboarding</strong>
-          <small>Complete the form below to raise a request.</small>
+          <small>
+            {targetMember
+              ? `Complete the form below to submit for ${targetMember.name}.`
+              : "Complete the form below to raise a request."}
+          </small>
         </div>
       </section>
 

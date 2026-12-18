@@ -410,7 +410,7 @@ const SCORE_FIELDS = [
   { key: "teamLead", label: "Team Lead Review", max: 2 },
 ] as const;
 
-function TeamReviewModal({ review, lead, onClose, onSubmit }: {
+export function TeamReviewModal({ review, lead, onClose, onSubmit }: {
   review: TeamReview;
   lead: string;
   onClose: () => void;

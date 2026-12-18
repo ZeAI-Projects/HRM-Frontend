@@ -331,12 +331,98 @@ describe("Team Lead dashboard, team directory, and resource profile", () => {
       "Off-boarding",
     ]);
 
-    // Filter popover with Feedback Status = Pending
+    // Clicking Raise Feedback on a completed TL feedback row (Meera Krishnan) opens Team Performance grid instead of a submitted modal
+    const meeraMenuRow = Array.from(
+      container.querySelectorAll(".tl-directory-table tbody tr"),
+    ).find((row) => row.textContent?.includes("Meera Krishnan"));
+    const meeraKebabBtn =
+      meeraMenuRow?.querySelector<HTMLButtonElement>(".tl-kebab-btn");
+    await act(async () => {
+      meeraKebabBtn?.click();
+      await Promise.resolve();
+    });
+    const meeraMenuItems = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".tl-action-menu__btn"),
+    );
+    expect(meeraMenuItems.map((el) => el.textContent?.trim())).toEqual([
+      "Raise Feedback",
+      "Leaves",
+      "Permissions",
+      "Performance",
+      "Off-boarding",
+    ]);
+    await act(async () => {
+      meeraMenuItems[0]?.click();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(window.location.pathname).toBe("/performance");
+    expect(window.location.search).toBe("?tab=team");
+    expect(container.textContent).toContain("Team Feedback");
+    expect(container.querySelector(".performance-feedback-modal")).toBeNull();
+
+    // Return to Team Directory to continue filter & Resource Profile checks
+    await renderAt("/team-lead/team-directory");
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // Filter popover opens with Projects collapsed and both TL + HR Feedback Status filters
     const dirFilterBtn = container.querySelector<HTMLButtonElement>(
       'button[aria-label="Open directory filters"]',
     );
     await act(async () => {
       dirFilterBtn?.click();
+      await Promise.resolve();
+    });
+
+    const projectTrigger = container.querySelector<HTMLButtonElement>(
+      ".tl-dir-project-trigger",
+    );
+    expect(projectTrigger?.getAttribute("aria-expanded")).toBe("false");
+    expect(container.querySelector(".tl-dir-project-checklist")).toBeNull();
+
+    const tlFeedbackSelect = container.querySelector<HTMLSelectElement>(
+      "#tl-dir-tl-feedback-select",
+    );
+    expect(tlFeedbackSelect).not.toBeNull();
+    await act(async () => {
+      if (tlFeedbackSelect) {
+        tlFeedbackSelect.value = "Pending";
+        tlFeedbackSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      await Promise.resolve();
+    });
+
+    const dirClearOrApply = container.querySelector<HTMLButtonElement>(
+      ".tl-dir-filter-popover .tl-btn-apply",
+    );
+    await act(async () => {
+      dirClearOrApply?.click();
+      await Promise.resolve();
+    });
+
+    const tlPendingRows = Array.from(
+      container.querySelectorAll(".tl-directory-table tbody tr"),
+    );
+    expect(tlPendingRows.length).toBeGreaterThan(0);
+    expect(
+      tlPendingRows.every((row) => row.textContent?.includes("Pending")),
+    ).toBe(true);
+
+    await act(async () => {
+      dirFilterBtn?.click();
+      await Promise.resolve();
+    });
+    const resetTlFeedback = container.querySelector<HTMLSelectElement>(
+      "#tl-dir-tl-feedback-select",
+    );
+    await act(async () => {
+      if (resetTlFeedback) {
+        resetTlFeedback.value = "";
+        resetTlFeedback.dispatchEvent(new Event("change", { bubbles: true }));
+      }
       await Promise.resolve();
     });
 
@@ -445,21 +531,21 @@ describe("Team Lead dashboard, team directory, and resource profile", () => {
       arjunRow?.querySelector(".tl-feedback-popover")?.textContent,
     ).toContain("Not sent");
 
-    // Sneha Kulkarni (m=1): TL Completed, HR Pending -> overall badge Pending
-    const snehaRow = getRow("Sneha Kulkarni");
-    expect(snehaRow?.querySelector(".status-pill")?.textContent?.trim()).toBe(
+    // Siddharth Rao (m=5): TL Completed, HR Pending -> overall badge Pending
+    const siddharthRow = getRow("Siddharth Rao");
+    expect(siddharthRow?.querySelector(".status-pill")?.textContent?.trim()).toBe(
       "Pending",
     );
     expect(
-      snehaRow?.querySelector(".tl-feedback-popover")?.textContent,
+      siddharthRow?.querySelector(".tl-feedback-popover")?.textContent,
     ).toContain("Completed");
     expect(
-      snehaRow?.querySelector(".tl-feedback-popover")?.textContent,
+      siddharthRow?.querySelector(".tl-feedback-popover")?.textContent,
     ).toContain("Pending");
 
-    // Neha Kapoor (m=2): TL Completed, HR Completed -> overall badge Completed
-    const nehaRow = getRow("Neha Kapoor");
-    expect(nehaRow?.querySelector(".status-pill")?.textContent?.trim()).toBe(
+    // Meera Krishnan (m=6): TL Completed, HR Completed -> overall badge Completed
+    const meeraRow = getRow("Meera Krishnan");
+    expect(meeraRow?.querySelector(".status-pill")?.textContent?.trim()).toBe(
       "Completed",
     );
 
@@ -491,5 +577,42 @@ describe("Team Lead dashboard, team directory, and resource profile", () => {
     expect(updatedArjunPopover).toContain("Completed");
     expect(updatedArjunPopover).toContain("Pending");
     expect(updatedArjunPopover).not.toContain("Not sent");
+  });
+
+  it("opens Off-boarding from Team Directory with the selected team member's record and Reports To", async () => {
+    signInAs("team-lead");
+    await renderAt("/team-lead/team-directory");
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const kebabBtn =
+      container.querySelector<HTMLButtonElement>(".tl-kebab-btn");
+    await act(async () => {
+      kebabBtn?.click();
+      await Promise.resolve();
+    });
+
+    const offboardingBtn = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".tl-action-menu__btn"),
+    ).find((btn) => btn.textContent?.trim() === "Off-boarding");
+    expect(offboardingBtn).toBeDefined();
+
+    await act(async () => {
+      offboardingBtn?.click();
+      await Promise.resolve();
+    });
+
+    expect(window.location.pathname).toBe("/offboarding");
+    const summaryText =
+      container.querySelector(".offboarding-employee-summary")?.textContent ?? "";
+    expect(summaryText).toContain("Arjun Nair");
+    expect(summaryText).toContain("Employee ID: ZeAI005");
+    expect(summaryText).toContain("Product Engineering");
+    expect(summaryText).toContain("Frontend Developer");
+    expect(summaryText).toContain("Maya Chen - ZeAI002");
+    expect(summaryText).toContain("18 Feb 2022");
+    expect(summaryText).not.toContain("Gray Williams - ZeAI004");
   });
 });

@@ -24,7 +24,9 @@ import { fetchTlDirectory } from "@/features/teamLead/teamLeadSlice";
 import {
   teamPerformanceService,
   type TeamReview,
+  type TeamReviewInput,
 } from "@/features/teamLead/services/teamPerformanceService";
+import { TeamReviewModal } from "@/features/teamLead/pages/TeamLeadPerformancePage";
 import type { FeedbackReviewStatus as PerformanceStageStatus } from "@/features/performance/types/performanceFeedback.types";
 import type {
   FeedbackStatus,
@@ -38,6 +40,8 @@ import {
   sortRows,
   type SortDirection,
 } from "@/utils/sorting";
+import "@/features/performance/pages/PerformancePage.css";
+import "@/features/teamLead/styles/teamPerformance.css";
 import "@/features/teamLead/styles/teamLead.css";
 
 const PAGE_SIZE = 10;
@@ -54,6 +58,7 @@ type SortField =
 const EMPTY_FILTERS: TeamDirectoryFilters = {
   projects: [],
   clockedStatus: "",
+  tlFeedbackStatus: "",
   feedbackStatus: "",
 };
 
@@ -99,11 +104,14 @@ export function TeamDirectoryPage() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
-  const userName = useAppSelector((s) => s.auth.session.user.name);
+  const user = useAppSelector((s) => s.auth.session.user);
+  const userName = user.name;
   const { directory, directoryLoading, error } = useAppSelector(
     (s) => s.teamLead,
   );
   const [teamReviews, setTeamReviews] = useState<TeamReview[]>([]);
+  const [openFeedbackReview, setOpenFeedbackReview] =
+    useState<TeamReview | null>(null);
 
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<TeamDirectoryFilters>(EMPTY_FILTERS);
@@ -214,12 +222,20 @@ export function TeamDirectoryPage() {
       const matchesClocked =
         !filters.clockedStatus || row.clockedStatus === filters.clockedStatus;
 
+      const matchesTlFeedback =
+        !filters.tlFeedbackStatus ||
+        row.feedbackBreakdown.teamLead === filters.tlFeedbackStatus;
+
       const matchesFeedback =
         !filters.feedbackStatus ||
-        row.feedbackStatus === filters.feedbackStatus;
+        row.feedbackBreakdown.hr === filters.feedbackStatus;
 
       return (
-        matchesQuery && matchesProject && matchesClocked && matchesFeedback
+        matchesQuery &&
+        matchesProject &&
+        matchesClocked &&
+        matchesTlFeedback &&
+        matchesFeedback
       );
     });
   }, [filters, search, syncedDirectory]);
@@ -286,6 +302,7 @@ export function TeamDirectoryPage() {
   const hasActiveFilters =
     filters.projects.length > 0 ||
     Boolean(filters.clockedStatus) ||
+    Boolean(filters.tlFeedbackStatus) ||
     Boolean(filters.feedbackStatus);
 
   function toggleSort(field: SortField) {
@@ -303,11 +320,60 @@ export function TeamDirectoryPage() {
     setSortDirection(null);
   }
 
+  async function openMemberFeedbackForm(member: TeamMemberRecord) {
+    const reviews =
+      teamReviews.length > 0
+        ? teamReviews
+        : (await teamPerformanceService.getTeam(userName)).reviews;
+    if (teamReviews.length === 0) {
+      setTeamReviews(reviews);
+    }
+    const memberReviews = reviews
+      .filter((review) => review.memberId === member.id)
+      .sort((left, right) => right.month.localeCompare(left.month));
+    const pendingReview = memberReviews.find(
+      (review) => review.teamLead.status === "Pending",
+    );
+    if (pendingReview) {
+      setOpenFeedbackReview(pendingReview);
+      return;
+    }
+    const fallbackBreakdown = resolveFeedbackForMember(member, memberReviews[0]);
+    if (fallbackBreakdown.teamLead === "Pending") {
+      const fallbackMonth =
+        reviews[0]?.month ?? new Date().toISOString().slice(0, 7);
+      setOpenFeedbackReview({
+        id: `${member.id}-${fallbackMonth}`,
+        memberId: member.id,
+        memberName: member.name,
+        month: fallbackMonth,
+        presentDays: "29/30",
+        attendancePct: 95,
+        attendance: 4.5,
+        punctuality: 4.5,
+        delivery: 4,
+        quality: 4.5,
+        teamLead: { status: "Pending" },
+        hr: { status: "Not sent" },
+      });
+      return;
+    }
+
+    // TL feedback is already submitted/completed: navigate to the Team Performance grid.
+    navigate(`${ROUTES.PERFORMANCE}?tab=team`, {
+      state: { memberName: member.name },
+    });
+  }
+
   function handleActionSelect(
     action: TeamDirectoryActionOption,
     member: TeamMemberRecord,
   ) {
     setOpenActionMemberId(null);
+    if (action.id === "raise-feedback") {
+      void openMemberFeedbackForm(member);
+      return;
+    }
     navigate(action.route, {
       state: {
         memberId: member.id,
@@ -605,6 +671,31 @@ export function TeamDirectoryPage() {
           />
         </div>
       </section>
+
+      {openFeedbackReview && (
+        <TeamReviewModal
+          review={openFeedbackReview}
+          lead={`${userName} - ${user.id}`}
+          onClose={() => setOpenFeedbackReview(null)}
+          onSubmit={async (input: TeamReviewInput) => {
+            const isTrackedTeamReview = teamReviews.some(
+              (item) => item.id === openFeedbackReview.id,
+            );
+            if (isTrackedTeamReview) {
+              const next = await teamPerformanceService.submitReview(
+                openFeedbackReview.id,
+                input,
+                userName,
+              );
+              setTeamReviews((current) =>
+                current.map((item) => (item.id === next.id ? next : item)),
+              );
+            }
+            setOpenFeedbackReview(null);
+            navigate(`${ROUTES.PERFORMANCE}?tab=team`);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -103,6 +103,8 @@ export const teamLeadService = {
 
   async resetAttendanceDemo(): Promise<TeamLeadDashboardSnapshot> {
     storageService.set(TL_STORAGE_KEYS.ATTENDANCE, INITIAL_TL_ATTENDANCE);
+    storageService.remove("zeka_tl_performance_reviews");
+    storageService.remove("zeka_tl_performance_reviews_v2");
     storageService.set(
       TL_STORAGE_KEYS.NOTIFICATIONS,
       INITIAL_TL_NOTIFICATIONS.map((notification) => ({

@@ -215,33 +215,86 @@ describe("Team Lead Performance routes and UI integration", () => {
     ).toHaveLength(2);
   });
 
-  it("opens the selected employee's pending feedback form from Team Directory", async () => {
+  it("opens pending feedback over Team Directory, stays on Cancel, and navigates to Team Performance on Submit", async () => {
     signInAs("team-lead");
     await renderAt(ROUTES.TEAM_LEAD_DIRECTORY);
 
-    const actionButton = container.querySelector<HTMLButtonElement>(
-      ".tl-kebab-btn",
-    );
-    expect(actionButton).toBeTruthy();
-    await act(async () => {
-      actionButton!.click();
-      await Promise.resolve();
-    });
+    const openRaiseFeedbackModal = async () => {
+      const actionButton = container.querySelector<HTMLButtonElement>(
+        ".tl-kebab-btn",
+      );
+      expect(actionButton).toBeTruthy();
+      await act(async () => {
+        actionButton!.click();
+        await Promise.resolve();
+      });
 
-    const raiseFeedbackButton = Array.from(
-      container.querySelectorAll<HTMLButtonElement>(".tl-action-menu__btn"),
-    ).find((button) => button.textContent?.trim() === "Raise Feedback");
-    expect(raiseFeedbackButton).toBeTruthy();
-    await act(async () => {
-      raiseFeedbackButton!.click();
-      await new Promise((resolve) => setTimeout(resolve, 80));
-    });
+      const raiseFeedbackButton = Array.from(
+        container.querySelectorAll<HTMLButtonElement>(".tl-action-menu__btn"),
+      ).find((button) => button.textContent?.trim() === "Raise Feedback");
+      expect(raiseFeedbackButton).toBeTruthy();
+      await act(async () => {
+        raiseFeedbackButton!.click();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+    };
 
-    expect(window.location.pathname).toBe(ROUTES.PERFORMANCE);
-    const modal = document.body.querySelector(".performance-feedback-modal");
+    await openRaiseFeedbackModal();
+
+    // Opens modal with Team Directory grid still in the background
+    expect(window.location.pathname).toBe(ROUTES.TEAM_LEAD_DIRECTORY);
+    expect(container.querySelector(".tl-directory-table")).toBeTruthy();
+    const modal = container.querySelector(".performance-feedback-modal");
     expect(modal?.textContent).toContain("Arjun Nair");
     expect(modal?.textContent).toContain("ZeAI005");
     expect(modal?.querySelector("form.tl-perf-form")).toBeTruthy();
+
+    // Cancel without submission keeps user in Team Directory
+    const cancelButton = Array.from(
+      modal!.querySelectorAll<HTMLButtonElement>("button"),
+    ).find((button) => button.textContent?.trim() === "Cancel");
+    expect(cancelButton).toBeTruthy();
+    await act(async () => {
+      cancelButton!.click();
+      await Promise.resolve();
+    });
+    expect(window.location.pathname).toBe(ROUTES.TEAM_LEAD_DIRECTORY);
+    expect(container.querySelector(".performance-feedback-modal")).toBeNull();
+
+    // Submit navigates to Team Performance grid
+    await openRaiseFeedbackModal();
+    const reopenModal = container.querySelector(".performance-feedback-modal")!;
+    const inputs = Array.from(
+      reopenModal.querySelectorAll<HTMLInputElement>("input[type='number']"),
+    );
+    const textarea = reopenModal.querySelector<HTMLTextAreaElement>("textarea")!;
+    const setInputValue = (el: HTMLInputElement | HTMLTextAreaElement, value: string) => {
+      const proto =
+        el instanceof HTMLTextAreaElement
+          ? HTMLTextAreaElement.prototype
+          : HTMLInputElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(proto, "value")!.set!;
+      act(() => {
+        setter.call(el, value);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    };
+    ["4", "4.5", "4", "2"].forEach((val, idx) => setInputValue(inputs[idx], val));
+    setInputValue(textarea, "Completed all assigned sprint deliverables cleanly.");
+
+    const form = reopenModal.querySelector("form")!;
+    await act(async () => {
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await Promise.resolve();
+      await Promise.resolve();
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    });
+
+    expect(window.location.pathname).toBe(ROUTES.PERFORMANCE);
+    expect(window.location.search).toBe("?tab=team");
+    expect(container.textContent).toContain("Team Feedback");
   });
 
   it("opens My Performance by default and allows switching to Team Performance", async () => {

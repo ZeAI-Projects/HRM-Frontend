@@ -475,7 +475,7 @@ const ASSIGNED_TEAM_SEEDS: MemberSeed[] = [
     sickLeavesDays: 2,
     permissionHours: 2,
     clockedStatus: "Clocked",
-    feedbackStatus: "Completed",
+    feedbackStatus: "Pending",
     isAssigned: true,
   },
   {
@@ -489,7 +489,7 @@ const ASSIGNED_TEAM_SEEDS: MemberSeed[] = [
     sickLeavesDays: 2,
     permissionHours: 2.5,
     clockedStatus: "Clocked",
-    feedbackStatus: "Completed",
+    feedbackStatus: "Pending",
     isAssigned: true,
   },
   {
@@ -503,7 +503,7 @@ const ASSIGNED_TEAM_SEEDS: MemberSeed[] = [
     sickLeavesDays: 2,
     permissionHours: 3,
     clockedStatus: "Leave",
-    feedbackStatus: "Completed",
+    feedbackStatus: "Pending",
     isAssigned: true,
   },
   {
@@ -517,7 +517,7 @@ const ASSIGNED_TEAM_SEEDS: MemberSeed[] = [
     sickLeavesDays: 2,
     permissionHours: 1,
     clockedStatus: "Clocked",
-    feedbackStatus: "Completed",
+    feedbackStatus: "Pending",
     isAssigned: true,
   },
   {
@@ -531,7 +531,7 @@ const ASSIGNED_TEAM_SEEDS: MemberSeed[] = [
     sickLeavesDays: 2,
     permissionHours: 5,
     clockedStatus: "Clocked",
-    feedbackStatus: "Pending",
+    feedbackStatus: "Completed",
     isAssigned: true,
   },
   {
