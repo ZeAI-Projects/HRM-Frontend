@@ -410,4 +410,86 @@ describe("Team Lead dashboard, team directory, and resource profile", () => {
       container.querySelectorAll(".profile-edit-button").length,
     ).toBeGreaterThan(0);
   });
+
+  it("syncs Team Directory Feedback Status and hover breakdown with Team Performance reviews", async () => {
+    const { teamPerformanceService } = await import(
+      "@/features/teamLead/services/teamPerformanceService"
+    );
+    signInAs("team-lead");
+    await renderAt("/team-lead/team-directory");
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const getRow = (name: string) =>
+      Array.from(container.querySelectorAll(".tl-directory-table tbody tr")).find(
+        (row) => row.textContent?.includes(name),
+      );
+
+    // Arjun Nair (m=0): seed TL Pending, HR Not sent -> overall badge Pending
+    const arjunRow = getRow("Arjun Nair");
+    expect(arjunRow?.querySelector(".status-pill")?.textContent?.trim()).toBe(
+      "Pending",
+    );
+    expect(
+      arjunRow?.querySelector(".tl-feedback-popover")?.textContent,
+    ).toContain("Team Lead");
+    expect(
+      arjunRow?.querySelector(".tl-feedback-popover")?.textContent,
+    ).toContain("Pending");
+    expect(
+      arjunRow?.querySelector(".tl-feedback-popover")?.textContent,
+    ).toContain("HR Manager");
+    expect(
+      arjunRow?.querySelector(".tl-feedback-popover")?.textContent,
+    ).toContain("Not sent");
+
+    // Sneha Kulkarni (m=1): TL Completed, HR Pending -> overall badge Pending
+    const snehaRow = getRow("Sneha Kulkarni");
+    expect(snehaRow?.querySelector(".status-pill")?.textContent?.trim()).toBe(
+      "Pending",
+    );
+    expect(
+      snehaRow?.querySelector(".tl-feedback-popover")?.textContent,
+    ).toContain("Completed");
+    expect(
+      snehaRow?.querySelector(".tl-feedback-popover")?.textContent,
+    ).toContain("Pending");
+
+    // Neha Kapoor (m=2): TL Completed, HR Completed -> overall badge Completed
+    const nehaRow = getRow("Neha Kapoor");
+    expect(nehaRow?.querySelector(".status-pill")?.textContent?.trim()).toBe(
+      "Completed",
+    );
+
+    // Submitting feedback for Arjun Nair in Team Performance updates Directory hover breakdown
+    const { reviews } = await teamPerformanceService.getTeam("Maya Chen");
+    const arjunLatest = reviews
+      .filter((r) => r.memberName === "Arjun Nair")
+      .sort((a, b) => b.month.localeCompare(a.month))[0];
+    await teamPerformanceService.submitReview(
+      arjunLatest.id,
+      {
+        attendance: 4,
+        delivery: 4,
+        quality: 4,
+        teamLead: 2,
+        description: "Strong delivery.",
+      },
+      "Maya Chen",
+    );
+
+    await renderAt("/team-lead/team-directory");
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    const updatedArjunPopover =
+      getRow("Arjun Nair")?.querySelector(".tl-feedback-popover")?.textContent ??
+      "";
+    expect(updatedArjunPopover).toContain("Completed");
+    expect(updatedArjunPopover).toContain("Pending");
+    expect(updatedArjunPopover).not.toContain("Not sent");
+  });
 });

@@ -89,10 +89,14 @@
 }
 
 .request-details-card__header-actions .request-status {
+  box-sizing: border-box;
+  width: 120px;
   min-width: 120px;
+  height: 36px;
   min-height: 36px;
   padding: 0 16px;
   font-size: 12px;
+  white-space: nowrap;
 }
 
 .request-details-card__header-actions .request-status::before {

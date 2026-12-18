@@ -232,14 +232,23 @@ a {
 }
 
 .status-pill {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 4px 12px;
+  width: 108px;
+  min-width: 108px;
+  height: 28px;
+  padding: 0 12px;
   border-radius: var(--radius-pill);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.status-pill--public {
+  width: fit-content;
 }
 
 .status-pill::before {

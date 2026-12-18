@@ -201,7 +201,14 @@
 }
 
 .training-summary .training-summary__status {
-  padding: 7px 20px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 116px;
+  min-width: 116px;
+  height: 28px;
+  padding: 0 14px;
   border-radius: 999px;
   background: #e1f7e9;
   color: #187a4a;
@@ -209,6 +216,7 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .training-summary .training-summary__status--in-progress {
@@ -349,8 +357,15 @@
 }
 
 .training-task-status {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 108px;
+  min-width: 108px;
+  height: 24px;
   margin-left: auto;
-  padding: 5px 14px;
+  padding: 0 12px;
   border-radius: 999px;
   background: #f0e7ff;
   color: #7038df;
@@ -941,14 +956,18 @@
 }
 
 .training-status-pill {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 78px;
-  padding: 4px 12px;
+  width: 98px;
+  min-width: 98px;
+  height: 26px;
+  padding: 0 12px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .training-status-pill--pending,

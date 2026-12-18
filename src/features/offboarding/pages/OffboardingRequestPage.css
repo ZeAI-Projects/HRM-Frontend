@@ -889,12 +889,18 @@
 
 .offboarding-status--pending,
 .offboarding-status--revoked {
-  width: fit-content;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 124px;
   min-width: 124px;
-  padding: 6px 14px;
+  height: 26px;
+  padding: 0 14px;
   border-radius: 999px;
   font-size: 9px;
   text-align: center;
+  white-space: nowrap;
 }
 
 .offboarding-status--pending {

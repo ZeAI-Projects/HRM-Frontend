@@ -21,7 +21,15 @@ import {
   SearchMagnifierIcon,
 } from "@/features/teamLead/components/TeamLeadIcons";
 import { fetchTlDirectory } from "@/features/teamLead/teamLeadSlice";
-import type { TeamMemberRecord } from "@/features/teamLead/types/teamLead.types";
+import {
+  teamPerformanceService,
+  type TeamReview,
+} from "@/features/teamLead/services/teamPerformanceService";
+import type { FeedbackReviewStatus as PerformanceStageStatus } from "@/features/performance/types/performanceFeedback.types";
+import type {
+  FeedbackStatus,
+  TeamMemberRecord,
+} from "@/features/teamLead/types/teamLead.types";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import {
@@ -55,13 +63,47 @@ function formatProjectSummary(projects: string[]): string {
   return projects.length > 1 ? `${primary} + ${projects.length - 1}` : primary;
 }
 
+interface DirectoryDisplayMember extends TeamMemberRecord {
+  feedbackBreakdown: {
+    teamLead: PerformanceStageStatus;
+    hr: PerformanceStageStatus;
+  };
+}
+
+function resolveFeedbackForMember(
+  member: TeamMemberRecord,
+  latestReview: TeamReview | undefined,
+): {
+  status: FeedbackStatus;
+  teamLead: PerformanceStageStatus;
+  hr: PerformanceStageStatus;
+} {
+  if (latestReview) {
+    const tlStatus = latestReview.teamLead.status;
+    const hrStatus = latestReview.hr.status;
+    return {
+      status:
+        tlStatus === "Completed" && hrStatus === "Completed"
+          ? "Completed"
+          : "Pending",
+      teamLead: tlStatus,
+      hr: hrStatus,
+    };
+  }
+  return member.feedbackStatus === "Completed"
+    ? { status: "Completed", teamLead: "Completed", hr: "Completed" }
+    : { status: "Pending", teamLead: "Pending", hr: "Not sent" };
+}
+
 export function TeamDirectoryPage() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
+  const userName = useAppSelector((s) => s.auth.session.user.name);
   const { directory, directoryLoading, error } = useAppSelector(
     (s) => s.teamLead,
   );
+  const [teamReviews, setTeamReviews] = useState<TeamReview[]>([]);
 
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<TeamDirectoryFilters>(EMPTY_FILTERS);
@@ -81,6 +123,21 @@ export function TeamDirectoryPage() {
       dispatch(fetchTlDirectory());
     }
   }, [directory.length, dispatch]);
+
+  useEffect(() => {
+    let active = true;
+    void teamPerformanceService
+      .getTeam(userName)
+      .then(({ reviews }) => {
+        if (active) setTeamReviews(reviews);
+      })
+      .catch(() => {
+        if (active) setTeamReviews([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [userName]);
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
@@ -111,9 +168,39 @@ export function TeamDirectoryPage() {
     return { total, present, onLeave, notClockedIn, attendancePct };
   }, [directory]);
 
+  const latestReviewByMember = useMemo(() => {
+    const map = new Map<string, TeamReview>();
+    for (const review of teamReviews) {
+      const existing = map.get(review.memberId);
+      if (!existing || review.month > existing.month) {
+        map.set(review.memberId, review);
+      }
+    }
+    return map;
+  }, [teamReviews]);
+
+  const syncedDirectory = useMemo<DirectoryDisplayMember[]>(
+    () =>
+      directory.map((member) => {
+        const resolved = resolveFeedbackForMember(
+          member,
+          latestReviewByMember.get(member.id),
+        );
+        return {
+          ...member,
+          feedbackStatus: resolved.status,
+          feedbackBreakdown: {
+            teamLead: resolved.teamLead,
+            hr: resolved.hr,
+          },
+        };
+      }),
+    [directory, latestReviewByMember],
+  );
+
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return directory.filter((row) => {
+    return syncedDirectory.filter((row) => {
       const matchesQuery =
         !q ||
         row.name.toLowerCase().includes(q) ||
@@ -135,7 +222,7 @@ export function TeamDirectoryPage() {
         matchesQuery && matchesProject && matchesClocked && matchesFeedback
       );
     });
-  }, [directory, filters, search]);
+  }, [filters, search, syncedDirectory]);
 
   const sortedRows = useMemo(() => {
     if (!sortField || !sortDirection) return filteredRows;
@@ -143,7 +230,7 @@ export function TeamDirectoryPage() {
     const extractors: Record<
       SortField,
       {
-        getValue: (r: TeamMemberRecord) => string | number;
+        getValue: (r: DirectoryDisplayMember) => string | number;
         compare: (
           a: string | number | null | undefined,
           b: string | number | null | undefined,
@@ -430,15 +517,50 @@ export function TeamDirectoryPage() {
                         <ClockedStatusPill status={member.clockedStatus} />
                       </td>
                       <td>
-                        <span
-                          className={`status-pill ${
-                            member.feedbackStatus === "Completed"
-                              ? "status-pill--completed"
-                              : "status-pill--pending"
-                          }`}
-                        >
-                          {member.feedbackStatus}
-                        </span>
+                        <div className="tl-feedback-cell__wrap">
+                          <span
+                            className={`status-pill ${
+                              member.feedbackStatus === "Completed"
+                                ? "status-pill--completed"
+                                : "status-pill--pending"
+                            }`}
+                            tabIndex={0}
+                            aria-describedby={`tl-feedback-popover-${member.id}`}
+                          >
+                            {member.feedbackStatus}
+                          </span>
+                          <div
+                            id={`tl-feedback-popover-${member.id}`}
+                            className="tl-feedback-popover card"
+                            role="tooltip"
+                            aria-label={`Feedback breakdown for ${member.name}`}
+                          >
+                            <div className="tl-feedback-popover__row">
+                              <span className="tl-feedback-popover__role">
+                                Team Lead
+                              </span>
+                              <span
+                                className={`tl-feedback-popover__status tl-feedback-popover__status--${member.feedbackBreakdown.teamLead
+                                  .toLowerCase()
+                                  .replace(/\s+/g, "-")}`}
+                              >
+                                {member.feedbackBreakdown.teamLead}
+                              </span>
+                            </div>
+                            <div className="tl-feedback-popover__row">
+                              <span className="tl-feedback-popover__role">
+                                HR Manager
+                              </span>
+                              <span
+                                className={`tl-feedback-popover__status tl-feedback-popover__status--${member.feedbackBreakdown.hr
+                                  .toLowerCase()
+                                  .replace(/\s+/g, "-")}`}
+                              >
+                                {member.feedbackBreakdown.hr}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
                       </td>
                       <td className="tl-action-cell">
                         <div className="tl-action-cell__wrap">

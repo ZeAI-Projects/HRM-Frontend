@@ -4,18 +4,21 @@ import { useLocation, useNavigate } from "react-router-dom";
 import {
   CalendarIcon,
   ChevronDownIcon,
-  CheckIcon,
   ClockIcon,
   ListMenuIcon,
   PlusIcon,
   UserIcon,
 } from "@/assets/icons";
 import { DatePickerCalendar } from "@/components/common/DatePickerCalendar";
-import { StatusBanner } from "@/components/common/StatusBanner";
 import { PageBackButton } from "@/components/common/PageBackButton";
 import { DEFAULT_EMPLOYEE } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import {
+  RequestConfirmationModal,
+  RequestSubmissionModal,
+} from "@/features/requests/components/RequestActionModals";
+import { buildRequestSummaryFields } from "@/features/requests/utils/requestSummary";
 import { requestService } from "@/features/requests/services/requestService";
 import type {
   CreateRequestPayload,
@@ -33,6 +36,7 @@ import {
   PERMISSION_TIME_OPTIONS,
   PROJECT_OPTIONS,
 } from "@/features/requests/mockData";
+import "@/features/requests/styles/requestModals.css";
 import "./RequestFormPage.css";
 
 interface RequestFormPageProps {
@@ -123,174 +127,6 @@ function FieldError({ id, message }: { id: string; message?: string }) {
     <span className="request-field-error" id={id} role="alert">
       {message}
     </span>
-  );
-}
-
-interface RequestSummaryField {
-  label: string;
-  value: string;
-}
-
-function formatSummaryDate(value: string): string {
-  const [year, month, day] = value.split("-").map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-function formatSummaryDateRange(startDate: string, endDate: string): string {
-  const start = formatSummaryDate(startDate);
-  return startDate === endDate
-    ? start
-    : `${start} – ${formatSummaryDate(endDate)}`;
-}
-
-function formatSummaryTime(value: string): string {
-  const [hours, minutes] = value.split(":").map(Number);
-  return new Date(2000, 0, 1, hours, minutes).toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
-function getRequestSummary(
-  kind: RequestKind,
-  draft: RequestDraft,
-): RequestSummaryField[] {
-  if (kind === "leave") {
-    const dateRange = formatSummaryDateRange(draft.startDate, draft.endDate);
-    return [
-      { label: "Leave Type", value: draft.leaveType },
-      {
-        label: "Duration & Dates",
-        value:
-          draft.leaveDuration === "half"
-            ? `Half day · ${dateRange}`
-            : dateRange,
-      },
-    ];
-  }
-
-  if (kind === "permission") {
-    return [
-      { label: "Permission Date", value: formatSummaryDate(draft.startDate) },
-      {
-        label: "Duration",
-        value: `${formatSummaryTime(draft.startTime)} – ${formatSummaryTime(
-          draft.endTime,
-        )} (${Number(draft.hours)}h)`,
-      },
-    ];
-  }
-
-  return [
-    {
-      label: "Duration & Dates",
-      value: formatSummaryDateRange(draft.startDate, draft.endDate),
-    },
-  ];
-}
-
-function RequestConfirmationDialog({
-  kind,
-  editing,
-  draft,
-  actionError,
-  submitting,
-  onCancel,
-  onConfirm,
-}: {
-  kind: RequestKind;
-  editing: boolean;
-  draft: RequestDraft;
-  actionError: string | null;
-  submitting: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  const details = editing
-    ? {
-        heading: `Confirm ${kind === "wfh" ? "WFH" : kind === "leave" ? "Leave" : "Permission"} Request Changes`,
-        question: "Are you sure you want to save these changes?",
-        supportingText: CONFIRMATION_DETAILS[kind].supportingText,
-      }
-    : CONFIRMATION_DETAILS[kind];
-  const summary = getRequestSummary(kind, draft);
-
-  return (
-    <div className="request-confirmation-backdrop">
-      <section
-        className="request-confirmation-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="request-confirmation-title"
-        aria-describedby="request-confirmation-question request-confirmation-support"
-      >
-        <span className="request-confirmation-modal__icon" aria-hidden="true">
-          <svg viewBox="0 0 48 48" fill="none">
-            <circle
-              cx="24"
-              cy="24"
-              r="21.5"
-              stroke="currentColor"
-              strokeWidth="1.8"
-            />
-            <path
-              d="M24 13v13"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-            <circle cx="24" cy="33" r="1.4" fill="currentColor" />
-          </svg>
-        </span>
-        <h2 id="request-confirmation-title">{details.heading}</h2>
-        <p
-          className="request-confirmation-modal__question"
-          id="request-confirmation-question"
-        >
-          {details.question}
-        </p>
-        <p
-          className="request-confirmation-modal__support"
-          id="request-confirmation-support"
-        >
-          {details.supportingText}
-        </p>
-        <section
-          className="request-confirmation-modal__summary"
-          aria-labelledby="request-confirmation-summary-title"
-        >
-          <h3 id="request-confirmation-summary-title">Request Summary</h3>
-          <dl>
-            {summary.map((field) => (
-              <div key={field.label}>
-                <dt>{field.label}</dt>
-                <dd>{field.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-        {actionError && (
-          <StatusBanner
-            tone="error"
-            message={actionError}
-            actionLabel="Retry"
-            onAction={onConfirm}
-          />
-        )}
-        <div className="request-confirmation-modal__actions">
-          <button type="button" onClick={onCancel} disabled={submitting}>
-            Cancel
-          </button>
-          <button type="button" onClick={onConfirm} disabled={submitting}>
-            {submitting ? "Submitting..." : "Confirm"}
-          </button>
-        </div>
-      </section>
-    </div>
   );
 }
 
@@ -1256,10 +1092,19 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
       </section>
 
       {step === "confirm" && (
-        <RequestConfirmationDialog
-          kind={kind}
-          editing={Boolean(editingRequest)}
-          draft={draft}
+        <RequestConfirmationModal
+          heading={
+            editingRequest
+              ? `Confirm ${kind === "wfh" ? "WFH" : kind === "leave" ? "Leave" : "Permission"} Request Changes`
+              : CONFIRMATION_DETAILS[kind].heading
+          }
+          question={
+            editingRequest
+              ? "Are you sure you want to save these changes?"
+              : CONFIRMATION_DETAILS[kind].question
+          }
+          supportingText={CONFIRMATION_DETAILS[kind].supportingText}
+          summaryFields={buildRequestSummaryFields(kind, draft)}
           actionError={actionError}
           submitting={submitting}
           onCancel={() => setStep("form")}
@@ -1268,67 +1113,46 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
       )}
 
       {step === "submitted" && (
-        <div className="request-modal-backdrop">
-          <section
-            className="request-modal card"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="request-modal-title"
-          >
-            <span
-              className="request-modal__icon request-modal__icon--success"
-              aria-hidden="true"
-            >
-              <CheckIcon width={28} height={28} />
-            </span>
-            <h2 id="request-modal-title">
-              {editingRequest
-                ? `${kind === "leave" ? "Leave" : kind === "permission" ? "Permission" : "WFH"} request updated`
-                : kind === "leave"
-                  ? "Leave request submitted"
-                  : kind === "permission"
-                    ? "Permission request submitted"
-                    : "WFH request submitted"}
-            </h2>
-            <p>
-              {editingRequest
-                ? "Your request has been updated successfully."
-                : isTeamLead
-                  ? `Your ${kind === "wfh" ? "WFH" : kind === "permission" ? "permission" : "leave"} request has been submitted successfully. It will be reviewed by HR.`
-                  : kind === "permission"
-                    ? "Your permission request has been submitted successfully. It will be reviewed by your Team Lead."
-                    : kind === "wfh"
-                      ? "Your WFH request has been submitted successfully. It will be reviewed by your Team Lead and HR."
-                      : "Your leave request has been submitted successfully. It will be reviewed by your Team Lead and HR."}
-            </p>
-            <div className="request-submitted-status">
-              <span aria-hidden="true" />
-              Status:{" "}
-              {editingRequest?.status ??
-                (isTeamLead
-                  ? "Pending HR approval"
-                  : "Pending Team Lead approval")}
-            </div>
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() =>
-                navigate(
-                  getListRoute(kind),
-                  isTeamLead
-                    ? {
-                        state: {
-                          requestView: "my",
-                        },
-                      }
-                    : undefined,
-                )
-              }
-            >
-              Got it
-            </button>
-          </section>
-        </div>
+        <RequestSubmissionModal
+          title={
+            editingRequest
+              ? `${kind === "leave" ? "Leave" : kind === "permission" ? "Permission" : "WFH"} request updated`
+              : kind === "leave"
+                ? "Leave request submitted"
+                : kind === "permission"
+                  ? "Permission request submitted"
+                  : "WFH request submitted"
+          }
+          description={
+            editingRequest
+              ? "Your request has been updated successfully."
+              : isTeamLead
+                ? `Your ${kind === "wfh" ? "WFH" : kind === "permission" ? "permission" : "leave"} request has been submitted successfully. It will be reviewed by HR.`
+                : kind === "permission"
+                  ? "Your permission request has been submitted successfully. It will be reviewed by your Team Lead."
+                  : kind === "wfh"
+                    ? "Your WFH request has been submitted successfully. It will be reviewed by your Team Lead and HR."
+                    : "Your leave request has been submitted successfully. It will be reviewed by your Team Lead and HR."
+          }
+          statusLabel={
+            editingRequest?.status ??
+            (isTeamLead
+              ? "Pending HR approval"
+              : "Pending Team Lead approval")
+          }
+          onConfirm={() =>
+            navigate(
+              getListRoute(kind),
+              isTeamLead
+                ? {
+                    state: {
+                      requestView: "my",
+                    },
+                  }
+                : undefined,
+            )
+          }
+        />
       )}
 
       {discardOpen && (

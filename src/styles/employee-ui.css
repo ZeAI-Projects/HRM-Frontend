@@ -570,9 +570,8 @@ html body
   transform: translateY(-50%);
 }
 
-/* Employee request submitted confirmation popup (Leaves prototype visual) */
+/* Employee & Team Lead request submitted / revoked confirmation popup */
 :is(.app-shell--employee, .app-shell--team-lead)
-  .request-form-page
   .request-modal:not(.request-discard-dialog) {
   width: min(100%, 465px);
   min-height: 344px;
@@ -589,7 +588,6 @@ html body
 }
 
 :is(.app-shell--employee, .app-shell--team-lead)
-  .request-form-page
   .request-modal:not(.request-discard-dialog)
   .request-modal__icon--success {
   width: 60px;
@@ -601,7 +599,6 @@ html body
 }
 
 :is(.app-shell--employee, .app-shell--team-lead)
-  .request-form-page
   .request-modal:not(.request-discard-dialog)
   h2 {
   font-size: 22px;
@@ -611,7 +608,6 @@ html body
 }
 
 :is(.app-shell--employee, .app-shell--team-lead)
-  .request-form-page
   .request-modal:not(.request-discard-dialog)
   > p {
   max-width: 340px;
@@ -622,7 +618,6 @@ html body
 }
 
 :is(.app-shell--employee, .app-shell--team-lead)
-  .request-form-page
   .request-modal:not(.request-discard-dialog)
   .request-submitted-status {
   width: fit-content;
@@ -636,7 +631,6 @@ html body
 }
 
 :is(.app-shell--employee, .app-shell--team-lead)
-  .request-form-page
   .request-modal:not(.request-discard-dialog)
   .request-submitted-status
   span {
@@ -646,7 +640,6 @@ html body
 }
 
 :is(.app-shell--employee, .app-shell--team-lead)
-  .request-form-page
   .request-modal:not(.request-discard-dialog)
   .btn-primary {
   min-width: 140px;

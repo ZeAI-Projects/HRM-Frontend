@@ -14,6 +14,7 @@ import {
 const requestServiceMock = vi.hoisted(() => ({
   getRequests: vi.fn(),
   deleteRequest: vi.fn(),
+  revokeRequest: vi.fn(),
 }));
 
 vi.mock("@/features/requests/services/requestService", () => ({
@@ -338,6 +339,7 @@ describe("request detail views", () => {
     root = createRoot(container);
     requestServiceMock.getRequests.mockReset().mockResolvedValue(gridRequests);
     requestServiceMock.deleteRequest.mockReset().mockResolvedValue(undefined);
+    requestServiceMock.revokeRequest.mockReset().mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -384,7 +386,7 @@ describe("request detail views", () => {
       "Approval completed by Team Lead. Awaiting HR approval.",
     );
     expect(container.textContent).not.toContain("Cancel request");
-    expect(container.textContent).not.toContain("Revoke");
+    expect(hasButton("Revoke")).toBe(true);
     expect(container.querySelector('[role="dialog"]')).not.toBeNull();
     expect(
       container.querySelector('[data-testid="current-path"]')?.textContent,
@@ -399,7 +401,7 @@ describe("request detail views", () => {
     await openRequest("Medical appointment");
     expect(container.textContent).toContain("Sick Leave");
     expect(container.textContent).toContain("08 Jun 2026");
-    expect(hasButton("Revoke")).toBe(false);
+    expect(hasButton("Revoke")).toBe(true);
   });
 
   it.each([
@@ -578,7 +580,7 @@ describe("request detail views", () => {
     await closeDetails();
     await openRequest("Bank visit");
     expect(container.textContent).toContain("03 Aug 2026");
-    expect(hasButton("Revoke")).toBe(false);
+    expect(hasButton("Revoke")).toBe(true);
   });
 
   it("opens WFH details for the selected entry and reflects partial approval", async () => {
@@ -597,7 +599,7 @@ describe("request detail views", () => {
           stage.classList.contains("is-pending") ? "pending" : "complete",
       ),
     ).toEqual(["complete", "complete", "pending"]);
-    expect(hasButton("Revoke")).toBe(false);
+    expect(hasButton("Revoke")).toBe(true);
 
     await closeDetails();
     await openRequest("Home office maintenance");
@@ -791,4 +793,123 @@ describe("request detail views", () => {
       expect(deleteButton?.disabled).toBe(true);
     },
   );
+
+  it.each([
+    {
+      path: "/leaves",
+      id: "leave-partial",
+      title: "Family Function",
+      confirmHeading: "Confirm Revoke Leave Request",
+      revokedHeading: "Leave request revoked",
+    },
+    {
+      path: "/permissions",
+      id: "permission-approved",
+      title: "Bank visit",
+      confirmHeading: "Confirm Revoke Permission Request",
+      revokedHeading: "Permission request revoked",
+    },
+    {
+      path: "/wfh",
+      id: "wfh-partial",
+      title: "Planned Work From Home",
+      confirmHeading: "Confirm Revoke WFH Request",
+      revokedHeading: "WFH request revoked",
+    },
+  ])(
+    "shows Revoke and runs confirmation + submission flow for Employee $path requests",
+    async ({ path, id, title, confirmHeading, revokedHeading }) => {
+      requestServiceMock.revokeRequest.mockResolvedValue(undefined);
+      await renderGrid(path);
+      await openRequest(title);
+
+      expect(hasButton("Revoke")).toBe(true);
+
+      const clickLabel = async (label: string) => {
+        const button = Array.from(container.querySelectorAll("button")).find(
+          (item) => item.textContent?.trim() === label,
+        );
+        if (!button) throw new Error(`Missing button: ${label}`);
+        await act(async () => {
+          button.click();
+          await Promise.resolve();
+          await Promise.resolve();
+        });
+      };
+
+      // Clicking Revoke opens confirmation dialog; Cancel returns to details without revoking
+      await clickLabel("Revoke");
+      expect(container.textContent).toContain(confirmHeading);
+      await clickLabel("Cancel");
+      expect(requestServiceMock.revokeRequest).not.toHaveBeenCalled();
+      expect(container.textContent).not.toContain(confirmHeading);
+
+      // Re-open confirmation and Confirm -> submission popup -> Got it closes back to list
+      await clickLabel("Revoke");
+      expect(container.textContent).toContain(confirmHeading);
+      await clickLabel("Confirm");
+      expect(requestServiceMock.revokeRequest).toHaveBeenCalledWith(id);
+      expect(container.textContent).toContain(revokedHeading);
+      expect(container.textContent).toContain("Status: Revoked");
+
+      await clickLabel("Got it");
+      expect(
+        container.querySelector('[data-testid="current-path"]')?.textContent,
+      ).toBe(path);
+    },
+  );
+
+  it("shows Revoke for Team Lead own requests ONLY when approved and completes revoke flow", async () => {
+    requestServiceMock.getRequests.mockResolvedValue([
+      ...gridRequests,
+      {
+        ...requests[0],
+        id: "leave-tl-rejected",
+        title: "Rejected TL Leave",
+        status: "Rejected",
+        teamLeadApproval: "Approved",
+        hrApproval: "Rejected",
+      },
+    ]);
+    await renderGrid("/leaves", true);
+
+    // Team Lead partial (HR still Pending) -> Revoke NOT shown
+    await openRequest("Family Function");
+    expect(hasButton("Revoke")).toBe(false);
+    await closeDetails();
+
+    // Team Lead rejected -> Revoke NOT shown
+    await openRequest("Rejected TL Leave");
+    expect(hasButton("Revoke")).toBe(false);
+    await closeDetails();
+
+    // Team Lead approved (HR Approved) -> Revoke IS shown & completes confirm -> submitted -> Got it
+    await openRequest("Medical appointment");
+    expect(hasButton("Revoke")).toBe(true);
+
+    const clickLabel = async (label: string) => {
+      const button = Array.from(container.querySelectorAll("button")).find(
+        (item) => item.textContent?.trim() === label,
+      );
+      if (!button) throw new Error(`Missing button: ${label}`);
+      await act(async () => {
+        button.click();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+    };
+
+    await clickLabel("Revoke");
+    expect(container.textContent).toContain("Confirm Revoke Leave Request");
+    await clickLabel("Confirm");
+    expect(requestServiceMock.revokeRequest).toHaveBeenCalledWith(
+      "leave-approved",
+    );
+    expect(container.textContent).toContain("Leave request revoked");
+    expect(container.textContent).toContain("Status: Revoked");
+    await clickLabel("Got it");
+    expect(
+      container.querySelector('[data-testid="current-path"]')?.textContent,
+    ).toBe("/leaves");
+  });
 });

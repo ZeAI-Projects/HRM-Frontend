@@ -449,6 +449,7 @@
 }
 
 .payroll-status {
+  box-sizing: border-box;
   display: inline-grid;
   width: 96px;
   min-width: 96px;
@@ -460,6 +461,7 @@
   font-size: 11px;
   font-weight: 600;
   text-align: center;
+  white-space: nowrap;
 }
 
 .payroll-status--paid {

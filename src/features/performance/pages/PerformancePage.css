@@ -76,7 +76,7 @@
 .performance-table__title-link:focus-visible { outline:2px solid var(--color-primary); outline-offset:2px; border-radius:4px; }
 .performance-table tbody tr { cursor:pointer; }
 .performance-table tbody tr:hover { background:var(--color-surface-subtle); }
-.feedback-status { --feedback-status-background:var(--color-gray-pill-bg); --feedback-status-color:var(--color-gray-pill-text); --feedback-status-indicator:var(--color-text-light); display:inline-flex; align-items:center; gap:7px; width:fit-content; height:28px; padding:0 12px; border-radius:16px; background:var(--feedback-status-background); color:var(--feedback-status-color); font-size:12px; font-weight:700; }
+.feedback-status { box-sizing:border-box; --feedback-status-background:var(--color-gray-pill-bg); --feedback-status-color:var(--color-gray-pill-text); --feedback-status-indicator:var(--color-text-light); display:inline-flex; align-items:center; justify-content:center; gap:7px; width:112px; min-width:112px; height:28px; padding:0 12px; border-radius:16px; background:var(--feedback-status-background); color:var(--feedback-status-color); font-size:12px; font-weight:700; white-space:nowrap; }
 .feedback-status::before { content:""; width:7px; height:7px; flex:none; border-radius:50%; background:var(--feedback-status-indicator); }
 .feedback-status--completed { --feedback-status-background:var(--color-green-bg); --feedback-status-color:var(--color-green-text); --feedback-status-indicator:var(--color-green-dot); }
 .feedback-status--pending { --feedback-status-background:var(--color-amber-bg); --feedback-status-color:var(--color-amber-text); --feedback-status-indicator:var(--color-amber-dot); }

@@ -10,6 +10,11 @@ import { StatusBanner } from "@/components/common/StatusBanner";
 import { ROUTES } from "@/constants/routes";
 import { getDemoRoleConfig } from "@/features/authentication/roles";
 import { getTeamLeadOwnRequestHrApproval } from "@/features/requests/approvalUtils";
+import {
+  RequestConfirmationModal,
+  RequestSubmissionModal,
+} from "@/features/requests/components/RequestActionModals";
+import { buildRequestSummaryFields } from "@/features/requests/utils/requestSummary";
 import { requestService } from "@/features/requests/services/requestService";
 import { teamRequestService } from "@/features/teamLead/services/teamRequestService";
 import { formatRequestTime } from "@/features/requests/utils/formatRequestTime";
@@ -18,6 +23,7 @@ import type {
   EmployeeRequest,
   RequestKind,
 } from "@/features/requests/types/request.types";
+import "@/features/requests/styles/requestModals.css";
 import "./RequestDetailsPage.css";
 
 interface RequestDetailsPageProps {
@@ -139,6 +145,21 @@ function approvalFlowMessage(
   return "Approval completed by Team Lead. Awaiting HR approval.";
 }
 
+function canRevokeRequest(
+  request: EmployeeRequest,
+  isTeamLead: boolean,
+  isTeamRequest: boolean,
+): boolean {
+  if (isTeamRequest) return false;
+  if (request.status === "Rejected") return false;
+  if (isTeamLead) {
+    return getTeamLeadOwnRequestHrApproval(request) === "Approved";
+  }
+  return (
+    request.teamLeadApproval === "Approved" || request.hrApproval === "Approved"
+  );
+}
+
 export function RequestDetailsPage({
   kind,
   isTeamLead = false,
@@ -158,6 +179,11 @@ export function RequestDetailsPage({
   const [error, setError] = useState<string | null>(null);
   const [approvalError, setApprovalError] = useState<string | null>(null);
   const [updatingApproval, setUpdatingApproval] = useState(false);
+  const [revokeStep, setRevokeStep] = useState<"confirm" | "submitted" | null>(
+    null,
+  );
+  const [revoking, setRevoking] = useState(false);
+  const [revokeError, setRevokeError] = useState<string | null>(null);
 
   const loadRequest = useCallback(async () => {
     setLoading(true);
@@ -187,6 +213,8 @@ export function RequestDetailsPage({
 
   const closeDetails = useCallback(() => {
     const backgroundLocation = routeState?.backgroundLocation;
+    const nextRequestView =
+      routeState?.requestView ?? (isTeamLeadOwnRequest ? "my" : undefined);
     navigate(
       backgroundLocation
         ? {
@@ -195,11 +223,39 @@ export function RequestDetailsPage({
             hash: backgroundLocation.hash,
           }
         : ROUTES_BY_KIND[kind],
-      routeState?.requestView
-        ? { state: { requestView: routeState.requestView } }
+      nextRequestView
+        ? { state: { requestView: nextRequestView } }
         : undefined,
     );
-  }, [kind, navigate, routeState?.backgroundLocation, routeState?.requestView]);
+  }, [
+    isTeamLeadOwnRequest,
+    kind,
+    navigate,
+    routeState?.backgroundLocation,
+    routeState?.requestView,
+  ]);
+
+  async function handleConfirmRevoke() {
+    if (!request || revoking) return;
+    setRevoking(true);
+    setRevokeError(null);
+    try {
+      if (typeof requestService.revokeRequest === "function") {
+        await requestService.revokeRequest(request.id);
+      } else {
+        await requestService.deleteRequest(request.id);
+      }
+      setRevokeStep("submitted");
+    } catch (revokeActionError) {
+      setRevokeError(
+        revokeActionError instanceof Error
+          ? revokeActionError.message
+          : "Could not revoke the request.",
+      );
+    } finally {
+      setRevoking(false);
+    }
+  }
 
   async function updateTeamLeadApproval(decision: "Approved" | "Rejected") {
     if (!request || updatingApproval) return;
@@ -222,12 +278,17 @@ export function RequestDetailsPage({
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") closeDetails();
+      if (event.key !== "Escape") return;
+      if (revokeStep === "confirm") {
+        if (!revoking) setRevokeStep(null);
+        return;
+      }
+      closeDetails();
     }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [closeDetails]);
+  }, [closeDetails, revokeStep, revoking]);
 
   if (loading) {
     return (
@@ -295,6 +356,14 @@ export function RequestDetailsPage({
   const displayStatus = isTeamLeadOwnRequest
     ? getTeamLeadOwnRequestHrApproval(request)
     : request.status;
+  const showRevokeAction = canRevokeRequest(
+    request,
+    isTeamLead,
+    isTeamRequest,
+  );
+  const revokeLabel =
+    kind === "leave" ? "Leave" : kind === "permission" ? "Permission" : "WFH";
+  const revokeKindWord = kind === "wfh" ? "WFH" : kind;
   const approvalStages: Array<{
     label: string;
     state: ApprovalState;
@@ -587,7 +656,42 @@ export function RequestDetailsPage({
             </button>
           </footer>
         )}
+        {showRevokeAction && (
+          <footer className="team-request-detail-actions">
+            <button
+              type="button"
+              className="team-request-detail-actions__reject"
+              disabled={revoking}
+              onClick={() => {
+                setRevokeError(null);
+                setRevokeStep("confirm");
+              }}
+            >
+              Revoke
+            </button>
+          </footer>
+        )}
       </article>
+      {revokeStep === "confirm" && (
+        <RequestConfirmationModal
+          heading={`Confirm Revoke ${revokeLabel} Request`}
+          question={`Are you sure you want to revoke this ${revokeKindWord} request?`}
+          supportingText="Please review the details before proceeding."
+          summaryFields={buildRequestSummaryFields(kind, request)}
+          actionError={revokeError}
+          submitting={revoking}
+          onCancel={() => setRevokeStep(null)}
+          onConfirm={() => void handleConfirmRevoke()}
+        />
+      )}
+      {revokeStep === "submitted" && (
+        <RequestSubmissionModal
+          title={`${revokeLabel} request revoked`}
+          description={`Your ${revokeKindWord} request has been revoked successfully.`}
+          statusLabel="Revoked"
+          onConfirm={closeDetails}
+        />
+      )}
     </div>
   );
 }

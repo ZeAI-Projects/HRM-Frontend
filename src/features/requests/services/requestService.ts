@@ -19,8 +19,28 @@ const REQUEST_STATUSES = new Set<RequestStatus>([
 export const DELETED_REQUEST_IDS_STORAGE_KEY =
   "zeka_deleted_employee_request_ids";
 
+async function markRequestRemoved(id: string): Promise<void> {
+  const requests = await requestService.getRequests();
+  if (!requests.some((request) => request.id === id)) {
+    throw new Error("Request not found.");
+  }
+
+  const deletedIds = storageService.get<string[]>(
+    DELETED_REQUEST_IDS_STORAGE_KEY,
+    [],
+  );
+  try {
+    window.localStorage.setItem(
+      DELETED_REQUEST_IDS_STORAGE_KEY,
+      JSON.stringify([...new Set([...deletedIds, id])]),
+    );
+  } catch {
+    throw new Error("Could not remove request from browser storage.");
+  }
+}
+
 export const requestService = {
-  async getRequests(): Promise<EmployeeRequest[]> {
+  getRequests: async (): Promise<EmployeeRequest[]> => {
     const response = await apiClient.get(API_ENDPOINTS.requests.getAll);
     const storedRequests = storageService.get<EmployeeRequest[]>(
       EMPLOYEE_REQUESTS_STORAGE_KEY,
@@ -99,22 +119,10 @@ export const requestService = {
   },
 
   async deleteRequest(id: string): Promise<void> {
-    const requests = await requestService.getRequests();
-    if (!requests.some((request) => request.id === id)) {
-      throw new Error("Request not found.");
-    }
+    await markRequestRemoved(id);
+  },
 
-    const deletedIds = storageService.get<string[]>(
-      DELETED_REQUEST_IDS_STORAGE_KEY,
-      [],
-    );
-    try {
-      window.localStorage.setItem(
-        DELETED_REQUEST_IDS_STORAGE_KEY,
-        JSON.stringify([...new Set([...deletedIds, id])]),
-      );
-    } catch {
-      throw new Error("Could not remove request from browser storage.");
-    }
+  async revokeRequest(id: string): Promise<void> {
+    await markRequestRemoved(id);
   },
 };
