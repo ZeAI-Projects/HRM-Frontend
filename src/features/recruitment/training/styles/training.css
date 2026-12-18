@@ -607,17 +607,14 @@
 }
 
 .training-task-card__content {
-  padding: 18px 18px 14px;
+  padding: 18px 18px 12px;
 }
 
 .training-task-card__footer {
-  position: sticky;
-  bottom: 0;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  padding: 12px 18px;
-  border-top: 1px solid #ece6f8;
+  padding: 4px 18px 18px;
   border-radius: 0 0 14px 14px;
   background: #fff;
 }

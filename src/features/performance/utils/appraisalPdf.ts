@@ -23,6 +23,56 @@ export function getAppraisalPdfFilename(record: AppraisalPdfInput): string {
   return `zeka-hrm-appraisal-${slug || "record"}.pdf`;
 }
 
+export interface PdfTextLine {
+  text: string;
+  x: number;
+  y: number;
+  font: "F1" | "F2";
+  size: number;
+}
+
+export function buildPdfDocumentSource(lines: PdfTextLine[]): string {
+  const streamCommands = [
+    "0.44 0.22 0.87 rg",
+    "56 716 483 2 re f",
+    "0 0 0 rg",
+    ...lines.map(
+      (line) =>
+        `BT /${line.font} ${line.size} Tf 1 0 0 1 ${line.x} ${line.y} Tm (${escapePdfText(line.text)}) Tj ET`,
+    ),
+  ].join("\n");
+
+  const objects = [
+    "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+    "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+    "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n",
+    "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+    "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n",
+    `6 0 obj\n<< /Length ${streamCommands.length} >>\nstream\n${streamCommands}\nendstream\nendobj\n`,
+  ];
+
+  let pdf = "%PDF-1.4\n";
+  const offsets: number[] = [0];
+  for (const obj of objects) {
+    offsets.push(pdf.length);
+    pdf += obj;
+  }
+  const xrefStart = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (let index = 1; index < offsets.length; index += 1) {
+    pdf += `${String(offsets[index]).padStart(10, "0")} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+
+  return pdf;
+}
+
+export function buildPdfBlob(lines: PdfTextLine[]): Blob {
+  return new Blob([buildPdfDocumentSource(lines)], {
+    type: "application/pdf",
+  });
+}
+
 export function buildAppraisalPdfSource(record: AppraisalPdfInput): string {
   const employeeName = record.employeeName ?? "John Doe";
   const employeeId = record.employeeId ?? "ZeAI001";
@@ -31,13 +81,7 @@ export function buildAppraisalPdfSource(record: AppraisalPdfInput): string {
       ? `Approved role advancement to ${record.appraisal}.`
       : `Approved salary revision of ${record.appraisal}.`;
 
-  const lines: Array<{
-    text: string;
-    x: number;
-    y: number;
-    font: "F1" | "F2";
-    size: number;
-  }> = [
+  const lines: PdfTextLine[] = [
     { text: "ZEKA HRM", x: 56, y: 760, font: "F2", size: 20 },
     {
       text: "Employee Appraisal Summary Document",
@@ -101,39 +145,7 @@ export function buildAppraisalPdfSource(record: AppraisalPdfInput): string {
     },
   ];
 
-  const streamCommands = [
-    "0.44 0.22 0.87 rg",
-    "56 716 483 2 re f",
-    "0 0 0 rg",
-    ...lines.map(
-      (line) =>
-        `BT /${line.font} ${line.size} Tf 1 0 0 1 ${line.x} ${line.y} Tm (${escapePdfText(line.text)}) Tj ET`,
-    ),
-  ].join("\n");
-
-  const objects = [
-    "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-    "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
-    "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n",
-    "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
-    "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n",
-    `6 0 obj\n<< /Length ${streamCommands.length} >>\nstream\n${streamCommands}\nendstream\nendobj\n`,
-  ];
-
-  let pdf = "%PDF-1.4\n";
-  const offsets: number[] = [0];
-  for (const obj of objects) {
-    offsets.push(pdf.length);
-    pdf += obj;
-  }
-  const xrefStart = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  for (let index = 1; index < offsets.length; index += 1) {
-    pdf += `${String(offsets[index]).padStart(10, "0")} 00000 n \n`;
-  }
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
-
-  return pdf;
+  return buildPdfDocumentSource(lines);
 }
 
 export function buildAppraisalPdfBlob(record: AppraisalPdfInput): Blob {

@@ -201,6 +201,13 @@ describe("Team Lead hover tooltip, shared UI parity, and Training workflow", () 
     expect(
       container.querySelector<HTMLInputElement>("#request-manager")?.value,
     ).toBe("Gray Williams");
+    expect(
+      Array.from(
+        container.querySelectorAll(
+          ".request-approval-flow ol li strong",
+        ),
+      ).map((stage) => stage.textContent),
+    ).toEqual(["Requested", "HR Approval"]);
 
     await renderAt(ROUTES.PROFILE);
     expect(container.textContent).toContain("Maya Chen");

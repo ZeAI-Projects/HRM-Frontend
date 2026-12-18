@@ -9,6 +9,7 @@ import { PaginationControls } from "@/components/common/PaginationControls";
 import { DEFAULT_EMPLOYEE } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { getTeamLeadOwnRequestHrApproval } from "@/features/requests/approvalUtils";
 import { requestService } from "@/features/requests/services/requestService";
 import { formatRequestTime } from "@/features/requests/utils/formatRequestTime";
 import type {
@@ -76,6 +77,7 @@ function isLopLeave(request: EmployeeRequest): boolean {
 function requestSortValue(
   request: EmployeeRequest,
   key: RequestSortKey,
+  isTeamLeadOwnRequestView = false,
 ): SortValue {
   switch (key) {
     case "title":
@@ -100,7 +102,12 @@ function requestSortValue(
         REQUEST_APPROVAL_ORDER,
       );
     case "hrApproval":
-      return prioritySortValue(request.hrApproval, REQUEST_APPROVAL_ORDER);
+      return prioritySortValue(
+        isTeamLeadOwnRequestView
+          ? getTeamLeadOwnRequestHrApproval(request)
+          : request.hrApproval,
+        REQUEST_APPROVAL_ORDER,
+      );
   }
 }
 
@@ -273,6 +280,7 @@ function areRequestActionsLocked(request: EmployeeRequest): boolean {
   const hasFinalDecision = (state: ApprovalState) =>
     state === "Approved" || state === "Rejected";
 
+  if (request.kind === "wfh" && request.status === "Pending") return false;
   if (request.kind === "permission") {
     return hasFinalDecision(request.teamLeadApproval);
   }
@@ -396,6 +404,7 @@ export function RequestsPage({
   const details = KIND_DETAILS[kind];
   const summaryCards = getSummaryKpiCards(kind);
   const isPermOrWfh = kind === "permission" || kind === "wfh";
+  const isTeamLeadOwnRequestView = showTeamRequests && activeView === "my";
 
   useEffect(() => {
     setFilterOpen(false);
@@ -494,8 +503,9 @@ export function RequestsPage({
         search,
         appliedStartDateFilter,
         appliedEndDateFilter,
-        appliedTeamLeadFilter,
+        isTeamLeadOwnRequestView ? "all" : appliedTeamLeadFilter,
         appliedHrFilter,
+        isTeamLeadOwnRequestView,
       );
     }
     return requests.filter((request) => {
@@ -512,10 +522,14 @@ export function RequestsPage({
         (appliedLopFilter === "LOP" && isLopLeave(request)) ||
         (appliedLopFilter === "Non-LOP" && !isLopLeave(request));
       const matchesTeamLead =
+        isTeamLeadOwnRequestView ||
         appliedTeamLeadFilter === "all" ||
         request.teamLeadApproval === appliedTeamLeadFilter;
+      const hrApproval = isTeamLeadOwnRequestView
+        ? getTeamLeadOwnRequestHrApproval(request)
+        : request.hrApproval;
       const matchesHr =
-        appliedHrFilter === "all" || request.hrApproval === appliedHrFilter;
+        appliedHrFilter === "all" || hrApproval === appliedHrFilter;
       const matchesStartDate =
         !appliedStartDateFilter || request.startDate >= appliedStartDateFilter;
       const matchesEndDate =
@@ -540,6 +554,7 @@ export function RequestsPage({
     appliedHrFilter,
     appliedStartDateFilter,
     appliedEndDateFilter,
+    isTeamLeadOwnRequestView,
   ]);
 
   function toggleSort(key: RequestSortKey) {
@@ -562,13 +577,19 @@ export function RequestsPage({
         filteredRequests,
         activeSort?.direction ?? null,
         (request) =>
-          activeSort ? requestSortValue(request, activeSort.key) : null,
+          activeSort
+            ? requestSortValue(
+                request,
+                activeSort.key,
+                isTeamLeadOwnRequestView,
+              )
+            : null,
         (left, right) =>
           activeSort
             ? compareRequestSortValues(activeSort.key, left, right)
             : 0,
       ),
-    [activeSort, filteredRequests],
+    [activeSort, filteredRequests, isTeamLeadOwnRequestView],
   );
   const pageCount = Math.max(1, Math.ceil(sortedRequests.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount);
@@ -934,18 +955,21 @@ export function RequestsPage({
                             {renderSortHeader("Time From", "startTime")}
                             {renderSortHeader("Time To", "endTime")}
                             {renderSortHeader("Duration", "duration")}
-                            {renderSortHeader(
-                              "TL Approval",
-                              "teamLeadApproval",
-                            )}
+                            {isTeamLeadOwnRequestView
+                              ? renderSortHeader("HR Approval", "hrApproval")
+                              : renderSortHeader(
+                                  "TL Approval",
+                                  "teamLeadApproval",
+                                )}
                             <th>Action</th>
                           </>
                         ) : (
                           <>
-                            {renderSortHeader(
-                              "TL Approval",
-                              "teamLeadApproval",
-                            )}
+                            {!isTeamLeadOwnRequestView &&
+                              renderSortHeader(
+                                "TL Approval",
+                                "teamLeadApproval",
+                              )}
                             {renderSortHeader("HR Approval", "hrApproval")}
                             <th>Action</th>
                           </>
@@ -1032,7 +1056,9 @@ export function RequestsPage({
                               <td>{request.hours ?? "—"} h</td>
                               <td>
                                 <ApprovalPill
-                                  state={request.teamLeadApproval}
+                                  state={isTeamLeadOwnRequestView
+                                    ? getTeamLeadOwnRequestHrApproval(request)
+                                    : request.teamLeadApproval}
                                 />
                               </td>
                               <td>
@@ -1047,14 +1073,21 @@ export function RequestsPage({
                               </td>
                             </>
                           )}
+                          {kind !== "permission" &&
+                            !isTeamLeadOwnRequestView && (
+                              <td>
+                                <ApprovalPill
+                                  state={request.teamLeadApproval}
+                                />
+                              </td>
+                            )}
                           {kind !== "permission" && (
                             <td>
-                              <ApprovalPill state={request.teamLeadApproval} />
-                            </td>
-                          )}
-                          {kind !== "permission" && (
-                            <td>
-                              <ApprovalPill state={request.hrApproval} />
+                              <ApprovalPill
+                                state={isTeamLeadOwnRequestView
+                                  ? getTeamLeadOwnRequestHrApproval(request)
+                                  : request.hrApproval}
+                              />
                             </td>
                           )}
                           {kind !== "permission" && (
@@ -1188,21 +1221,25 @@ export function RequestsPage({
                       </label>
                     </>
                   )}
-                  <label>
-                    <span>TL Approval</span>
-                    <select
-                      value={teamLeadFilter}
-                      onChange={(event) =>
-                        setTeamLeadFilter(event.target.value)
-                      }
-                    >
-                      <option value="all">Select</option>
-                      <option value="Pending">Pending</option>
-                      <option value="Approved">Approved</option>
-                      <option value="Rejected">Rejected</option>
-                    </select>
-                  </label>
-                  {(kind === "leave" || kind === "wfh") && (
+                  {!isTeamLeadOwnRequestView && (
+                    <label>
+                      <span>TL Approval</span>
+                      <select
+                        value={teamLeadFilter}
+                        onChange={(event) =>
+                          setTeamLeadFilter(event.target.value)
+                        }
+                      >
+                        <option value="all">Select</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Approved">Approved</option>
+                        <option value="Rejected">Rejected</option>
+                      </select>
+                    </label>
+                  )}
+                  {(kind === "leave" ||
+                    kind === "wfh" ||
+                    isTeamLeadOwnRequestView) && (
                     <label>
                       <span>HR Approval</span>
                       <select

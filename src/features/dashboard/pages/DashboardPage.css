@@ -437,6 +437,20 @@ button.kpi-card:hover,
   width: min(100%, 24px);
 }
 
+.dashboard-page.tl-dashboard-page .bar-chart--12 .bar-chart__cols {
+  gap: 6px;
+  padding: 0 8px;
+}
+
+.dashboard-page.tl-dashboard-page .bar-chart--12 .bar-chart__x-axis {
+  padding: 8px 8px 0 46px;
+  font-size: 10px;
+}
+
+.dashboard-page.tl-dashboard-page .bar-chart--12 .bar-chart__rect {
+  width: min(100%, 24px);
+}
+
 .dashboard-page:not(.tl-dashboard-page) .donut-stat-row strong {
   white-space: nowrap;
 }

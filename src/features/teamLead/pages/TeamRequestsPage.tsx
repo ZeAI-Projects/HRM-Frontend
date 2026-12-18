@@ -11,6 +11,7 @@ import { DateFilterInput } from "@/components/common/DateFilterInput";
 import { PaginationControls } from "@/components/common/PaginationControls";
 import { SortableTableHeader } from "@/components/common/SortableTableHeader";
 import { StatusBanner } from "@/components/common/StatusBanner";
+import { ROUTES } from "@/constants/routes";
 import type {
   ApprovalState,
   EmployeeRequest,
@@ -320,8 +321,12 @@ export function TeamRequestsPage({ kind }: TeamRequestsPageProps) {
   }
 
   function openRequestDetails(request: EmployeeRequest) {
-    if (kind === "permission") return;
-    const listRoute = kind === "leave" ? "/leaves" : "/wfh";
+    const listRoute =
+      kind === "leave"
+        ? ROUTES.LEAVES
+        : kind === "permission"
+          ? ROUTES.PERMISSIONS
+          : ROUTES.WFH;
     navigate(`${listRoute}/${encodeURIComponent(request.id)}`, {
       state: {
         backgroundLocation: location,
@@ -595,36 +600,23 @@ export function TeamRequestsPage({ kind }: TeamRequestsPageProps) {
                 </thead>
                 <tbody>
                   {visibleRequests.map((request) => {
-                    const isLink = kind !== "permission";
                     return (
                       <tr
                         key={request.id}
-                        className={
-                          isLink
-                            ? "requests-table__row"
-                            : "team-requests-table__row"
-                        }
-                        role={isLink ? "link" : undefined}
-                        tabIndex={isLink ? 0 : undefined}
-                        aria-label={
-                          isLink ? `View ${request.title} details` : undefined
-                        }
-                        onClick={
-                          isLink ? () => openRequestDetails(request) : undefined
-                        }
-                        onKeyDown={
-                          isLink
-                            ? (event) => {
-                                if (
-                                  event.target === event.currentTarget &&
-                                  (event.key === "Enter" || event.key === " ")
-                                ) {
-                                  event.preventDefault();
-                                  openRequestDetails(request);
-                                }
-                              }
-                            : undefined
-                        }
+                        className="requests-table__row team-requests-table__row"
+                        role="link"
+                        tabIndex={0}
+                        aria-label={`View ${request.title} details`}
+                        onClick={() => openRequestDetails(request)}
+                        onKeyDown={(event) => {
+                          if (
+                            event.target === event.currentTarget &&
+                            (event.key === "Enter" || event.key === " ")
+                          ) {
+                            event.preventDefault();
+                            openRequestDetails(request);
+                          }
+                        }}
                       >
                         <td className="team-requests-table__employee">
                           <strong>{request.employeeName}</strong>

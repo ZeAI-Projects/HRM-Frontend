@@ -104,7 +104,7 @@
 }
 
 .team-requests-table__row {
-  cursor: default;
+  cursor: pointer;
 }
 
 .team-request-decision {

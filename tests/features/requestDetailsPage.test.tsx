@@ -189,6 +189,20 @@ const gridRequests: EmployeeRequest[] = [
     employeeName: "Avery Smith",
     employeeId: "ZeAI999",
   },
+  {
+    ...requests[2],
+    id: "permission-status-mismatch",
+    title: "Permission awaiting HR",
+    status: "Approved",
+    hrApproval: "Pending",
+  },
+  {
+    ...requests[2],
+    id: "permission-status-rejected",
+    title: "Rejected permission",
+    status: "Rejected",
+    hrApproval: "Not sent",
+  },
 ];
 
 const editableGridRequests: EmployeeRequest[] = [
@@ -204,7 +218,7 @@ const editableGridRequests: EmployeeRequest[] = [
 
 type RouteState = { backgroundLocation?: Location };
 
-function TestRoutes() {
+function TestRoutes({ isTeamLead = false }: { isTeamLead?: boolean }) {
   const location = useLocation();
   const backgroundLocation = (location.state as RouteState | null)
     ?.backgroundLocation;
@@ -212,12 +226,22 @@ function TestRoutes() {
   return (
     <>
       <Routes location={backgroundLocation ?? location}>
-        <Route path="/leaves" element={<RequestsPage kind="leave" />} />
+        <Route
+          path="/leaves"
+          element={
+            <RequestsPage kind="leave" showTeamRequests={isTeamLead} />
+          }
+        />
         <Route
           path="/permissions"
-          element={<RequestsPage kind="permission" />}
+          element={
+            <RequestsPage kind="permission" showTeamRequests={isTeamLead} />
+          }
         />
-        <Route path="/wfh" element={<RequestsPage kind="wfh" />} />
+        <Route
+          path="/wfh"
+          element={<RequestsPage kind="wfh" showTeamRequests={isTeamLead} />}
+        />
         <Route
           path="/leaves/request"
           element={<RequestFormPage kind="leave" />}
@@ -232,15 +256,24 @@ function TestRoutes() {
         <Routes>
           <Route
             path="/leaves/:requestId"
-            element={<RequestDetailsPage kind="leave" />}
+            element={
+              <RequestDetailsPage kind="leave" isTeamLead={isTeamLead} />
+            }
           />
           <Route
             path="/permissions/:requestId"
-            element={<RequestDetailsPage kind="permission" />}
+            element={
+              <RequestDetailsPage
+                kind="permission"
+                isTeamLead={isTeamLead}
+              />
+            }
           />
           <Route
             path="/wfh/:requestId"
-            element={<RequestDetailsPage kind="wfh" />}
+            element={
+              <RequestDetailsPage kind="wfh" isTeamLead={isTeamLead} />
+            }
           />
         </Routes>
       )}
@@ -252,11 +285,11 @@ function TestRoutes() {
 let container: HTMLDivElement;
 let root: Root;
 
-async function renderGrid(path: string) {
+async function renderGrid(path: string, isTeamLead = false) {
   await act(async () => {
     root.render(
       <MemoryRouter initialEntries={[path]}>
-        <TestRoutes />
+        <TestRoutes isTeamLead={isTeamLead} />
       </MemoryRouter>,
     );
     await Promise.resolve();
@@ -368,6 +401,157 @@ describe("request detail views", () => {
     expect(container.textContent).toContain("08 Jun 2026");
     expect(hasButton("Revoke")).toBe(false);
   });
+
+  it.each([
+    ["leave", "/leaves", "Family Function"],
+    ["permission", "/permissions", "Personal appointment"],
+    ["wfh", "/wfh", "Planned Work From Home"],
+  ] as const)(
+    "shows Maya Chen and HR-only approval for Team Lead's own %s request",
+    async (_kind, path, title) => {
+      await renderGrid(path, true);
+
+      const headers = Array.from(
+        container.querySelectorAll(".requests-table thead th"),
+      ).map((header) => header.textContent?.trim());
+      expect(headers).not.toContain("TL Approval");
+      expect(headers).toContain("HR Approval");
+      const requestRow = Array.from(
+        container.querySelectorAll<HTMLTableRowElement>(
+          ".requests-table tbody tr",
+        ),
+      ).find((row) => row.textContent?.includes(title));
+      const approvalCellIndex =
+        path === "/permissions" ? 6 : path === "/leaves" ? 5 : 4;
+      expect(
+        requestRow?.querySelectorAll("td")[approvalCellIndex]?.textContent,
+      ).toBe("Pending");
+
+      const filterButton = container.querySelector<HTMLButtonElement>(
+        'button[aria-label="Filter requests"]',
+      );
+      await act(async () => {
+        filterButton?.click();
+        await Promise.resolve();
+      });
+      expect(
+        container.querySelector(".request-filter-drawer")?.textContent,
+      ).not.toContain("TL Approval");
+      await act(async () => {
+        filterButton?.click();
+        await Promise.resolve();
+      });
+
+      await openRequest(title);
+
+      const fields = Array.from(
+        container.querySelectorAll<HTMLElement>(
+          ".request-detail-summary dt",
+        ),
+      );
+      const employeeNameLabel = fields.find(
+        (field) => field.textContent === "Employee Name",
+      );
+      const reportsToLabel = fields.find(
+        (field) => field.textContent === "Reports To",
+      );
+      expect(employeeNameLabel?.nextElementSibling?.textContent).toBe(
+        "Maya Chen",
+      );
+      const employeeIdLabel = fields.find(
+        (field) => field.textContent === "Employee ID",
+      );
+      expect(employeeIdLabel?.nextElementSibling?.textContent).toBe("ZeAI002");
+      expect(reportsToLabel?.nextElementSibling?.textContent).toBe(
+        "Gray Williams · ZeAI004",
+      );
+      expect(
+        Array.from(
+          container.querySelectorAll(
+            ".request-detail-approval__content strong",
+          ),
+        ).map((stage) => stage.textContent),
+      ).toEqual(["Requested", "HR"]);
+      expect(
+        Array.from(
+          container.querySelectorAll(".request-detail-approval"),
+        ).map((stage) =>
+          stage.classList.contains("is-pending")
+            ? "Pending"
+            : stage.classList.contains("is-complete")
+              ? "Approved"
+              : "Other",
+        ),
+      ).toEqual(["Approved", "Pending"]);
+      expect(
+        container.querySelector(".request-detail-approvals--tl-own ol"),
+      ).not.toBeNull();
+      expect(container.textContent).not.toContain("HR approval only");
+      expect(container.textContent).not.toContain("TL Approval");
+
+      if (path === "/permissions") {
+        await closeDetails();
+        const mismatchRow = Array.from(
+          container.querySelectorAll<HTMLTableRowElement>(
+            ".requests-table tbody tr",
+          ),
+        ).find((row) => row.textContent?.includes("Permission awaiting HR"));
+        expect(mismatchRow?.querySelector("td:nth-child(7)")?.textContent).toBe(
+          "Pending",
+        );
+        await openRequest("Permission awaiting HR");
+        expect(
+          container.querySelector(".request-details-card__header-actions .request-status")
+            ?.textContent,
+        ).toBe("Pending");
+        expect(
+          container.querySelector(
+            ".request-detail-approvals li.is-pending .request-detail-approval__content strong",
+          )?.textContent,
+        ).toBe("HR");
+
+        await closeDetails();
+        const approvedRow = Array.from(
+          container.querySelectorAll<HTMLTableRowElement>(
+            ".requests-table tbody tr",
+          ),
+        ).find((row) => row.textContent?.includes("Bank visit"));
+        expect(approvedRow?.querySelector("td:nth-child(7)")?.textContent).toBe(
+          "Approved",
+        );
+        await openRequest("Bank visit");
+        expect(
+          container.querySelector(".request-detail-approvals li.is-pending"),
+        ).toBeNull();
+        expect(
+          container.querySelector(".request-detail-approvals li.is-complete"),
+        ).not.toBeNull();
+        expect(
+          container.querySelector(".request-details-card__header-actions .request-status")
+            ?.textContent,
+        ).toBe("Approved");
+        expect(container.textContent).toContain("Approval completed by HR.");
+
+        await closeDetails();
+        const rejectedRow = Array.from(
+          container.querySelectorAll<HTMLTableRowElement>(
+            ".requests-table tbody tr",
+          ),
+        ).find((row) => row.textContent?.includes("Rejected permission"));
+        expect(rejectedRow?.querySelector("td:nth-child(7)")?.textContent).toBe(
+          "Rejected",
+        );
+        await openRequest("Rejected permission");
+        expect(
+          container.querySelector(".request-details-card__header-actions .request-status")
+            ?.textContent,
+        ).toBe("Rejected");
+        expect(
+          container.querySelector(".request-detail-approvals li.is-rejected"),
+        ).not.toBeNull();
+      }
+    },
+  );
 
   it("opens permission details without request cancellation actions", async () => {
     await renderGrid("/permissions");
@@ -515,11 +699,18 @@ describe("request detail views", () => {
   it.each([
     { path: "/leaves", title: "Family Function" },
     { path: "/leaves", title: "Medical appointment" },
-    { path: "/wfh", title: "Planned Work From Home" },
+    { path: "/wfh", title: "Planned Work From Home", status: "Approved" as const },
     { path: "/permissions", title: "Bank visit" },
   ])(
     "disables and fades both actions for an approved $path request",
-    async ({ path, title }) => {
+    async ({ path, title, status }) => {
+      if (status) {
+        requestServiceMock.getRequests.mockResolvedValue(
+          gridRequests.map((request) =>
+            request.title === title ? { ...request, status } : request,
+          ),
+        );
+      }
       await renderGrid(path);
       const editButton = container.querySelector<HTMLButtonElement>(
         `button[aria-label="Edit ${title}"]`,
@@ -575,7 +766,16 @@ describe("request detail views", () => {
       requestServiceMock.getRequests.mockResolvedValue(
         gridRequests.map((request) =>
           request.id === id
-            ? { ...request, teamLeadApproval, hrApproval }
+            ? {
+                ...request,
+                status:
+                  teamLeadApproval === "Rejected" ||
+                  hrApproval === "Rejected"
+                    ? "Rejected"
+                    : request.status,
+                teamLeadApproval,
+                hrApproval,
+              }
             : request,
         ),
       );

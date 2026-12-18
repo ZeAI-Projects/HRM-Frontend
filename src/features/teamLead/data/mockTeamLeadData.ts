@@ -1,9 +1,13 @@
 import { ROUTES } from "@/constants/routes";
 import { MOCK_ANNOUNCEMENTS } from "@/features/announcements/services/mockAnnouncementsData.js";
 import { getDemoRoleConfig } from "@/features/authentication/roles";
+import { MOCK_PAYROLL_SLIPS } from "@/features/payroll/services/mockPayrollData.js";
+import type { EmployeeRequest, RequestKind } from "@/features/requests/types/request.types";
 import {
   formatAnnouncementDisplayDate,
+  formatNotificationDate,
   getTodaysTeamBirthdays,
+  INITIAL_EMPLOYEE_REQUESTS,
 } from "@/services/api/endpoints";
 import type {
   AttendanceRangeKey,
@@ -39,164 +43,225 @@ export const INITIAL_TL_ATTENDANCE: AttendanceSessionState = {
   dailyAvgMinutesBase: 473, // 7h 53m
 };
 
-const TL_PERSONAL_RANGE_STATS: Record<AttendanceRangeKey, AttendanceRangeStats> = {
-  "5d": {
-    label: "Last 5 days",
-    bars: [
-      { label: "Mon, 02", hours: 7.7 },
-      { label: "Tue, 03", hours: 7.8 },
-      { label: "Wed, 04", hours: 8.2 },
-      { label: "Thu, 05", hours: 7.8 },
-      { label: "Fri, 06", hours: 0 },
-    ],
-    presentDays: 4,
-    onLeaveDays: 2,
-    absentDays: 0,
-    leaveSummaryText: "2(1)",
-    totalWorkdays: 6,
-    onTimeClockIns: 3,
-    onTimeTotal: 4,
-    summaryNote: "Four workdays completed; today's clock-in is pending.",
-  },
-  "3m": {
-    label: "Last 3 months",
-    bars: [
-      { label: "October", hours: 8.0 },
-      { label: "November", hours: 7.7 },
-      { label: "December", hours: 7.8 },
-    ],
-    presentDays: 58,
-    onLeaveDays: 2,
-    absentDays: 0,
-    leaveSummaryText: "2(1)",
-    totalWorkdays: 60,
-    onTimeClockIns: 56,
-    onTimeTotal: 60,
-    summaryNote: "Consistent 96.7% attendance across the last 3 months.",
-  },
-  "12m": {
-    label: "Last 12 months (Jan–Dec 2026)",
-    bars: [
-      { label: "Jan", hours: 8.0 },
-      { label: "Feb", hours: 7.9 },
-      { label: "Mar", hours: 8.1 },
-      { label: "Apr", hours: 7.8 },
-      { label: "May", hours: 7.8 },
-      { label: "Jun", hours: 7.9 },
-      { label: "Jul", hours: 8.1 },
-      { label: "Aug", hours: 8.0 },
-      { label: "Sep", hours: 8.2 },
-      { label: "Oct", hours: 7.9 },
-      { label: "Nov", hours: 7.7 },
-      { label: "Dec", hours: 7.8 },
-    ],
-    presentDays: 228,
-    onLeaveDays: 10,
-    absentDays: 2,
-    leaveSummaryText: "10(2)",
-    totalWorkdays: 240,
-    onTimeClockIns: 222,
-    onTimeTotal: 240,
-    summaryNote: "Annual attendance summary · 228 active workdays recorded",
-  },
-};
+const FIVE_DAY_HOURS = [7.7, 7.8, 8.2, 7.8, 0];
+const THREE_MONTH_HOURS = [8.0, 7.7, 7.8];
+const YEAR_HOURS = [8.0, 7.9, 8.1, 7.8, 7.8, 7.9, 8.1, 8.0, 8.2, 7.9, 7.7, 7.8];
+const DAY_PRESENT_COUNTS = [8, 10, 7, 11, 9];
+const MONTH_PRESENT_COUNTS = [11, 10, 9, 11, 10, 12, 9, 10, 11, 10, 9, 11];
+
+function lastDays(count: number, anchor: Date): Date[] {
+  const today = new Date(
+    anchor.getFullYear(),
+    anchor.getMonth(),
+    anchor.getDate(),
+  );
+  return Array.from({ length: count }, (_, index) => {
+    const date = new Date(today);
+    date.setDate(today.getDate() - count + index + 1);
+    return date;
+  });
+}
+
+function lastMonths(count: number, anchor: Date): Date[] {
+  return Array.from({ length: count }, (_, index) =>
+    new Date(anchor.getFullYear(), anchor.getMonth() - count + index + 1, 1),
+  );
+}
+
+function dayLabel(date: Date): string {
+  const weekday = date.toLocaleDateString("en-US", { weekday: "short" });
+  const day = date.toLocaleDateString("en-US", { day: "2-digit" });
+  return `${weekday} ${day}`;
+}
+
+function monthLabel(date: Date, options: Intl.DateTimeFormatOptions): string {
+  return date.toLocaleDateString("en-US", options);
+}
+
+function monthRangeLabel(count: number, months: Date[]): string {
+  const first = months[0];
+  const last = months[months.length - 1];
+  if (!first || !last) return `Last ${count} months`;
+
+  const firstLabel = monthLabel(first, { month: "short", year: "numeric" });
+  const lastLabel = monthLabel(last, { month: "short", year: "numeric" });
+  return `Last ${count} months (${firstLabel}–${lastLabel})`;
+}
+
+function getTlPersonalRangeStats(anchor: Date): Record<AttendanceRangeKey, AttendanceRangeStats> {
+  const days = lastDays(5, anchor);
+  const threeMonths = lastMonths(3, anchor);
+  const twelveMonths = lastMonths(12, anchor);
+
+  return {
+    "5d": {
+      label: "Last 5 days",
+      bars: days.map((date, index) => ({
+        label: dayLabel(date),
+        hours: FIVE_DAY_HOURS[index],
+      })),
+      presentDays: 4,
+      onLeaveDays: 2,
+      absentDays: 0,
+      leaveSummaryText: "2(1)",
+      totalWorkdays: 6,
+      onTimeClockIns: 3,
+      onTimeTotal: 4,
+      summaryNote: "Four workdays completed; today's clock-in is pending.",
+    },
+    "3m": {
+      label: monthRangeLabel(3, threeMonths),
+      bars: threeMonths.map((date, index) => ({
+        label: monthLabel(date, { month: "long" }),
+        hours: THREE_MONTH_HOURS[index],
+      })),
+      presentDays: 58,
+      onLeaveDays: 2,
+      absentDays: 0,
+      leaveSummaryText: "2(1)",
+      totalWorkdays: 60,
+      onTimeClockIns: 56,
+      onTimeTotal: 60,
+      summaryNote: "Attendance across the last 3 months, including this month.",
+    },
+    "12m": {
+      label: monthRangeLabel(12, twelveMonths),
+      bars: twelveMonths.map((date, index) => ({
+        label: monthLabel(date, { month: "short" }),
+        hours: YEAR_HOURS[index],
+      })),
+      presentDays: 228,
+      onLeaveDays: 10,
+      absentDays: 2,
+      leaveSummaryText: "10(2)",
+      totalWorkdays: 240,
+      onTimeClockIns: 222,
+      onTimeTotal: 240,
+      summaryNote: "Annual attendance summary · 228 active workdays recorded",
+    },
+  };
+}
+
+function getRequiredTlRequest(id: string, kind: RequestKind): EmployeeRequest {
+  const request = INITIAL_EMPLOYEE_REQUESTS.find(
+    (item) => item.id === id && item.kind === kind && item.status === "Approved",
+  );
+  if (!request) {
+    throw new Error(`Team Lead notification mock references missing approved ${kind} request "${id}".`);
+  }
+  return request;
+}
+
+const tlLeaveApprovedRequest = getRequiredTlRequest("leave-2", "leave");
+const tlPermissionApprovedRequest = getRequiredTlRequest("permission-2", "permission");
+const tlWfhApprovedRequest = getRequiredTlRequest("wfh-4", "wfh");
+const tlOctoberSalarySlip = MOCK_PAYROLL_SLIPS.find(
+  (slip) => slip.id === "october-2026" && slip.status === "Paid",
+);
+
+if (!tlOctoberSalarySlip) {
+  throw new Error("Team Lead notification mock references missing paid October 2026 payroll slip.");
+}
 
 export const INITIAL_TL_NOTIFICATIONS: NotificationItem[] = [
   {
     id: "tl-n1",
     title: "Leave Request Approved",
-    description: "A team member's leave request has been approved.",
-    time: "10 min ago",
+    description: "Arjun Nair · Personal appointment approved.",
+    time: "20 Jul 2026",
     read: false,
     route: `${ROUTES.LEAVES}/team-leave-1`,
     isTeamRequest: true,
   },
   {
     id: "tl-n2",
-    title: "Attendance Correction",
-    description: "Your attendance correction is pending.",
-    time: "30 min ago",
+    title: MOCK_ANNOUNCEMENTS[0].title,
+    description: `${MOCK_ANNOUNCEMENTS[0].author} · ${MOCK_ANNOUNCEMENTS[0].department} update.`,
+    time: formatNotificationDate(MOCK_ANNOUNCEMENTS[0].date),
     read: false,
-    route: ROUTES.TEAM_LEAD_DASHBOARD,
+    route: `${ROUTES.ANNOUNCEMENTS}/${MOCK_ANNOUNCEMENTS[0].id}`,
   },
   {
     id: "tl-n3",
-    title: "New Policy Published",
-    description: "A new company policy is available.",
-    time: "1 hour ago",
+    title: "Leave approved",
+    description: `${tlLeaveApprovedRequest.title} (${tlLeaveApprovedRequest.leaveType}) approved.`,
+    time: formatNotificationDate(tlLeaveApprovedRequest.startDate),
     read: false,
-    route: ROUTES.POLICIES,
+    route: `${ROUTES.LEAVES}/${encodeURIComponent(tlLeaveApprovedRequest.id)}`,
   },
   {
     id: "tl-n4",
-    title: "Team Announcement",
-    description: "A new announcement was shared.",
-    time: "2 hours ago",
+    title: MOCK_ANNOUNCEMENTS[1].title,
+    description: `${MOCK_ANNOUNCEMENTS[1].author} · Team event notice.`,
+    time: formatNotificationDate(MOCK_ANNOUNCEMENTS[1].date),
     read: false,
-    route: ROUTES.ANNOUNCEMENTS,
+    route: `${ROUTES.ANNOUNCEMENTS}/${MOCK_ANNOUNCEMENTS[1].id}`,
   },
   {
     id: "tl-n5",
     title: "Payslip Available",
-    description: "Your latest payslip is ready.",
-    time: "Yesterday",
+    description: `${tlOctoberSalarySlip.month} salary slip · ${tlOctoberSalarySlip.status}.`,
+    time: tlOctoberSalarySlip.payDate,
     read: false,
-    route: ROUTES.PAYROLL,
+    route: `${ROUTES.PAYROLL}?slipId=${encodeURIComponent(tlOctoberSalarySlip.id)}`,
   },
   {
     id: "tl-n6",
-    title: "Permission Requests Pending",
-    description: "4 team permission requests await review.",
-    time: "Yesterday",
+    title: "Permission approved",
+    description: `${tlPermissionApprovedRequest.title} (${tlPermissionApprovedRequest.hours}h) approved.`,
+    time: formatNotificationDate(tlPermissionApprovedRequest.startDate),
     read: false,
-    route: ROUTES.PERMISSIONS,
+    route: `${ROUTES.PERMISSIONS}/${encodeURIComponent(tlPermissionApprovedRequest.id)}`,
   },
   {
     id: "tl-n7",
-    title: "Feedback Cycle Reminder",
-    description: "5 team feedback entries awaiting completion.",
-    time: "2 days ago",
+    title: "Work from home approved",
+    description: `${tlWfhApprovedRequest.title} request approved.`,
+    time: formatNotificationDate(tlWfhApprovedRequest.startDate),
     read: false,
-    route: ROUTES.PERFORMANCE,
+    route: `${ROUTES.WFH}/${encodeURIComponent(tlWfhApprovedRequest.id)}`,
   },
   {
     id: "tl-n8",
-    title: "WFH Request Update",
-    description: "2 work from home requests submitted by your team.",
-    time: "3 days ago",
+    title: "WFH Review Pending",
+    description: "Devika Nair · Rest and recovery awaiting approval.",
+    time: "27 Dec 2025",
     read: false,
-    route: ROUTES.WFH,
+    route: `${ROUTES.WFH}/team-wfh-8`,
+    isTeamRequest: true,
   },
   {
     id: "tl-n9",
-    title: "Sprint Capacity Plan",
-    description: "Updated sprint allocation sheet uploaded.",
-    time: "4 days ago",
+    title: "Feedback Cycle Reminder",
+    description: "5 team feedback entries awaiting completion.",
+    time: "2 Nov 2026",
     read: false,
-    route: ROUTES.TEAM_LEAD_DIRECTORY,
+    route: `${ROUTES.PERFORMANCE}?tab=team`,
   },
   {
     id: "tl-n10",
-    title: "Monthly Town Hall",
-    description: "Join the company update on Friday, 13 Nov at 3:00 PM.",
-    time: "5 days ago",
+    title: "New Policy Published",
+    description: "Updated workplace leave guidelines available.",
+    time: "1 Nov 2026",
     read: false,
-    route: ROUTES.ANNOUNCEMENTS,
+    route: ROUTES.POLICIES,
   },
 ];
 
 export function buildTlPersonalRanges(
   attendance: AttendanceSessionState,
+  anchor: Date = new Date(),
 ): Record<AttendanceRangeKey, AttendanceRangeStats> {
   const todayHours = Number((attendance.todayMinutes / 60).toFixed(1));
-  const fiveDay = TL_PERSONAL_RANGE_STATS["5d"];
+  const personalRangeStats = getTlPersonalRangeStats(anchor);
+  const fiveDay = personalRangeStats["5d"];
   const isDone =
     attendance.status === "checked-out" ||
     attendance.status === "checked-in" ||
     attendance.status === "on-break";
 
   return {
-    ...TL_PERSONAL_RANGE_STATS,
+    ...personalRangeStats,
     "5d": {
       ...fiveDay,
       bars: fiveDay.bars.map((bar, idx) =>
@@ -270,47 +335,45 @@ export function buildTlPersonalSnapshot(
   };
 }
 
-export const TEAM_ATTENDANCE_RANGES: Record<
-  AttendanceRangeKey,
-  TeamAttendanceSeries
-> = {
-  "5d": {
-    label: "Last 5 days",
-    xAxisLabel: "Day of week",
-    maxValue: 12,
-    bars: [
-      { label: "Mon", presentCount: 8 },
-      { label: "Tue", presentCount: 10 },
-      { label: "Wed", presentCount: 7 },
-      { label: "Thu", presentCount: 11 },
-      { label: "Fri", presentCount: 9 },
-    ],
-  },
-  "3m": {
-    label: "Last 3 months",
-    xAxisLabel: "Month",
-    maxValue: 12,
-    bars: [
-      { label: "Jul", presentCount: 10 },
-      { label: "Aug", presentCount: 11 },
-      { label: "Sep", presentCount: 9 },
-      { label: "Oct", presentCount: 11 },
-      { label: "Nov", presentCount: 10 },
-    ],
-  },
-  "12m": {
-    label: "Last 12 months",
-    xAxisLabel: "Period",
-    maxValue: 12,
-    bars: [
-      { label: "Q1", presentCount: 11 },
-      { label: "Q2", presentCount: 10 },
-      { label: "Q3", presentCount: 9 },
-      { label: "Oct", presentCount: 11 },
-      { label: "Nov", presentCount: 10 },
-    ],
-  },
-};
+export function buildTeamAttendanceRanges(
+  anchor: Date = new Date(),
+): Record<AttendanceRangeKey, TeamAttendanceSeries> {
+  const days = lastDays(5, anchor);
+  const threeMonths = lastMonths(3, anchor);
+  const twelveMonths = lastMonths(12, anchor);
+
+  return {
+    "5d": {
+      label: "Last 5 days",
+      xAxisLabel: "Day",
+      maxValue: 12,
+      bars: days.map((date, index) => ({
+        label: dayLabel(date),
+        presentCount: DAY_PRESENT_COUNTS[index],
+      })),
+    },
+    "3m": {
+      label: monthRangeLabel(3, threeMonths),
+      xAxisLabel: "Month",
+      maxValue: 12,
+      bars: threeMonths.map((date, index) => ({
+        label: monthLabel(date, { month: "short" }),
+        presentCount: MONTH_PRESENT_COUNTS[index],
+      })),
+    },
+    "12m": {
+      label: monthRangeLabel(12, twelveMonths),
+      xAxisLabel: "Month",
+      maxValue: 12,
+      bars: twelveMonths.map((date, index) => ({
+        label: monthLabel(date, { month: "short" }),
+        presentCount: MONTH_PRESENT_COUNTS[index],
+      })),
+    },
+  };
+}
+
+export const TEAM_ATTENDANCE_RANGES = buildTeamAttendanceRanges();
 
 export const TEAM_AVAILABILITY_DAYS: TeamAvailabilityDay[] = [
   {

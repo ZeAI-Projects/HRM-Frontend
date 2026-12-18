@@ -77,6 +77,17 @@ describe("Team Lead Performance routes and UI integration", () => {
 
     expect(container.textContent).toContain("Performance Dashboard");
     expect(container.textContent).toContain("OVERALL PERFORMANCE PERCENTAGE");
+    const currentMonth = new Date().toLocaleDateString("en-US", {
+      month: "short",
+    });
+    const lastTrendColumn = () =>
+      container.querySelector(
+        ".performance-dashboard__trend-plot .performance-dashboard__trend-column:last-child",
+      );
+    expect(lastTrendColumn()?.getAttribute("aria-label")).toContain(
+      currentMonth,
+    );
+    expect(container.textContent).toContain("Latest Feedback");
     expect(
       container.querySelector('[role="tab"][aria-selected="true"]')?.textContent,
     ).toBe("My Dashboard");
@@ -88,6 +99,59 @@ describe("Team Lead Performance routes and UI integration", () => {
     expect(container.textContent).toContain("PERFORMANCE PERCENTAGE");
     expect(container.textContent).toContain("PRODUCTIVITY PERCENTAGE");
     expect(container.textContent).toContain("ATTENDANCE PERCENTAGE");
+    expect(lastTrendColumn()?.getAttribute("aria-label")).toContain(
+      currentMonth,
+    );
+    expect(container.textContent).not.toContain("Latest Feedback");
+    const octTrendBar = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(
+        ".performance-dashboard__trend-plot .performance-dashboard__trend-column",
+      ),
+    ).find((bar) => (bar.getAttribute("aria-label") ?? "").startsWith("Oct 2026:"));
+    expect(octTrendBar).toBeTruthy();
+    await act(async () => {
+      octTrendBar?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+      await Promise.resolve();
+    });
+    const trendTooltipText =
+      container.querySelector("#performance-trend-tooltip")?.textContent ?? "";
+    expect(trendTooltipText).toContain("Attendance & Punctuality");
+    expect(trendTooltipText).toContain("Production / Delivery");
+    expect(trendTooltipText).toContain("Quality");
+    expect(trendTooltipText).toContain("Team Lead Review");
+    expect(trendTooltipText).toContain("HR Review");
+    const miniChart = container.querySelector<SVGSVGElement>(
+      ".tl-perf-card .performance-dashboard__mini-chart",
+    );
+    const firstPoint = miniChart?.querySelector<SVGGElement>('[role="button"]');
+    expect(firstPoint).toBeTruthy();
+    await act(async () => {
+      firstPoint?.dispatchEvent(
+        new MouseEvent("mouseover", { bubbles: true }),
+      );
+      await Promise.resolve();
+    });
+    const compareAnchor = container.querySelector<HTMLElement>(
+      ".tl-perf-card .tl-perf-compare-anchor",
+    );
+    expect(compareAnchor?.style.bottom).toContain("%");
+    expect(compareAnchor?.style.top).toBe("");
+    const compareTooltip = container.querySelector<HTMLElement>(
+      ".tl-perf-card .tl-perf-compare",
+    );
+    expect(compareTooltip).toBeTruthy();
+    await act(async () => {
+      miniChart?.dispatchEvent(
+        new MouseEvent("mouseleave", {
+          bubbles: false,
+          relatedTarget: compareTooltip,
+        }),
+      );
+      await Promise.resolve();
+    });
+    expect(
+      container.querySelector(".tl-perf-card .tl-perf-compare"),
+    ).toBeTruthy();
     clickButton("My Dashboard");
     expect(
       container.querySelector('[role="tab"][aria-selected="true"]')?.textContent,
@@ -144,6 +208,40 @@ describe("Team Lead Performance routes and UI integration", () => {
 
     expect(modal!.textContent).toContain("Team Lead Feedback");
     expect(modal!.textContent).toContain("Pending HR Review");
+    expect(
+      modal!.querySelectorAll(
+        ".feedback-flow__line-segment.feedback-status--completed",
+      ),
+    ).toHaveLength(2);
+  });
+
+  it("opens the selected employee's pending feedback form from Team Directory", async () => {
+    signInAs("team-lead");
+    await renderAt(ROUTES.TEAM_LEAD_DIRECTORY);
+
+    const actionButton = container.querySelector<HTMLButtonElement>(
+      ".tl-kebab-btn",
+    );
+    expect(actionButton).toBeTruthy();
+    await act(async () => {
+      actionButton!.click();
+      await Promise.resolve();
+    });
+
+    const raiseFeedbackButton = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".tl-action-menu__btn"),
+    ).find((button) => button.textContent?.trim() === "Raise Feedback");
+    expect(raiseFeedbackButton).toBeTruthy();
+    await act(async () => {
+      raiseFeedbackButton!.click();
+      await new Promise((resolve) => setTimeout(resolve, 80));
+    });
+
+    expect(window.location.pathname).toBe(ROUTES.PERFORMANCE);
+    const modal = document.body.querySelector(".performance-feedback-modal");
+    expect(modal?.textContent).toContain("Arjun Nair");
+    expect(modal?.textContent).toContain("ZeAI005");
+    expect(modal?.querySelector("form.tl-perf-form")).toBeTruthy();
   });
 
   it("opens My Performance by default and allows switching to Team Performance", async () => {

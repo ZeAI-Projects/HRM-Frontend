@@ -281,7 +281,6 @@ function TeamDashboard({ period, members, reviews }: {
   const attendancePct = Math.round(
     average(done.filter((r) => keys.includes(r.month)).map((r) => r.attendancePct)),
   );
-  const featured = latestRows[0];
   const cards = [
     {
       title: "Attendance & Punctuality",
@@ -379,13 +378,6 @@ function TeamDashboard({ period, members, reviews }: {
           </div>
         ))}
       </section>
-      <LatestFeedback
-        subtitle={`Review month: ${latest.label} ${latest.year} · ${featured.memberName}.`}
-        items={[
-          { role: "TEAM LEAD", stage: featured.teamLead },
-          { role: "HR", stage: featured.hr },
-        ]}
-      />
     </>
   );
 }

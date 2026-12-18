@@ -50,7 +50,14 @@ export function TeamLeadPerformancePage() {
   const [params] = useSearchParams();
   const location = useLocation();
   const user = useAppSelector((s) => s.auth.session.user);
-  const linked = location.state as { memberId?: string; memberName?: string } | null;
+  const linked = location.state as {
+    action?: string;
+    memberId?: string;
+    memberName?: string;
+  } | null;
+  const linkedMemberId = linked?.memberId;
+  const linkedMemberName = linked?.memberName;
+  const shouldRaiseFeedback = linked?.action === "raise-feedback";
   const isTeam = params.get("tab") === "team" || Boolean(linked?.memberId);
   const [reviews, setReviews] = useState<TeamReview[]>([]);
   const [own, setOwn] = useState<TeamLeadOwnReview[]>([]);
@@ -65,12 +72,31 @@ export function TeamLeadPerformancePage() {
         if (!active) return;
         setReviews(team.reviews);
         setOwn(ownReviews);
+        if (shouldRaiseFeedback && linkedMemberId) {
+          const pendingReview = team.reviews.find(
+            (review) =>
+              review.memberId === linkedMemberId &&
+              review.teamLead.status === "Pending",
+          );
+          if (pendingReview) {
+            setOpenReview(pendingReview);
+          } else {
+            setError(
+              `No pending feedback form is available for ${linkedMemberName ?? "this team member"}.`,
+            );
+          }
+        }
       })
       .catch(() => active && setError("Unable to load performance reviews."));
     return () => {
       active = false;
     };
-  }, [user.name]);
+  }, [
+    linkedMemberId,
+    linkedMemberName,
+    shouldRaiseFeedback,
+    user.name,
+  ]);
 
   const completedCount = reviews.filter((r) => r.teamLead.status === "Completed").length;
   const pendingCount = reviews.filter((r) => r.teamLead.status === "Pending").length;

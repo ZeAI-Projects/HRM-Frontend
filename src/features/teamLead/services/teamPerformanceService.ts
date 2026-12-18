@@ -74,9 +74,9 @@ export function monthKey(month: PerformanceMonth): string {
   return `${month.year}-${String(MONTH_INDEX.indexOf(month.label) + 1).padStart(2, "0")}`;
 }
 
-/** Twelve completed months ending October 2026, as shown in the designs. */
-function baseMonths(): PerformanceMonth[] {
-  return getPerformanceDashboard("12", new Date(2026, 9, 1)).months;
+/** Rolling twelve-month window ending in the current month. */
+function baseMonths(referenceDate = new Date()): PerformanceMonth[] {
+  return getPerformanceDashboard("12", referenceDate).months;
 }
 
 function completed(reviewer: string, score: number, max: number): PerformanceReviewStage {
@@ -175,7 +175,7 @@ export const teamPerformanceService = {
   },
 
   async getOwnReviews(): Promise<TeamLeadOwnReview[]> {
-    // May–Oct 2026 values total the percentages on screen 51.
+    // Keep deterministic leadership scores for each month in the rolling window.
     const cycle: TeamLeadOwnReview["scores"][] = [
       [6, 3, 2.5, 1.5, 2.6],
       [6.5, 3.2, 2.4, 2, 2.5],
@@ -191,13 +191,6 @@ export const teamPerformanceService = {
       scores: cycle[i % cycle.length],
       hr: completed(HR_REVIEWER, cycle[i % cycle.length][4], 3),
     }));
-    history.push({
-      month: "2026-11",
-      workingDays: "29/30",
-      attendancePct: 95,
-      scores: [7, 3, 3, 2, 2.5],
-      hr: { status: "Pending" },
-    });
     return history.reverse();
   },
 };

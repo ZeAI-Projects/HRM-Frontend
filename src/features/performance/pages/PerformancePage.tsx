@@ -541,7 +541,9 @@ export function TrendChart({
     ? []
     : details
       ? details.rows
-      : activeTooltipMonth.label === "Oct" && activeTooltipMonth.year === 2026
+      : activeTooltipMonth.label === "Oct" &&
+          activeTooltipMonth.year === 2026 &&
+          breakdown.length > 0
       ? breakdown
       : [
           {
@@ -747,6 +749,7 @@ export function BreakdownCard({
     series: "attendance" | "punctuality" | "delivery" | "quality";
   } | null>(null);
   const chartWidth = 400;
+  const chartHeight = 176;
   const chartTop = 16;
   const chartBottom = 134;
   const chartLeft = 34;
@@ -761,6 +764,15 @@ export function BreakdownCard({
   const linePath = smoothLinePath(chartPoints(lineValuesForPath));
   const areaPath = `${linePath} L ${chartRight} ${chartBottom} L ${chartLeft} ${chartBottom} Z`;
   const activeMonth = activePoint ? months[activePoint.index] : null;
+  const activePointY = !activePoint
+    ? chartTop
+    : activePoint.series === "punctuality"
+      ? yForValue((lineValues ?? values)[activePoint.index] ?? 0)
+      : yForValue(values[activePoint.index] ?? 0);
+  const anchorLeftPct = activePoint ? (xForIndex(activePoint.index) / chartWidth) * 100 : 50;
+  const anchorBottomPct = activePoint
+    ? ((chartHeight - activePointY) / chartHeight) * 100
+    : 50;
   const tooltipId = `performance-${averageLabel}-tooltip`;
   const isActive = (series: NonNullable<typeof activePoint>["series"], index: number) =>
     activePoint?.series === series && activePoint.index === index;
@@ -770,15 +782,17 @@ export function BreakdownCard({
   ) => setActivePoint({ index, series });
 
   return (
-    <article className="performance-dashboard__breakdown card">
+    <article
+      className="performance-dashboard__breakdown card"
+      onMouseLeave={() => setActivePoint(null)}
+    >
       <SectionHeading icon={icon} title={title} subtitle={subtitle} />
       <div className="performance-dashboard__mini-chart-wrap">
         <svg
           className="performance-dashboard__mini-chart"
-          viewBox={`0 0 ${chartWidth} 176`}
+          viewBox={`0 0 ${chartWidth} ${chartHeight}`}
           role="group"
           aria-label={`${title} monthly scores: ${months.map((month, index) => `${month.label} ${values[index]}`).join(", ")}${lineValues ? `; Punctuality scores: ${months.map((month, index) => `${month.label} ${lineValues[index]}`).join(", ")}` : ""}`}
-          onMouseLeave={() => setActivePoint(null)}
           onBlur={(event) => {
             if (
               !(event.relatedTarget instanceof Node) ||
@@ -964,7 +978,8 @@ export function BreakdownCard({
               id={tooltipId}
               role="tooltip"
               style={{
-                left: `${Math.min(54, Math.max(2, Math.round((xForIndex(activePoint.index) / chartWidth) * 100) - 22))}%`,
+                left: `clamp(4px, calc(${anchorLeftPct.toFixed(2)}% - 123px), calc(100% - 250px))`,
+                bottom: `calc(${Math.max(8, Math.min(92, Number(anchorBottomPct.toFixed(2))))}% - 4px)`,
               }}
             >
               {renderTooltip(activeMonth, activePoint.index)}
@@ -1509,7 +1524,6 @@ export function FeedbackFlow({
   teamLead: PerformanceReviewStage;
   hr: PerformanceReviewStage;
 }) {
-  const stages = [teamLead, hr];
   const overallStatus =
     teamLead.status === "Completed" && hr.status === "Completed"
       ? "Completed"
@@ -1533,7 +1547,7 @@ export function FeedbackFlow({
     <div className="feedback-flow-card">
       <div className="feedback-flow">
         <div className="feedback-flow__line" aria-hidden="true">
-          {stages.map((stage, index) => (
+          {[teamLead, teamLead].map((stage, index) => (
             <span
               className={`${feedbackStatusClass(stage.status)} feedback-flow__line-segment`}
               key={`${stage.status}-${index}`}

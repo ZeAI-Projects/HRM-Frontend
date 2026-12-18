@@ -768,10 +768,22 @@ tr.row-clickable:focus-visible {
   outline-offset: -2px;
 }
 
+/* Performance forms and feedback view modals: allow inline scrolling without visible scrollbars */
+:is(.app-shell--employee, .app-shell--team-lead)
+  :is(.performance-feedback-modal, .tl-perf-form textarea) {
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+:is(.app-shell--employee, .app-shell--team-lead) .performance-feedback-modal::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead) .tl-perf-form textarea::-webkit-scrollbar {
+  display: none;
+}
+
 /* Popup cards: keep scrolling inside the card and show a slim scrollbar so it is clearly scrollable */
 :is(.app-shell--employee, .app-shell--team-lead)
   :is(
-    .performance-feedback-modal,
     .ijp-modal__body,
     .policies-modal__content,
     .request-details-card,
@@ -785,7 +797,6 @@ tr.row-clickable:focus-visible {
   -ms-overflow-style: auto;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .performance-feedback-modal::-webkit-scrollbar,
 :is(.app-shell--employee, .app-shell--team-lead) .ijp-modal__body::-webkit-scrollbar,
 :is(.app-shell--employee, .app-shell--team-lead) .policies-modal__content::-webkit-scrollbar,
 :is(.app-shell--employee, .app-shell--team-lead) .request-details-card::-webkit-scrollbar,
@@ -796,7 +807,6 @@ tr.row-clickable:focus-visible {
   width: 8px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .performance-feedback-modal::-webkit-scrollbar-thumb,
 :is(.app-shell--employee, .app-shell--team-lead) .ijp-modal__body::-webkit-scrollbar-thumb,
 :is(.app-shell--employee, .app-shell--team-lead) .policies-modal__content::-webkit-scrollbar-thumb,
 :is(.app-shell--employee, .app-shell--team-lead) .request-details-card::-webkit-scrollbar-thumb,

@@ -200,6 +200,45 @@ describe("Employee Permissions & WFH corrections", () => {
     expect(wfhStart.value).toBe("");
   });
 
+  it("keeps WFH actions enabled while the request status is pending", async () => {
+    vi.mocked(requestService.getRequests).mockResolvedValueOnce([
+      {
+        ...MOCK_REQUESTS[1],
+        status: "Pending",
+        teamLeadApproval: "Approved",
+        hrApproval: "Pending",
+      },
+    ]);
+
+    await act(async () => {
+      root.render(
+        <Provider store={store}>
+          <MemoryRouter initialEntries={["/wfh"]}>
+            <Routes>
+              <Route
+                path="/wfh"
+                element={<RequestsPage kind="wfh" />}
+              />
+            </Routes>
+          </MemoryRouter>
+        </Provider>,
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(
+      container.querySelector<HTMLButtonElement>(
+        'button[aria-label="Edit Internet maintenance"]',
+      )?.disabled,
+    ).toBe(false);
+    expect(
+      container.querySelector<HTMLButtonElement>(
+        'button[aria-label="Delete Internet maintenance"]',
+      )?.disabled,
+    ).toBe(false);
+  });
+
   it("renders Duration Hours as a text input and validates 0.25-hour increments only", () => {
     act(() => {
       root.render(

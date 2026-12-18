@@ -277,7 +277,7 @@ describe("Team Lead dashboard, team directory, and resource profile", () => {
     expect(window.location.search).toBe("?tab=team");
   });
 
-  it("renders Team Directory grid, filters, project popover, kebab actions, and read-only Resource Profile", async () => {
+  it("renders Team Directory grid, hover project list, kebab actions, and read-only Resource Profile", async () => {
     signInAs("team-lead");
     await renderAt("/team-lead/dashboard");
 
@@ -303,16 +303,14 @@ describe("Team Lead dashboard, team directory, and resource profile", () => {
     ).toBe("Showing 1 - 10 of 90 Employees");
 
     // Multi-project popover
-    const multiProjectBtn = container.querySelector<HTMLButtonElement>(
+    const multiProjectTrigger = container.querySelector<HTMLElement>(
       ".tl-project-trigger",
     );
-    await act(async () => {
-      multiProjectBtn?.click();
-      await Promise.resolve();
-    });
-    expect(container.querySelector(".tl-project-popover")?.textContent).toContain(
-      "LabX",
-    );
+    expect(multiProjectTrigger).toBeTruthy();
+    expect(multiProjectTrigger?.getAttribute("aria-expanded")).toBeNull();
+    expect(
+      container.querySelector(".tl-project-popover")?.textContent,
+    ).toContain("LabX");
 
     // Kebab row action menu (exact 5 actions from 17_TL)
     const kebabBtn =

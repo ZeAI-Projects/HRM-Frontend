@@ -1,4 +1,5 @@
 import type { EmployeeRequest } from "@/features/requests/types/request.types";
+import { getTeamLeadOwnRequestHrApproval } from "@/features/requests/approvalUtils";
 
 export function filterPermissionRequests(
   requests: EmployeeRequest[],
@@ -7,6 +8,7 @@ export function filterPermissionRequests(
   endDate: string,
   tlApproval: string,
   hrApproval: string,
+  isTeamLeadOwnRequest = false,
 ): EmployeeRequest[] {
   const normalizedSearch = search.trim().toLowerCase();
   return requests.filter((request) => {
@@ -20,7 +22,11 @@ export function filterPermissionRequests(
     const matchesEnd = !endDate || request.startDate <= endDate;
     const matchesTl =
       tlApproval === "all" || request.teamLeadApproval === tlApproval;
-    const matchesHr = hrApproval === "all" || request.hrApproval === hrApproval;
+    const effectiveHrApproval = isTeamLeadOwnRequest
+      ? getTeamLeadOwnRequestHrApproval(request)
+      : request.hrApproval;
+    const matchesHr =
+      hrApproval === "all" || effectiveHrApproval === hrApproval;
     return (
       matchesSearch && matchesStart && matchesEnd && matchesTl && matchesHr
     );

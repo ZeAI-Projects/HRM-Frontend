@@ -496,4 +496,77 @@ describe("employee notification targets", () => {
       ),
     ).toBe(true);
   });
+
+  it("routes Team Lead notifications to specific announcements, payslip details, and TL own approved request details", async () => {
+    vi.spyOn(requestService, "getRequests").mockImplementation(async () =>
+      API_ENDPOINTS.requests.getAll.mockResponse(),
+    );
+    signInAs("team-lead");
+    await renderAppAt("/team-lead/dashboard");
+    await flushPromises();
+
+    async function clickTlNotificationByTitle(title: string) {
+      await act(async () => {
+        container
+          .querySelector<HTMLButtonElement>('button[aria-label="Notifications"]')
+          ?.click();
+        await Promise.resolve();
+      });
+      const target = Array.from(
+        container.querySelectorAll<HTMLButtonElement>(".notif-popover__item"),
+      ).find((item) => item.textContent?.includes(title));
+      expect(target).toBeDefined();
+      await act(async () => {
+        target?.click();
+        await Promise.resolve();
+      });
+      await flushPromises();
+    }
+
+    // 1. TL announcement notification follows Employee announcement scroll & highlight behavior
+    await clickTlNotificationByTitle(MOCK_ANNOUNCEMENTS[1].title);
+    expect(window.location.pathname).toBe(
+      `/announcements/${MOCK_ANNOUNCEMENTS[1].id}`,
+    );
+    expect(container.querySelectorAll(".announcement-card").length).toBe(
+      MOCK_ANNOUNCEMENTS.length,
+    );
+    expect(
+      container
+        .querySelector(`#announcement-${MOCK_ANNOUNCEMENTS[1].id}`)
+        ?.classList.contains("is-highlighted"),
+    ).toBe(true);
+
+    // 2. TL Payslip Available notification opens the specific October 2026 payslip details view
+    await clickTlNotificationByTitle("Payslip Available");
+    expect(window.location.pathname).toBe("/payroll");
+    expect(window.location.search).toBe("?slipId=october-2026");
+    expect(container.textContent).toContain("Salary Slip");
+    expect(container.textContent).toContain("October 2026");
+    expect(container.textContent).toContain("Net Pay");
+
+    // 3. TL's own approved Leave notification opens exact Leave Details dialog for TL
+    await clickTlNotificationByTitle("Leave approved");
+    expect(window.location.pathname).toBe("/leaves/leave-2");
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
+      "Medical appointment",
+    );
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
+      "Maya Chen",
+    );
+
+    // 4. TL's own approved Permission notification opens exact Permission Details dialog for TL
+    await clickTlNotificationByTitle("Permission approved");
+    expect(window.location.pathname).toBe("/permissions/permission-2");
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
+      "Family commitment",
+    );
+
+    // 5. TL's own approved WFH notification opens exact WFH Details dialog for TL
+    await clickTlNotificationByTitle("Work from home approved");
+    expect(window.location.pathname).toBe("/wfh/wfh-4");
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain(
+      "Bank visit",
+    );
+  });
 });
