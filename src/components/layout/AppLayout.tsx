@@ -28,11 +28,33 @@ import "./AppLayout.css";
 import "@/styles/row-popup.css";
 import "@/styles/grid-consistency.css";
 
+interface NavMenuItem {
+  label: string;
+  route: string;
+  /** Opens a side menu (to the left) instead of navigating. */
+  children?: { label: string; route: string; matches?: string[] }[];
+}
+
 interface NavMenuGroup {
   id: string;
   label: string;
-  items: { label: string; route: string }[];
+  items: NavMenuItem[];
 }
+
+/** HR Manager: General > Configurations side menu. */
+const CONFIGURATION_ITEMS = [
+  { label: "Announcements", route: ROUTES.CONFIGURATIONS_ANNOUNCEMENTS },
+  { label: "Finance & Payroll", route: ROUTES.CONFIGURATIONS_FINANCE_PAYROLL },
+  { label: "Policies", route: ROUTES.CONFIGURATIONS_POLICIES },
+  // Shift configuration is reached from the Shift tab on this page, so it has no menu entry.
+  {
+    label: "Holidays",
+    route: ROUTES.CONFIGURATIONS_HOLIDAYS,
+    matches: [ROUTES.CONFIGURATIONS_SHIFTS],
+  },
+  { label: "Activity Monitoring", route: ROUTES.CONFIGURATIONS_ACTIVITY_MONITORING },
+  { label: "Manage Fields", route: ROUTES.CONFIGURATIONS_MANAGE_FIELDS },
+];
 
 const NAV_GROUPS: NavMenuGroup[] = [
   {
@@ -88,6 +110,8 @@ export function AppLayout() {
   );
 
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  // Route of the dropdown item whose side menu is open (Configurations).
+  const [openSub, setOpenSub] = useState<string | null>(null);
   const [notifOpen, setNotifOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
@@ -104,6 +128,7 @@ export function AppLayout() {
     function handleOutside(e: MouseEvent) {
       if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
         setOpenMenu(null);
+        setOpenSub(null);
         setNotifOpen(false);
         setUserMenuOpen(false);
       }
@@ -136,7 +161,11 @@ export function AppLayout() {
         ...group,
         items: [
           ...group.items.slice(0, 4),
-          { label: "Configurations", route: ROUTES.CONFIGURATIONS },
+          {
+            label: "Configurations",
+            route: ROUTES.CONFIGURATIONS,
+            children: CONFIGURATION_ITEMS,
+          },
           ...group.items.slice(4),
         ],
       };
@@ -150,6 +179,7 @@ export function AppLayout() {
 
   function handleNavigate(route: string) {
     setOpenMenu(null);
+    setOpenSub(null);
     setNotifOpen(false);
     setUserMenuOpen(false);
     navigate(route);
@@ -212,6 +242,7 @@ export function AppLayout() {
                     onClick={() => {
                       setNotifOpen(false);
                       setUserMenuOpen(false);
+                      setOpenSub(null);
                       setOpenMenu(isOpen ? null : group.id);
                     }}
                   >
@@ -225,19 +256,74 @@ export function AppLayout() {
                       role="menu"
                       aria-label={group.label}
                     >
-                      {group.items.map((item) => (
-                        <button
-                          key={item.route}
-                          type="button"
-                          role="menuitem"
-                          className={`app-nav__dropdown-btn ${
-                            location.pathname === item.route ? "is-active" : ""
-                          }`}
-                          onClick={() => handleNavigate(item.route)}
-                        >
-                          <span>{item.label}</span>
-                        </button>
-                      ))}
+                      {group.items.map((item) =>
+                        item.children ? (
+                          <div
+                            key={item.route}
+                            className="app-nav__sub"
+                            onMouseEnter={() => setOpenSub(item.route)}
+                            onMouseLeave={() => setOpenSub(null)}
+                          >
+                            <button
+                              type="button"
+                              role="menuitem"
+                              aria-haspopup="menu"
+                              aria-expanded={openSub === item.route}
+                              className={`app-nav__dropdown-btn ${
+                                openSub === item.route ||
+                                location.pathname.startsWith(item.route)
+                                  ? "is-active"
+                                  : ""
+                              }`}
+                              onClick={() => setOpenSub(item.route)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Escape") setOpenSub(null);
+                              }}
+                            >
+                              <span>{item.label}</span>
+                            </button>
+
+                            {openSub === item.route && (
+                              <div className="app-nav__flyout">
+                                <div
+                                  className="app-nav__flyout-panel"
+                                  role="menu"
+                                  aria-label={item.label}
+                                >
+                                  {item.children.map((child) => (
+                                    <button
+                                      key={child.route}
+                                      type="button"
+                                      role="menuitem"
+                                      className={`app-nav__dropdown-btn ${
+                                        location.pathname === child.route ||
+                                        child.matches?.includes(location.pathname)
+                                          ? "is-active"
+                                          : ""
+                                      }`}
+                                      onClick={() => handleNavigate(child.route)}
+                                    >
+                                      <span>{child.label}</span>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <button
+                            key={item.route}
+                            type="button"
+                            role="menuitem"
+                            className={`app-nav__dropdown-btn ${
+                              location.pathname === item.route ? "is-active" : ""
+                            }`}
+                            onClick={() => handleNavigate(item.route)}
+                          >
+                            <span>{item.label}</span>
+                          </button>
+                        ),
+                      )}
                     </div>
                   )}
                 </div>

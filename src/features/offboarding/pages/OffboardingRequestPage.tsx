@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { ChangeEvent, FormEvent } from "react";
+import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { CalendarIcon, CheckIcon, PlusIcon } from "@/assets/icons";
 import { StatusBanner } from "@/components/common/StatusBanner";
@@ -39,7 +39,12 @@ type OffboardingDialog =
   | "revoked"
   | null;
 
-export function OffboardingRequestPage() {
+interface OffboardingRequestPageProps {
+  /** HR Manager: the Team / My Offboarding tab strip, shown under the heading. */
+  tabs?: ReactNode;
+}
+
+export function OffboardingRequestPage({ tabs }: OffboardingRequestPageProps = {}) {
   const navigate = useNavigate();
   const user = useAppSelector((state) => state.auth.session.user);
   const work = DEMO_ROLE_WORK_INFO[user.role];
@@ -245,6 +250,8 @@ export function OffboardingRequestPage() {
           </button>
         )}
       </header>
+
+      {tabs}
 
       <section
         className="offboarding-employee-summary card"

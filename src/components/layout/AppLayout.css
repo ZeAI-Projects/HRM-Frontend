@@ -103,8 +103,40 @@
   border: 1px solid var(--color-border-input);
   border-radius: 12px;
   box-shadow: var(--shadow-popover);
-  overflow: hidden;
+  overflow: visible; /* the Configurations side menu opens outside the dropdown */
   z-index: 120;
+  animation: fadeDown 0.14s ease-out;
+}
+
+.app-nav__dropdown > .app-nav__dropdown-btn:first-child {
+  border-radius: 11px 11px 0 0;
+}
+
+.app-nav__dropdown > .app-nav__dropdown-btn:last-child,
+.app-nav__dropdown > .app-nav__sub:last-child > .app-nav__dropdown-btn {
+  border-radius: 0 0 11px 11px;
+}
+
+/* General > Configurations: side menu opening to the left of the dropdown. */
+.app-nav__sub {
+  position: relative;
+}
+
+.app-nav__flyout {
+  position: absolute;
+  top: -1px;
+  right: 100%;
+  padding-right: 6px; /* bridges the gap so hover is not lost */
+  z-index: 130;
+}
+
+.app-nav__flyout-panel {
+  min-width: 200px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-input);
+  border-radius: 12px;
+  box-shadow: var(--shadow-popover);
+  overflow: hidden;
   animation: fadeDown 0.14s ease-out;
 }
 
@@ -136,6 +168,16 @@
 }
 
 .app-nav__dropdown-btn:last-child {
+  border-bottom: none;
+}
+
+/* The Configurations row sits inside .app-nav__sub, so it is its wrapper's only child and
+   lost its divider to the :last-child rule above. Put the line back (unless it is the last row). */
+.app-nav__dropdown > .app-nav__sub > .app-nav__dropdown-btn {
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.app-nav__dropdown > .app-nav__sub:last-child > .app-nav__dropdown-btn {
   border-bottom: none;
 }
 

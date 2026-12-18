@@ -31,7 +31,15 @@ export const ROUTES = {
   POLICIES: "/policies",
   HOLIDAYS: "/holidays",
   CONFIGURATIONS: "/configurations",
+  CONFIGURATIONS_ANNOUNCEMENTS: "/configurations/announcements",
+  CONFIGURATIONS_FINANCE_PAYROLL: "/configurations/finance-payroll",
+  CONFIGURATIONS_POLICIES: "/configurations/policies",
+  CONFIGURATIONS_SHIFTS: "/configurations/shifts",
+  CONFIGURATIONS_HOLIDAYS: "/configurations/holidays",
+  CONFIGURATIONS_ACTIVITY_MONITORING: "/configurations/activity-monitoring",
+  CONFIGURATIONS_MANAGE_FIELDS: "/configurations/manage-fields",
   OFFBOARDING: "/offboarding",
+  OFFBOARDING_TEAM_REQUEST: "/offboarding/team/:requestId",
   PROFILE: "/profile",
 } as const;
 
@@ -40,3 +48,7 @@ export type AppRoute = (typeof ROUTES)[keyof typeof ROUTES];
 /** HR Executive: team status view for one training programme. */
 export const trainingTeamPath = (programId: string) =>
   `/recruitment/training/${encodeURIComponent(programId)}/team`;
+
+/** HR Manager: review one team member's offboarding request. */
+export const teamOffboardingRequestPath = (requestId: string) =>
+  `/offboarding/team/${encodeURIComponent(requestId)}`;

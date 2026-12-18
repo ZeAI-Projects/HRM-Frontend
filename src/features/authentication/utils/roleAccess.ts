@@ -10,3 +10,14 @@ export const HR_WORKSPACE_ROLES: readonly UserRole[] = ["hr_executive", "hr_mana
 export function hasHrWorkspace(role?: UserRole): boolean {
   return role !== undefined && HR_WORKSPACE_ROLES.includes(role);
 }
+
+/**
+ * Roles that get the Configuration menu (Finance & Payroll, Shift and Holiday configuration)
+ * and the Team Payroll tab. HR Manager only: HR Executive keeps the shared HR workspace
+ * but cannot manage payroll or organisation settings.
+ */
+export const CONFIGURATION_ROLES: readonly UserRole[] = ["hr_manager"];
+
+export function hasConfigurationAccess(role?: UserRole): boolean {
+  return role !== undefined && CONFIGURATION_ROLES.includes(role);
+}

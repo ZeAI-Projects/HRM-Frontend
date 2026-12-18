@@ -1,18 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { rowActivationProps } from "@/utils/rowActivation";
 import { ArrowLeftIcon } from "@/assets/icons";
-import { FirstIcon, LastIcon, NextIcon, PrevIcon } from "../../recruitment/ijp/components/icons";
+import { hasConfigurationAccess } from "@/features/authentication/utils/roleAccess";
+import { useAppSelector } from "@/hooks/useAppSelector";
+import CreatePayslipPage from "../components/CreatePayslipPage";
 import PayrollFilterPopover from "../components/PayrollFilterPopover";
+import PayrollPagination from "../components/PayrollPagination";
 import PayrollSummaryCard from "../components/PayrollSummaryCard";
 import SalarySlipDetailsPage from "../components/SalarySlipDetailsPage";
+import TeamPayrollPanel from "../components/TeamPayrollPanel";
 import {
+  COMPANY_NAME,
   DEFAULT_FINANCIAL_YEAR,
   FINANCIAL_YEARS,
   MOCK_PAYROLL_SLIPS,
+  MOCK_TEAM_PAYROLL,
 } from "../services/mockPayrollData";
 import {
   filterPayrollSlips,
+  formatDisplayDate,
+  formatRupees,
   paginatePayrollSlips,
+  recordToSlipDetails,
+  summarizeTeamPayroll,
 } from "../utils/payrollUtils";
 import "../styles/payroll.css";
 
@@ -41,6 +51,15 @@ function sortPayrollSlips(slips, sort) {
 }
 
 export default function FinancePayrollPage({ onBack }) {
+  const role = useAppSelector((state) => state.auth.session.user.role);
+  // Team Payroll (review, edit, create payslips) is HR Manager only.
+  const canManageTeamPayroll = hasConfigurationAccess(role);
+  const [activeTab, setActiveTab] = useState("my");
+  const [teamRecords, setTeamRecords] = useState(MOCK_TEAM_PAYROLL);
+  // Which team screen is open: { id, mode: "view" | "edit" }, or creating a payslip.
+  const [teamSlip, setTeamSlip] = useState(null);
+  const [creating, setCreating] = useState(false);
+  const [notice, setNotice] = useState("");
   const [selectedSlip, setSelectedSlip] = useState(null);
   const [financialYear, setFinancialYear] = useState(DEFAULT_FINANCIAL_YEAR);
   const [searchTerm, setSearchTerm] = useState("");
@@ -114,6 +133,98 @@ export default function FinancePayrollPage({ onBack }) {
     setFilterOpen(false);
   }
 
+  const showTeam = canManageTeamPayroll && activeTab === "team";
+  const teamSummary = useMemo(
+    () => summarizeTeamPayroll(teamRecords),
+    [teamRecords],
+  );
+
+  function changeTab(tab) {
+    setActiveTab(tab);
+    setNotice("");
+    setFilterOpen(false);
+  }
+
+  function applySlipEdit(id, changes) {
+    setTeamRecords((records) =>
+      records.map((record) =>
+        record.id === id
+          ? {
+              ...record,
+              earnings: changes.earnings,
+              deductions: changes.deductions,
+              bankName: changes.bankName,
+              payableDays: changes.daysPaid,
+            }
+          : record,
+      ),
+    );
+    const record = teamRecords.find((item) => item.id === id);
+    setNotice(`Salary slip updated for ${record?.employeeName ?? "employee"}.`);
+    setTeamSlip(null);
+  }
+
+  function createPayslip(payslip) {
+    const { employee } = payslip;
+    setTeamRecords((records) => [
+      {
+        id: `payroll-${employee.employeeId.toLowerCase()}-${payslip.period
+          .toLowerCase()
+          .replace(" ", "-")}`,
+        employeeId: employee.employeeId,
+        employeeName: employee.employeeName,
+        email: employee.email,
+        domain: employee.domain,
+        role: employee.role,
+        joiningDate: employee.joiningDate,
+        bankName: payslip.bankName,
+        period: payslip.period,
+        payDate: payslip.payDate,
+        totalDays: payslip.totalDays,
+        payableDays: payslip.payableDays,
+        earnings: payslip.earnings,
+        deductions: payslip.deductions,
+        status: "Pending",
+        attention: "None",
+      },
+      ...records,
+    ]);
+    setNotice(
+      `Payslip for ${employee.employeeName} (${payslip.period}) was created.`,
+    );
+    setCreating(false);
+  }
+
+  if (creating && canManageTeamPayroll) {
+    return (
+      <CreatePayslipPage
+        existingRecords={teamRecords}
+        onBack={() => setCreating(false)}
+        onCreate={createPayslip}
+      />
+    );
+  }
+
+  const openTeamRecord = teamSlip
+    ? teamRecords.find((record) => record.id === teamSlip.id)
+    : null;
+  if (openTeamRecord && canManageTeamPayroll) {
+    return (
+      <SalarySlipDetailsPage
+        // Remount when switching record or mode so the edit draft starts fresh.
+        key={`${openTeamRecord.id}-${teamSlip.mode}`}
+        mode={teamSlip.mode}
+        slip={{
+          month: openTeamRecord.period,
+          payDate: formatDisplayDate(openTeamRecord.payDate),
+        }}
+        details={recordToSlipDetails(openTeamRecord, COMPANY_NAME)}
+        onBack={() => setTeamSlip(null)}
+        onApply={(changes) => applySlipEdit(openTeamRecord.id, changes)}
+      />
+    );
+  }
+
   if (selectedSlip) {
     return (
       <SalarySlipDetailsPage
@@ -153,25 +264,125 @@ export default function FinancePayrollPage({ onBack }) {
         </label>
       </header>
 
-      <section className="payroll-summary-grid" aria-label="Payroll overview">
-        <PayrollSummaryCard
-          icon="slips"
-          label="Available Salary Slips"
-          value="10"
-          caption="For this financial year"
-        />
-        <PayrollSummaryCard
-          icon="latest"
-          label="Latest Available Slip"
-          value="October 2026"
-        />
-        <PayrollSummaryCard
-          icon="next"
-          label="Next Payrun"
-          value="30 Nov 2026"
-        />
-      </section>
+      {showTeam ? (
+        <section
+          className="payroll-summary-grid payroll-summary-grid--team"
+          aria-label="Team payroll overview"
+        >
+          <PayrollSummaryCard
+            icon="team"
+            label="Employee Count"
+            value={teamSummary.employeeCount}
+            caption="Employees on payroll"
+          />
+          <PayrollSummaryCard
+            icon="gross"
+            label="Total Gross Pay"
+            value={formatRupees(teamSummary.gross)}
+            caption="Before deductions"
+          />
+          <PayrollSummaryCard
+            icon="deductions"
+            label="Total Deductions"
+            value={formatRupees(teamSummary.deductions)}
+            caption="Tax, loans and other"
+          />
+          <PayrollSummaryCard
+            icon="net"
+            label="Total Net Pay"
+            value={formatRupees(teamSummary.net)}
+            caption="Payable to employees"
+          />
+        </section>
+      ) : (
+        <section className="payroll-summary-grid" aria-label="Payroll overview">
+          <PayrollSummaryCard
+            icon="slips"
+            label="Available Salary Slips"
+            value="10"
+            caption="For this financial year"
+          />
+          <PayrollSummaryCard
+            icon="latest"
+            label="Latest Available Slip"
+            value="October 2026"
+          />
+          <PayrollSummaryCard
+            icon="next"
+            label="Next Payrun"
+            value="30 Nov 2026"
+          />
+        </section>
+      )}
 
+      {canManageTeamPayroll && (
+        <div className="payroll-tabs-row">
+          <div className="payroll-tabs" role="tablist" aria-label="Payroll views">
+            {[
+              ["my", "My Payroll"],
+              ["team", "Team Payroll"],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                id={`payroll-tab-${key}`}
+                aria-selected={activeTab === key}
+                aria-controls="payroll-tabpanel"
+                tabIndex={activeTab === key ? 0 : -1}
+                className={activeTab === key ? "is-active" : undefined}
+                onClick={() => changeTab(key)}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+                    changeTab(key === "my" ? "team" : "my");
+                    event.preventDefault();
+                  }
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {showTeam && (
+            <button
+              type="button"
+              className="payroll-btn payroll-btn--primary payroll-tabs-row__create"
+              onClick={() => {
+                setNotice("");
+                setCreating(true);
+              }}
+            >
+              Create
+            </button>
+          )}
+        </div>
+      )}
+
+      {notice && (
+        <p className="payroll-notice" role="status">
+          <span>{notice}</span>
+          <button
+            type="button"
+            aria-label="Dismiss message"
+            onClick={() => setNotice("")}
+          >
+            ×
+          </button>
+        </p>
+      )}
+
+      <div
+        id="payroll-tabpanel"
+        role={canManageTeamPayroll ? "tabpanel" : undefined}
+        aria-labelledby={canManageTeamPayroll ? `payroll-tab-${activeTab}` : undefined}
+      >
+      {showTeam ? (
+        <TeamPayrollPanel
+          records={teamRecords}
+          onView={(record) => setTeamSlip({ id: record.id, mode: "view" })}
+          onEdit={(record) => setTeamSlip({ id: record.id, mode: "edit" })}
+        />
+      ) : (
       <section className="payroll-list" aria-labelledby="payroll-list-title">
         <header className="payroll-list__header">
           <div>
@@ -322,59 +533,16 @@ export default function FinancePayrollPage({ onBack }) {
           <p>
             Showing {firstSlip} - {lastSlip} of {sortedSlips.length} slips
           </p>
-          <nav className="payroll-pagination" aria-label="Salary slips pages">
-            <button
-              type="button"
-              aria-label="First page"
-              className="payroll-pagination__icon"
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage(1)}
-            >
-              <FirstIcon />
-            </button>
-            <button
-              type="button"
-              aria-label="Previous page"
-              className="payroll-pagination__icon"
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage((page) => page - 1)}
-            >
-              <PrevIcon />
-            </button>
-            {Array.from({ length: totalPages }, (_, index) => index + 1).map(
-              (page) => (
-                <button
-                  type="button"
-                  key={page}
-                  aria-current={currentPage === page ? "page" : undefined}
-                  className={currentPage === page ? "is-current" : undefined}
-                  onClick={() => setCurrentPage(page)}
-                >
-                  {page}
-                </button>
-              ),
-            )}
-            <button
-              type="button"
-              aria-label="Next page"
-              className="payroll-pagination__icon"
-              disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage((page) => page + 1)}
-            >
-              <NextIcon />
-            </button>
-            <button
-              type="button"
-              aria-label="Last page"
-              className="payroll-pagination__icon"
-              disabled={currentPage === totalPages}
-              onClick={() => setCurrentPage(totalPages)}
-            >
-              <LastIcon />
-            </button>
-          </nav>
+          <PayrollPagination
+            page={currentPage}
+            totalPages={totalPages}
+            label="Salary slips pages"
+            onChange={setCurrentPage}
+          />
         </footer>
       </section>
+      )}
+      </div>
     </div>
   );
 }

@@ -23,11 +23,15 @@ import { TeamTrainingStatusPage, TrainingPage } from "@/features/recruitment/tra
 import OnboardingPage from "@/features/recruitment/onboarding/pages/OnboardingPage";
 import { AnnouncementsPage } from "@/features/announcements";
 import { HolidaysPage } from "@/features/holidays";
+import { ConfigurationPage } from "@/features/configuration";
 import { PoliciesPage } from "@/features/policies";
 import { FinancePayrollPage } from "@/features/payroll";
+import { ActivityMonitoringPage } from "@/features/activityMonitoring";
+import { ManageFieldsPage } from "@/features/manageFields";
 import { MyProfilePage } from "@/features/profile";
 import { buildRoleProfile } from "@/features/profile/utils/roleProfile";
-import { OffboardingRequestPage } from "@/features/offboarding/pages/OffboardingRequestPage";
+import { OffboardingPage } from "@/features/offboarding/pages/OffboardingPage";
+import { TeamOffboardingRequestPage } from "@/features/offboarding/pages/TeamOffboardingRequestPage";
 import { ComingSoonPage } from "@/components/common/ComingSoonPage";
 import { RequestDetailsPage } from "@/features/requests/pages/RequestDetailsPage";
 import { RequestFormPage } from "@/features/requests/pages/RequestFormPage";
@@ -103,6 +107,12 @@ function InternalJobPostingRoute() {
   );
 }
 
+// Announcements: every role reads them; only the HR Manager creates, edits and deletes.
+function AnnouncementsRoute() {
+  const role = useAppSelector((s) => s.auth.session.user.role);
+  return <AnnouncementsPage canManage={role === "hr_manager"} />;
+}
+
 function JobReferralsRoute() {
   const onBack = useModuleBack();
   const role = useAppSelector((s) => s.auth.session.user.role);
@@ -163,9 +173,31 @@ function HolidaysRoute() {
   return <HolidaysPage onBack={onBack} />;
 }
 
+/** HR Manager: Shift + Holiday configuration share one page; the route picks the tab. */
+function ConfigurationRoute({ tab }: { tab: "shift" | "holiday" }) {
+  const onBack = useModuleBack();
+  const navigate = useNavigate();
+  return (
+    <ConfigurationPage
+      initialTab={tab}
+      onBack={onBack}
+      onTabChange={(next: "shift" | "holiday") =>
+        navigate(
+          next === "holiday"
+            ? ROUTES.CONFIGURATIONS_HOLIDAYS
+            : ROUTES.CONFIGURATIONS_SHIFTS,
+          { replace: true },
+        )
+      }
+    />
+  );
+}
+
 function PoliciesRoute() {
   const onBack = useModuleBack();
-  return <PoliciesPage onBack={onBack} />;
+  const role = useAppSelector((s) => s.auth.session.user.role);
+  // Everyone reads policies; only the HR Manager adds, edits and deletes them.
+  return <PoliciesPage onBack={onBack} canManage={role === "hr_manager"} />;
 }
 
 function PayrollRoute() {
@@ -205,6 +237,16 @@ const DETAIL_ROUTES: Array<{
     kind: "wfh",
   },
 ];
+
+function ActivityMonitoringRoute() {
+  const onBack = useModuleBack();
+  return <ActivityMonitoringPage onBack={onBack} />;
+}
+
+function ManageFieldsRoute() {
+  const onBack = useModuleBack();
+  return <ManageFieldsPage onBack={onBack} />;
+}
 
 function AppRoutes() {
   const isAuthenticated = useAppSelector((s) => s.auth.session.isAuthenticated);
@@ -381,7 +423,7 @@ function AppRoutes() {
               </RequireRole>
             }
           />
-          <Route path={ROUTES.ANNOUNCEMENTS} element={<AnnouncementsPage />} />
+          <Route path={ROUTES.ANNOUNCEMENTS} element={<AnnouncementsRoute />} />
           <Route path={ROUTES.PAYROLL} element={<PayrollRoute />} />
           <Route path={ROUTES.POLICIES} element={<PoliciesRoute />} />
           <Route path={ROUTES.HOLIDAYS} element={<HolidaysRoute />} />
@@ -393,9 +435,76 @@ function AppRoutes() {
               </RequireRole>
             }
           />
+          {/* HR Manager: General > Configurations > Announcements opens the announcements page with create / edit / delete. */}
           <Route
-            path={ROUTES.OFFBOARDING}
-            element={<OffboardingRequestPage />}
+            path={ROUTES.CONFIGURATIONS_ANNOUNCEMENTS}
+            element={
+              <RequireRole role="hr_manager">
+                <AnnouncementsPage canManage />
+              </RequireRole>
+            }
+          />
+          {/* HR Manager: other pages opened from the General > Configurations menu. */}
+          <Route
+            path={ROUTES.CONFIGURATIONS_SHIFTS}
+            element={
+              <RequireRole role="hr_manager">
+                <ConfigurationRoute tab="shift" />
+              </RequireRole>
+            }
+          />
+          <Route
+            path={ROUTES.CONFIGURATIONS_HOLIDAYS}
+            element={
+              <RequireRole role="hr_manager">
+                <ConfigurationRoute tab="holiday" />
+              </RequireRole>
+            }
+          />
+          {/* General > Configurations > Finance & Payroll opens the same page as General > Finance & Payroll (My + Team Payroll tabs). */}
+          <Route
+            path={ROUTES.CONFIGURATIONS_FINANCE_PAYROLL}
+            element={
+              <RequireRole role="hr_manager">
+                <PayrollRoute />
+              </RequireRole>
+            }
+          />
+          {/* General > Configurations > Policies opens the same policies page with add / edit / delete. */}
+          <Route
+            path={ROUTES.CONFIGURATIONS_POLICIES}
+            element={
+              <RequireRole role="hr_manager">
+                <PoliciesRoute />
+              </RequireRole>
+            }
+          />
+          {/* HR Manager: General > Configurations > Activity Monitoring / Manage Fields. */}
+          <Route
+            path={ROUTES.CONFIGURATIONS_ACTIVITY_MONITORING}
+            element={
+              <RequireRole role="hr_manager">
+                <ActivityMonitoringRoute />
+              </RequireRole>
+            }
+          />
+          <Route
+            path={ROUTES.CONFIGURATIONS_MANAGE_FIELDS}
+            element={
+              <RequireRole role="hr_manager">
+                <ManageFieldsRoute />
+              </RequireRole>
+            }
+          />
+          {/* Off-boarding: everyone gets "My Offboarding"; the HR Manager also gets the Team Offboarding grid + review page. */}
+          <Route path={ROUTES.OFFBOARDING} element={<OffboardingPage />} />
+          <Route
+            path={ROUTES.OFFBOARDING_TEAM_REQUEST}
+            element={
+              <RequireRole role="hr_manager">
+                <TeamOffboardingRequestPage />
+              </RequireRole>
+            }
           />
           <Route path={ROUTES.PROFILE} element={<ProfileRoute />} />
         </Route>

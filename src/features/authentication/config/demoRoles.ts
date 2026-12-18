@@ -52,7 +52,7 @@ export const DEMO_ROLE_USERS: Record<UserRole, AuthUser> = {
 
 /**
  * Work details (domain / designation / reporting line) for roles whose screens should show
- * their own identity instead of the default employee mock. Name, ID and email come from
+ * their own identity instead of the default employee mock (HR Executive, HR Manager). Name, ID and email come from
  * DEMO_ROLE_USERS above, so changing a user there flows through to these screens.
  */
 export const DEMO_ROLE_WORK_INFO: Partial<
@@ -62,6 +62,13 @@ export const DEMO_ROLE_WORK_INFO: Partial<
     domain: "Human Resources",
     designation: "HR Executive",
     reportsTo: DEMO_ROLE_USERS.hr_manager.name,
+  },
+  // HR Manager (Gray Williams, ZeAI004): profile, salary slip and offboarding show their own
+  // identity. They report to the Super Admin.
+  hr_manager: {
+    domain: "Human Resources",
+    designation: "HR Manager",
+    reportsTo: DEMO_ROLE_USERS.super_admin.name,
   },
 };
 

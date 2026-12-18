@@ -53,6 +53,69 @@ export default function PayrollSummaryCard({ icon, label, value, caption }) {
         />
       </>
     ),
+    team: (
+      <>
+        <circle
+          cx="9"
+          cy="8.5"
+          r="3.25"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        />
+        <path
+          d="M3.5 19.5c.4-3.2 2.6-5 5.5-5s5.1 1.8 5.5 5M15.5 5.6a3.25 3.25 0 0 1 0 5.8M17.5 14.9c1.7.6 2.8 2.1 3 4.6"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      </>
+    ),
+    gross: (
+      <path
+        d="m5 12.5 4.5 4.5L19 7.5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    ),
+    deductions: (
+      <>
+        <rect
+          x="4"
+          y="5"
+          width="16"
+          height="15"
+          rx="2"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        />
+        <path
+          d="M8 3.5v3M16 3.5v3M4 9.5h16M8 13h3M8 16h6"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      </>
+    ),
+    net: (
+      <>
+        <circle
+          cx="12"
+          cy="12"
+          r="8.5"
+          stroke="currentColor"
+          strokeWidth="1.6"
+        />
+        <path
+          d="M12 7v5l3.25 2"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </>
+    ),
   }[icon];
 
   return (
