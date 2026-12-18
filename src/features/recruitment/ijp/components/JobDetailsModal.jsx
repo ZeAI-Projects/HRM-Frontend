@@ -4,9 +4,22 @@ import useAsync from '../hooks/useAsync';
 import { fetchJobPosting } from '../services/ijpApi';
 import { formatDate } from '../utils/formatters';
 
+const DEFAULT_NOTE =
+  'Your name, employee ID, email, skills, and certificates will be included in the application.';
+
 /** Design 44. Fetches the full posting (description, responsibilities, requirements). */
-export default function JobDetailsModal({ job, onClose, onApply, actionLabel = 'Apply Now' }) {
-  const { data, loading, error, retry } = useAsync(({ signal }) => fetchJobPosting(job.id, { signal }), job.id);
+export default function JobDetailsModal({
+  job,
+  onClose,
+  onApply,
+  actionLabel = 'Apply Now',
+  preloaded = false,
+  note = DEFAULT_NOTE,
+}) {
+  const { data, loading, error, retry } = useAsync(
+    ({ signal }) => (preloaded ? Promise.resolve(job) : fetchJobPosting(job.id, { signal })),
+    `${job.id}:${preloaded}`,
+  );
   const d = data ? { ...job, ...data } : job;
 
   return (
@@ -43,7 +56,7 @@ export default function JobDetailsModal({ job, onClose, onApply, actionLabel = '
           {d.description && <Section title="About the role"><p className="ijp-text">{d.description}</p></Section>}
           {d.responsibilities?.length > 0 && <Section title="Key responsibilities"><BulletList items={d.responsibilities} /></Section>}
           {d.requirements?.length > 0 && <Section title="Requirements"><BulletList items={d.requirements} /></Section>}
-          <p className="ijp-note">Your name, employee ID, email, skills, and certificates will be included in the application.</p>
+          {note && <p className="ijp-note">{note}</p>}
         </>
       )}
     </Modal>

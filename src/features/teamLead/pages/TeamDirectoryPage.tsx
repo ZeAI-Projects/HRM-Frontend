@@ -5,6 +5,7 @@ import { PaginationControls } from "@/components/common/PaginationControls";
 import { SortableTableHeader } from "@/components/common/SortableTableHeader";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { ROUTES } from "@/constants/routes";
+import { getDashboardRouteForRole } from "@/features/authentication/roles";
 import { ClockedStatusPill } from "@/features/teamLead/components/ClockedStatusPill";
 import {
   TeamDirectoryActionMenu,
@@ -100,11 +101,22 @@ function resolveFeedbackForMember(
     : { status: "Pending", teamLead: "Pending", hr: "Not sent" };
 }
 
-export function TeamDirectoryPage() {
+export function TeamDirectoryPage({
+  mode = "team-lead",
+}: {
+  mode?: "team-lead" | "hr";
+} = {}) {
+  const isHrMode = mode === "hr";
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
   const user = useAppSelector((s) => s.auth.session.user);
+  const directoryRoute = isHrMode
+    ? ROUTES.TEAM_DIRECTORY
+    : ROUTES.TEAM_LEAD_DIRECTORY;
+  const backRoute = isHrMode
+    ? getDashboardRouteForRole(user.demoRole)
+    : ROUTES.TEAM_LEAD_DASHBOARD;
   const userName = user.name;
   const { directory, directoryLoading, error } = useAppSelector(
     (s) => s.teamLead,
@@ -371,6 +383,12 @@ export function TeamDirectoryPage() {
   ) {
     setOpenActionMemberId(null);
     if (action.id === "raise-feedback") {
+      if (isHrMode) {
+        navigate(`${ROUTES.PERFORMANCE}?tab=team`, {
+          state: { memberName: member.name },
+        });
+        return;
+      }
       void openMemberFeedbackForm(member);
       return;
     }
@@ -388,8 +406,8 @@ export function TeamDirectoryPage() {
     <div className="tl-directory-page">
       <header className="tl-page-header">
         <PageBackButton
-          to={ROUTES.TEAM_LEAD_DASHBOARD}
-          ariaLabel="Back to Team Lead Dashboard"
+          to={backRoute}
+          ariaLabel={isHrMode ? "Back to Dashboard" : "Back to Team Lead Dashboard"}
         />
         <div>
           <h1>Team Directory</h1>
@@ -537,7 +555,7 @@ export function TeamDirectoryPage() {
                           type="button"
                           className="tl-emp-cell-btn"
                           onClick={() =>
-                            navigate(`${ROUTES.TEAM_LEAD_DIRECTORY}/${member.id}`)
+                            navigate(`${directoryRoute}/${member.id}`)
                           }
                         >
                           <strong>{member.name}</strong>

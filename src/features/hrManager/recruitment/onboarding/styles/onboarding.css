@@ -1,0 +1,174 @@
+/* Onboarding / Probation grid. Card, title, search, filter and buttons come from the shared IJP styles. */
+.onboarding-page__header {
+  margin-bottom: 32px;
+}
+
+/* Add / Upload / Export: IJP pill buttons, right-aligned above the card title. */
+.onboarding-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.onboarding-action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 108px;
+}
+
+.onboarding-file-input {
+  display: none;
+}
+
+.onboarding-notice {
+  margin: 14px 0 0;
+  padding: 9px 14px;
+  border: 1px solid #b7ebc6;
+  border-radius: 8px;
+  background: #eaf8ee;
+  color: #187a4a;
+  font-size: 13px;
+}
+
+.onboarding-notice.is-error {
+  border-color: #fecdca;
+  background: #fef3f2;
+  color: var(--ijp-danger);
+}
+
+/* Table: IJP sizes (header 42px / 11.5px, rows 43px / 13px). */
+.onboarding-table {
+  min-width: 720px;
+}
+
+.onboarding-table tbody td.onboarding-id {
+  color: var(--ijp-head);
+  font-weight: 700;
+}
+
+.onboarding-empty {
+  height: 120px !important;
+  text-align: center;
+  color: var(--ijp-muted);
+}
+
+/* Status pills: same size as the HR pills used in the IJP application tables. */
+.onboarding-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 132px; /* one fixed size for every status, so the column lines up */
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.onboarding-status i {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.onboarding-status--pending {
+  background: #fff1d6;
+  color: #b7791f;
+}
+
+.onboarding-status--complete {
+  background: #e1f6e8;
+  color: #12803c;
+}
+
+.onboarding-status--completed {
+  background: #e7f1ff;
+  color: #2f70c8;
+}
+
+.onboarding-status--extended {
+  background: #fde4e1;
+  color: #b42318;
+}
+
+.onboarding-status--under-probation,
+.onboarding-status--yet-to-start {
+  background: #f0e7ff;
+  color: #7038df;
+}
+
+.onboarding-modal .ijp-modal__body {
+  padding-bottom: 26px;
+}
+
+.onboarding-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.onboarding-modal .ijp-modal__footer {
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+[data-theme="dark"] .onboarding-notice {
+  border-color: #1f5a37;
+  background: #12301f;
+  color: #5bd68a;
+}
+
+[data-theme="dark"] .onboarding-notice.is-error {
+  border-color: #6b2a24;
+  background: #3a1714;
+  color: #ff8f85;
+}
+
+[data-theme="dark"] .onboarding-table tbody td.onboarding-id {
+  color: #ece6ff;
+}
+
+[data-theme="dark"] .onboarding-status--pending {
+  background: #3b2e10;
+  color: #f6c453;
+}
+
+[data-theme="dark"] .onboarding-status--complete {
+  background: #12301f;
+  color: #5bd68a;
+}
+
+[data-theme="dark"] .onboarding-status--completed {
+  background: #172b45;
+  color: #83b9ff;
+}
+
+[data-theme="dark"] .onboarding-status--extended {
+  background: #3a1714;
+  color: #ff8f85;
+}
+
+[data-theme="dark"] .onboarding-status--under-probation,
+[data-theme="dark"] .onboarding-status--yet-to-start {
+  background: #2b2247;
+  color: #c0a3ff;
+}
+
+@media (max-width: 700px) {
+  .onboarding-actions {
+    justify-content: flex-start;
+  }
+
+  .onboarding-form {
+    grid-template-columns: 1fr;
+  }
+}

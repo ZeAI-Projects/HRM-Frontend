@@ -1,3 +1,6 @@
 import type { ComponentType } from "react";
 
-export const TrainingPage: ComponentType<{ onBack?: () => void }>;
+export const TrainingPage: ComponentType<{
+  onBack?: () => void;
+  onViewTeam?: (program: { id: string; title: string }) => void;
+}>;

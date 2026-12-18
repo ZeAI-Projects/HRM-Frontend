@@ -5,7 +5,12 @@ import PolicyDocumentIcon from "./PolicyDocumentIcon";
 // Sample PDF served from /public until real policy files are available.
 const SAMPLE_POLICY_PDF = "/sample-policy.pdf";
 
-export default function PolicyDetailsModal({ policy, onClose }) {
+export default function PolicyDetailsModal({
+  policy,
+  onClose,
+  canManage = false,
+  onEdit,
+}) {
   const titleId = useId();
   const closeButtonRef = useRef(null);
 
@@ -41,15 +46,26 @@ export default function PolicyDetailsModal({ policy, onClose }) {
       >
         <header className="policies-modal__header">
           <h2 id={titleId}>{policy.title}</h2>
-          <button
-            ref={closeButtonRef}
-            className="policies-modal__close"
-            type="button"
-            aria-label="Close policy details"
-            onClick={onClose}
-          >
-            <CloseIcon />
-          </button>
+          <div className="policies-modal__header-actions">
+            {canManage && (
+              <button
+                type="button"
+                className="policies-modal__edit"
+                onClick={onEdit}
+              >
+                Edit
+              </button>
+            )}
+            <button
+              ref={closeButtonRef}
+              className="policies-modal__close"
+              type="button"
+              aria-label="Close policy details"
+              onClick={onClose}
+            >
+              <CloseIcon />
+            </button>
+          </div>
         </header>
 
         <div className="policies-modal__content">
@@ -70,7 +86,7 @@ export default function PolicyDetailsModal({ policy, onClose }) {
                 <a
                   className="policy-document"
                   key={document.id}
-                  href={SAMPLE_POLICY_PDF}
+                  href={document.url || SAMPLE_POLICY_PDF}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`Open ${document.name} in a new tab`}

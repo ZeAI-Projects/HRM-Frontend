@@ -1,3 +1,9 @@
+import { sanitizeHtml } from "@/features/hrManager/announcements/utils/richText";
+import {
+  EditIcon,
+  TrashIcon,
+} from "@/features/hrManager/announcements/components/announcementIcons";
+
 function formatAnnouncementDate(date) {
   return new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
@@ -10,7 +16,10 @@ function formatAnnouncementDate(date) {
 export default function AnnouncementCard({
   announcement,
   highlighted = false,
+  onEdit,
+  onDelete,
 }) {
+  const canManage = Boolean(onEdit || onDelete);
   return (
     <article
       id={`announcement-${announcement.id}`}
@@ -28,9 +37,33 @@ export default function AnnouncementCard({
             <span>{announcement.department}</span>
           </div>
         </div>
-        <time className="announcement-card__date" dateTime={announcement.date}>
-          {formatAnnouncementDate(announcement.date)}
-        </time>
+        <div className="announcement-card__meta">
+          <time className="announcement-card__date" dateTime={announcement.date}>
+            {formatAnnouncementDate(announcement.date)}
+          </time>
+          {canManage && (
+            <span className="announcement-card__actions">
+              <button
+                type="button"
+                className="announcement-card__action"
+                aria-label={`Edit ${announcement.title}`}
+                title="Edit"
+                onClick={() => onEdit?.(announcement)}
+              >
+                <EditIcon width={16} height={16} />
+              </button>
+              <button
+                type="button"
+                className="announcement-card__action announcement-card__action--danger"
+                aria-label={`Delete ${announcement.title}`}
+                title="Delete"
+                onClick={() => onDelete?.(announcement)}
+              >
+                <TrashIcon width={16} height={16} />
+              </button>
+            </span>
+          )}
+        </div>
       </header>
 
       <div className="announcement-card__body">
@@ -38,10 +71,19 @@ export default function AnnouncementCard({
           <span className="announcement-card__bullet" aria-hidden="true" />
           {announcement.title}
         </h2>
-        <p className="announcement-card__description">
-          {announcement.description}
-        </p>
-        {announcement.details?.length > 0 && (
+        {announcement.descriptionHtml ? (
+          <div
+            className="announcement-card__richtext ann-richtext"
+            dangerouslySetInnerHTML={{
+              __html: sanitizeHtml(announcement.descriptionHtml),
+            }}
+          />
+        ) : (
+          <p className="announcement-card__description">
+            {announcement.description}
+          </p>
+        )}
+        {!announcement.descriptionHtml && announcement.details?.length > 0 && (
           <ul className="announcement-card__details">
             {announcement.details.map((detail) => (
               <li key={detail}>{detail}</li>

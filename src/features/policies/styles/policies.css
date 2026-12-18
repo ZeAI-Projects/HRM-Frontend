@@ -456,3 +456,524 @@ a.policy-document:focus-visible {
   background: var(--color-surface-subtle);
   border-color: var(--color-border);
 }
+
+/* ================= HR Manager: manage policies ================= */
+
+.policies-page__header--manage {
+  flex-wrap: wrap;
+}
+
+.policies-page__header--manage .policies-list__toolbar {
+  margin: 0 0 0 auto;
+  align-items: center;
+  gap: 14px;
+}
+
+.policies-add-btn {
+  display: inline-flex;
+  height: 44px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--policies-primary);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.policies-add-btn:hover,
+.policies-add-btn:focus-visible {
+  background: #5f2bc4;
+}
+
+.policies-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -16px 0 16px;
+  padding: 10px 16px;
+  border: 1px solid #cfe9d9;
+  border-radius: 10px;
+  background: #eef9f2;
+  color: #1f6b3d;
+  font-size: 13px;
+}
+
+.policies-notice button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.policy-card__footer--manage {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.policy-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.policy-card__icon-btn {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--policies-border);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--policies-primary);
+  cursor: pointer;
+}
+
+.policy-card__icon-btn:hover,
+.policy-card__icon-btn:focus-visible {
+  background: var(--policies-icon-bg);
+}
+
+.policy-card__icon-btn--danger {
+  border-color: #f3d3d6;
+  color: #d64550;
+}
+
+.policy-card__icon-btn--danger:hover,
+.policy-card__icon-btn--danger:focus-visible {
+  background: #fdeced;
+}
+
+/* details modal */
+
+.policies-modal__header-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.policies-modal__edit {
+  min-width: 140px;
+  height: 36px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--policies-icon-bg);
+  color: var(--policies-primary);
+  font-size: 11px !important;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.policies-modal__edit:hover,
+.policies-modal__edit:focus-visible {
+  background: #e9e3fa;
+}
+
+.policy-document__info {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.policy-document__view {
+  min-width: 90px;
+  height: 36px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--policies-icon-bg);
+  color: var(--policies-primary);
+  font-size: 11px !important;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.policy-document__view:hover,
+.policy-document__view:focus-visible {
+  background: #e9e3fa;
+}
+
+.policies-page .policies-modal__note {
+  margin-top: 14px;
+  color: var(--policies-muted);
+  font-size: 13px;
+}
+
+/* delete confirmation */
+
+.policies-confirm {
+  width: min(440px, 100%);
+  padding: 28px 30px;
+}
+
+.policies-confirm h2 {
+  color: var(--policies-heading);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.policies-page .policies-confirm p {
+  margin-top: 12px;
+  color: var(--policies-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.policies-confirm__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+/* keep button typography (beats `.policies-page button { font: inherit }`) */
+.policies-page .policies-add-btn {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.policies-page .policy-btn {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.policies-page .policy-upload__trigger {
+  font-size: 12px;
+}
+
+.policies-page .policies-modal__edit,
+.policies-page .policy-document__view {
+  font-weight: 600;
+}
+
+/* shared pill buttons (form + dialog) */
+
+.policy-btn {
+  min-width: 120px;
+  height: 42px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.policy-btn--soft {
+  background: var(--policies-icon-bg);
+  color: var(--policies-primary);
+}
+
+.policy-btn--soft:hover,
+.policy-btn--soft:focus-visible {
+  background: #e9e3fa;
+}
+
+.policy-btn--primary {
+  background: var(--policies-primary);
+  color: #fff;
+}
+
+.policy-btn--primary:hover,
+.policy-btn--primary:focus-visible {
+  background: #5f2bc4;
+}
+
+.policy-btn--danger {
+  background: #d64550;
+  color: #fff;
+}
+
+.policy-btn--danger:hover,
+.policy-btn--danger:focus-visible {
+  background: #bd343f;
+}
+
+/* add / edit form */
+
+.policy-form {
+  padding: 22px 32px 26px;
+  border: 1px solid var(--policies-border);
+  border-radius: 18px;
+  background: #fff;
+}
+
+.policy-form h2 {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--policies-divider);
+  color: var(--policies-heading);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.policy-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.policy-field label,
+.policy-field__label {
+  color: var(--policies-heading);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.policy-field label i,
+.policy-field__label i {
+  color: #d64550;
+  font-style: normal;
+}
+
+.policy-field input[type="text"],
+.policy-textarea textarea {
+  width: 100%;
+  border: 1px solid var(--policies-border);
+  border-radius: 10px;
+  outline: none;
+  background: #fff;
+  color: var(--policies-heading);
+  font: inherit;
+  font-size: 14px;
+}
+
+.policy-field input[type="text"] {
+  height: 46px;
+  padding: 0 16px;
+}
+
+.policy-textarea {
+  position: relative;
+}
+
+.policy-textarea textarea {
+  display: block;
+  min-height: 100px;
+  padding: 14px 16px 30px;
+  resize: vertical;
+}
+
+.policy-textarea__count {
+  position: absolute;
+  right: 16px;
+  bottom: 10px;
+  color: var(--policies-muted);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.policy-field input::placeholder,
+.policy-textarea textarea::placeholder {
+  color: var(--policies-muted);
+}
+
+.policy-field input:focus,
+.policy-textarea textarea:focus {
+  border-color: var(--policies-primary);
+  box-shadow: 0 0 0 3px rgb(112 56 223 / 12%);
+}
+
+.policy-field input[aria-invalid="true"] {
+  border-color: #d64550;
+}
+
+.policy-field__error {
+  color: #d64550;
+  font-size: 12px;
+}
+
+.policy-upload {
+  padding: 18px 16px 16px;
+  border: 1px solid var(--policies-border);
+  border-radius: 12px;
+  background: #fbfaff;
+}
+
+.policy-upload.is-dragging {
+  border-color: var(--policies-primary);
+  background: var(--policies-icon-bg);
+}
+
+.policy-upload.has-error {
+  border-color: #d64550;
+}
+
+.policy-upload__trigger {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--policies-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.policy-upload__trigger strong {
+  color: var(--policies-heading);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.policy-upload__trigger small {
+  font-size: 11px;
+}
+
+.policy-upload__icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 4px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--policies-icon-bg);
+  color: var(--policies-primary);
+}
+
+.policy-upload__icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.policy-upload__files {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.policy-upload__files li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 1px solid #e9e3fa;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.policy-upload__files li > div {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.policy-upload__files strong {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--policies-heading);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.policy-upload__files li span:not(.policy-upload__file-icon) {
+  color: var(--policies-muted);
+  font-size: 11px;
+}
+
+.policy-upload__file-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--policies-icon-bg);
+  color: var(--policies-primary);
+}
+
+.policy-upload__file-icon svg {
+  width: 18px;
+  height: 20px;
+}
+
+.policy-upload__remove {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fdeced;
+  color: #d64550;
+  cursor: pointer;
+}
+
+.policy-upload__remove svg {
+  width: 12px;
+  height: 12px;
+}
+
+.policy-form__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--policies-divider);
+}
+
+.policies-page .policy-form__footer p {
+  color: var(--policies-muted);
+  font-size: 11px;
+}
+
+.policy-form__actions {
+  display: flex;
+  gap: 14px;
+}
+
+@media (max-width: 760px) {
+  .policies-page__header--manage .policies-list__toolbar {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .policy-form {
+    padding: 18px;
+  }
+
+  .policy-document {
+    flex-wrap: wrap;
+  }
+}
+
+[data-theme="dark"] .policy-form,
+[data-theme="dark"] .policy-field input[type="text"],
+[data-theme="dark"] .policy-textarea textarea,
+[data-theme="dark"] .policy-card__icon-btn,
+[data-theme="dark"] .policy-upload__files li {
+  background: var(--color-surface);
+}
+
+[data-theme="dark"] .policy-upload {
+  background: var(--color-surface-subtle);
+  border-color: var(--color-border);
+}
+
+[data-theme="dark"] .policy-btn--soft:hover,
+[data-theme="dark"] .policy-btn--soft:focus-visible,
+[data-theme="dark"] .policies-modal__edit:hover,
+[data-theme="dark"] .policy-document__view:hover,
+[data-theme="dark"] .policy-card__icon-btn:hover {
+  background: var(--color-pill-hover);
+}

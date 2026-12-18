@@ -11,7 +11,7 @@ import { fetchFilterOptions } from '../services/ijpApi';
  * Shared card used by both tabs: title, search, filter, sortable table, states, pagination.
  * `columns`: [{ key, label, sortable, render?, className? }]
  */
-export default function ListCard({ title, subtitle, list, columns, renderActions, onRowClick, actionsWidth, countLabel, emptyTitle, emptyMessage }) {
+export default function ListCard({ title, subtitle, list, columns, renderActions, onRowClick, actionsWidth, countLabel, emptyTitle, emptyMessage, searchPlaceholder = 'Search by Job title or role', fetchOptions = fetchFilterOptions, optionsKey = 'filter-options', FilterComponent = FilterPopover, tableClassName = '' }) {
   const [filterOpen, setFilterOpen] = useState(false);
   // filter options are fetched lazily, on first open
   const [optionsWanted, setOptionsWanted] = useState(false);
@@ -28,7 +28,7 @@ export default function ListCard({ title, subtitle, list, columns, renderActions
         <div className="ijp-toolbar">
           <label className="ijp-search">
             <SearchIcon />
-            <input type="search" placeholder="Search by Job title or role" value={list.searchInput} onChange={(e) => list.setSearchInput(e.target.value)} aria-label="Search by job title or role" />
+            <input type="search" placeholder={searchPlaceholder} value={list.searchInput} onChange={(e) => list.setSearchInput(e.target.value)} aria-label={searchPlaceholder} />
           </label>
           <div className="ijp-filter-wrap">
             <button type="button" data-ijp-filter-toggle className={`ijp-filter-btn${activeFilters ? ' has-active' : ''}`} onClick={() => { setOptionsWanted(true); setFilterOpen((o) => !o); }} aria-label="Filter" aria-expanded={filterOpen}>
@@ -36,7 +36,7 @@ export default function ListCard({ title, subtitle, list, columns, renderActions
               {activeFilters > 0 && <span className="ijp-filter-btn__dot">{activeFilters}</span>}
             </button>
             {filterOpen && (
-              <FilterPopover
+              <FilterComponent
                 filters={list.filters}
                 options={opts.data || { locations: [], roles: [] }}
                 optionsLoading={opts.loading}
@@ -50,7 +50,7 @@ export default function ListCard({ title, subtitle, list, columns, renderActions
       </div>
 
       <div className="ijp-table-wrap">
-        <table className="ijp-table">
+        <table className={`ijp-table ${tableClassName}`.trim()}>
           <thead>
             <tr>
               {columns.map((c) => {

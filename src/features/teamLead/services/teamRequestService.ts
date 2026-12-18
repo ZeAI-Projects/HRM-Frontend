@@ -98,4 +98,48 @@ export const teamRequestService = {
       throw new Error("Team request update could not be read.");
     return savedRequest;
   },
+
+  async updateHrApproval(
+    id: string,
+    decision: TeamDecision,
+  ): Promise<EmployeeRequest> {
+    const requests = getStoredRequests();
+    const existing = requests.find((request) => request.id === id);
+    if (!existing) throw new Error("Team request not found.");
+    if (existing.kind === "permission") {
+      throw new Error("Permissions are reviewed at Team Lead level only.");
+    }
+    if (existing.teamLeadApproval !== "Approved") {
+      throw new Error("This request has not been approved by Team Lead yet.");
+    }
+    if (existing.hrApproval !== "Pending") {
+      throw new Error("This request has already been reviewed by HR.");
+    }
+
+    const updated: EmployeeRequest = {
+      ...existing,
+      status: decision,
+      hrApproval: decision,
+      hrReviewedOn: new Date().toISOString().slice(0, 10),
+    };
+    const updatedRequests = requests.map((request) =>
+      request.id === id ? updated : request,
+    );
+    try {
+      window.localStorage.setItem(
+        TEAM_REQUESTS_STORAGE_KEY,
+        JSON.stringify(updatedRequests),
+      );
+    } catch {
+      throw new Error(
+        "Could not save team request changes in browser storage.",
+      );
+    }
+    const savedRequest = withConsumedWfh(updatedRequests).find(
+      (request) => request.id === id,
+    );
+    if (!savedRequest)
+      throw new Error("Team request update could not be read.");
+    return savedRequest;
+  },
 };

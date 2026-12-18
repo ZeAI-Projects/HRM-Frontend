@@ -9,6 +9,7 @@ import { PaginationControls } from "@/components/common/PaginationControls";
 import { DEFAULT_EMPLOYEE } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { hasHrWorkspace } from "@/features/authentication/roles";
 import { getTeamLeadOwnRequestHrApproval } from "@/features/requests/approvalUtils";
 import { requestService } from "@/features/requests/services/requestService";
 import { formatRequestTime } from "@/features/requests/utils/formatRequestTime";
@@ -368,6 +369,7 @@ export function RequestsPage({
   kind,
   showTeamRequests = false,
 }: RequestsPageProps) {
+  const user = useCurrentUser();
   const navigate = useNavigate();
   const location = useLocation();
   const requestedView = (
@@ -748,7 +750,10 @@ export function RequestsPage({
       )}
 
       {showTeamRequests && activeView === "team" ? (
-        <TeamRequestsPage kind={kind} />
+        <TeamRequestsPage
+          kind={kind}
+          mode={hasHrWorkspace(user.demoRole) ? "hr" : "team-lead"}
+        />
       ) : (
         <>
           {summaryCards.length > 0 && (

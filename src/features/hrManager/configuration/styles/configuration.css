@@ -1,0 +1,721 @@
+.config-page {
+  --config-primary: #7038df;
+  --config-heading: #24134f;
+  --config-text: #4b4560;
+  --config-muted: #77718d;
+  --config-border: #ded4f4;
+  --config-divider: #eae5f2;
+  --config-lavender: #f1eaff;
+  --config-surface: #fff;
+  width: 100%;
+  margin: 0 auto;
+  padding: 40px 0 48px;
+  color: var(--config-text);
+}
+
+.config-page *,
+.config-page *::before,
+.config-page *::after {
+  box-sizing: border-box;
+}
+
+.config-page h1,
+.config-page h2,
+.config-page p,
+.config-page fieldset,
+.config-page legend {
+  margin: 0;
+  padding: 0;
+}
+
+.config-page button,
+.config-page input,
+.config-page select,
+.config-page textarea {
+  font: inherit;
+}
+
+.config-page .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- header ---------- */
+
+.config-page__header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.config-page__header h1 {
+  color: var(--config-heading);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.config-page__header p {
+  margin-top: 4px;
+  color: var(--config-muted);
+  font-size: 14px;
+}
+
+.config-page .config-back {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--config-lavender);
+  color: var(--config-primary);
+  cursor: pointer;
+}
+
+.config-page .config-back:hover,
+.config-page .config-back:focus-visible {
+  background: #e9e3fa;
+}
+
+/* ---------- tabs + actions ---------- */
+
+.config-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 20px;
+}
+
+.config-tabs {
+  display: flex;
+  gap: 20px;
+}
+
+.config-page .config-tabs button {
+  height: 40px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--config-text);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.config-page .config-tabs button.is-active {
+  border-bottom-color: var(--config-primary);
+  color: var(--config-primary);
+  font-weight: 700;
+}
+
+.config-page .config-tabs button:focus-visible {
+  outline: 2px solid var(--config-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.config-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.config-page .config-btn {
+  display: inline-flex;
+  min-width: 96px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.config-page .config-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.config-page .config-btn:focus-visible {
+  outline: 2px solid var(--config-primary);
+  outline-offset: 2px;
+}
+
+.config-page .config-btn--primary {
+  background: var(--config-primary);
+  color: #fff;
+}
+
+.config-page .config-btn--primary:hover {
+  background: #5f2cc4;
+}
+
+.config-page .config-btn--add {
+  min-width: 96px;
+  height: 36px;
+  font-size: 14px;
+}
+
+.config-page .config-btn--soft {
+  background: var(--config-lavender);
+  color: var(--config-primary);
+}
+
+.config-page .config-btn--soft:hover {
+  background: #e6dcfb;
+}
+
+.config-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 1px solid;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.config-notice--success {
+  border-color: #b9e6cc;
+  background: #e8f8ef;
+  color: #187a4a;
+}
+
+.config-notice--error {
+  border-color: #f0c2c2;
+  background: #fdeeee;
+  color: #a62d2d;
+}
+
+.config-page .config-notice button {
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* ---------- list card ---------- */
+
+.config-card {
+  padding: 24px 24px 20px;
+  border: 1px solid var(--config-border);
+  border-radius: 16px;
+  background: var(--config-surface);
+}
+
+.config-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.config-card__header h2 {
+  color: var(--config-heading);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.config-card__tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.config-search {
+  position: relative;
+  display: flex;
+  width: 330px;
+  max-width: 100%;
+  height: 38px;
+  align-items: center;
+  color: var(--config-muted);
+}
+
+.config-search svg {
+  position: absolute;
+  left: 12px;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.config-page .config-search input {
+  width: 100%;
+  height: 100%;
+  padding: 0 12px 0 38px;
+  border: 1.3px solid var(--config-border);
+  border-radius: 8px;
+  outline: none;
+  background: var(--config-surface);
+  color: var(--config-heading);
+  font-size: 12px;
+}
+
+.config-page .config-search input:focus,
+.config-page .config-year select:focus {
+  border-color: var(--config-primary);
+  box-shadow: 0 0 0 2px rgb(112 56 223 / 10%);
+}
+
+.config-page .config-year select {
+  width: 84px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1.3px solid var(--config-border);
+  border-radius: 8px;
+  outline: none;
+  background: var(--config-surface);
+  color: var(--config-heading);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.config-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.config-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: left;
+}
+
+.config-table thead {
+  background: var(--config-lavender);
+}
+
+.config-table th,
+.config-table td {
+  height: 42px;
+  padding: 8px 18px;
+  white-space: nowrap;
+}
+
+.config-table thead th {
+  color: var(--config-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.config-table thead th:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+.config-table thead th:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+.config-table tbody tr:nth-child(even) {
+  background: #faf8ff;
+}
+
+.config-table tbody tr {
+  border-bottom: 1px solid #f1edf7;
+}
+
+.config-table tbody th {
+  color: var(--config-heading);
+  font-weight: 700;
+}
+
+.config-table td.is-muted {
+  color: var(--config-muted);
+}
+
+.config-table--holiday th:nth-child(1),
+.config-table--holiday td:nth-child(1) {
+  width: 32%;
+}
+
+.config-table--holiday th:nth-child(2) {
+  width: 41%;
+}
+
+.config-status {
+  display: inline-grid;
+  min-width: 74px;
+  height: 24px;
+  place-items: center;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.config-status--active {
+  background: #e1f7e9;
+  color: #187a4a;
+}
+
+.config-status--inactive {
+  background: var(--config-lavender);
+  color: var(--config-muted);
+}
+
+.config-empty {
+  padding: 28px 12px;
+  color: var(--config-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.config-card__footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 18px;
+  color: var(--config-muted);
+  font-size: 10px;
+}
+
+.config-card__footer p + p {
+  margin-top: 8px;
+}
+
+.config-pagination {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.config-pagination span {
+  padding: 0 4px;
+  color: var(--config-muted);
+}
+
+.config-page .config-pagination button {
+  display: grid;
+  min-width: 26px;
+  height: 26px;
+  place-items: center;
+  padding: 0 6px;
+  border: 1px solid var(--config-border);
+  border-radius: 6px;
+  background: var(--config-surface);
+  color: var(--config-primary);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.config-page .config-pagination button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.config-page .config-pagination button.is-current {
+  border-color: var(--config-primary);
+  background: var(--config-primary);
+  color: #fff;
+  font-weight: 700;
+}
+
+.config-page .config-pagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+/* ---------- add forms ---------- */
+
+.config-form {
+  padding: 26px 26px 24px;
+  border: 1px solid var(--config-border);
+  border-radius: 16px;
+  background: var(--config-surface);
+}
+
+.config-form h2 {
+  color: var(--config-heading);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.config-form__hint {
+  margin: 6px 0 20px !important;
+  color: var(--config-muted);
+  font-size: 12px;
+}
+
+.config-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 16px;
+}
+
+.config-field {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.config-field--wide {
+  grid-column: 1 / -1;
+}
+
+.config-field > label,
+.config-days legend {
+  color: var(--config-heading);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.config-field i {
+  color: #d64545;
+  font-style: normal;
+}
+
+.config-page .config-field input[type="text"],
+.config-page .config-field input[type="date"],
+.config-page .config-field input[type="time"],
+.config-page .config-field select,
+.config-page .config-field textarea {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border: 1.3px solid var(--config-border);
+  border-radius: 8px;
+  outline: none;
+  background: var(--config-surface);
+  color: var(--config-heading);
+  font-size: 13px;
+}
+
+.config-page .config-field textarea {
+  height: auto;
+  min-height: 110px;
+  padding: 12px 14px;
+  resize: vertical;
+}
+
+.config-page .config-field input:focus,
+.config-page .config-field select:focus,
+.config-page .config-field textarea:focus {
+  border-color: var(--config-primary);
+  box-shadow: 0 0 0 2px rgb(112 56 223 / 12%);
+}
+
+.config-page .config-field [aria-invalid="true"] {
+  border-color: #d64545;
+}
+
+.config-field input::placeholder,
+.config-field textarea::placeholder {
+  color: #9b91ae;
+}
+
+.config-field__error {
+  color: #c93636;
+  font-size: 11px;
+}
+
+.config-field__note {
+  color: var(--config-muted);
+  font-size: 11px;
+}
+
+.config-select,
+.config-time {
+  position: relative;
+  display: block;
+}
+
+.config-page .config-select select {
+  appearance: none;
+  padding-right: 38px;
+  cursor: pointer;
+}
+
+.config-select > svg,
+.config-time > svg {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 18px;
+  height: 18px;
+  color: var(--config-primary);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.config-days {
+  min-width: 0;
+  border: 0;
+}
+
+.config-days__list {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.config-days__list label {
+  display: flex;
+  height: 46px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1.3px solid var(--config-border);
+  border-radius: 8px;
+  color: var(--config-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.config-days__list label.is-checked {
+  border-color: var(--config-primary);
+  background: var(--config-lavender);
+  color: var(--config-heading);
+  font-weight: 600;
+}
+
+.config-days__list input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--config-primary);
+}
+
+.config-days__list label:focus-within {
+  outline: 2px solid var(--config-primary);
+  outline-offset: 1px;
+}
+
+.config-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 14px;
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--config-divider);
+}
+
+.config-page .config-form__actions .config-btn {
+  min-width: 134px;
+  height: 42px;
+  font-size: 14px;
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 900px) {
+  .config-days__list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .config-card__header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .config-card__tools {
+    width: 100%;
+  }
+
+  .config-search {
+    flex: 1;
+    width: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .config-page__header h1 {
+    font-size: 25px;
+  }
+
+  .config-form__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .config-days__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .config-form {
+    padding: 20px 16px;
+  }
+
+  .config-card {
+    padding: 18px 14px 16px;
+  }
+
+  .config-card__footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .config-pagination {
+    flex-wrap: wrap;
+  }
+}
+
+/* ---------- dark theme ---------- */
+
+[data-theme="dark"] .config-page {
+  --config-primary: var(--color-primary);
+  --config-heading: var(--color-heading);
+  --config-text: var(--color-text-secondary);
+  --config-muted: var(--color-text-muted);
+  --config-border: var(--color-border);
+  --config-divider: var(--color-divider);
+  --config-lavender: var(--color-pill-bg);
+  --config-surface: var(--color-surface);
+}
+
+[data-theme="dark"] .config-page .config-back:hover,
+[data-theme="dark"] .config-page .config-back:focus-visible,
+[data-theme="dark"] .config-page .config-btn--soft:hover {
+  background: var(--color-pill-hover);
+}
+
+[data-theme="dark"] .config-table tbody tr:nth-child(even) {
+  background: var(--color-surface-subtle);
+}
+
+[data-theme="dark"] .config-table tbody tr {
+  border-color: var(--color-divider);
+}
+
+[data-theme="dark"] .config-status--active,
+[data-theme="dark"] .config-notice--success {
+  border-color: transparent;
+  background: var(--color-green-bg);
+  color: var(--color-green-text);
+}
+
+[data-theme="dark"] .config-notice--error {
+  border-color: transparent;
+  background: var(--color-red-bg, #3a1f24);
+  color: var(--color-red-text, #ff9b9b);
+}

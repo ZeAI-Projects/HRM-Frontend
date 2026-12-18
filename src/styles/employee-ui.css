@@ -1,4 +1,4 @@
-:is(.app-shell--employee, .app-shell--team-lead) .app-main h1 {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .app-main h1 {
   font-family: var(--font-sans) !important;
   font-size: 28px !important;
   font-weight: 800 !important;
@@ -6,27 +6,27 @@
   letter-spacing: -0.02em !important;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .app-main {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .app-main {
   padding-top: 26px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .app-main > .dashboard-page,
-:is(.app-shell--employee, .app-shell--team-lead) .app-main > .requests-page,
-:is(.app-shell--employee, .app-shell--team-lead) .app-main > .performance-page,
-:is(.app-shell--employee, .app-shell--team-lead) .app-main > .performance-dashboard,
-:is(.app-shell--employee, .app-shell--team-lead) .app-main > .announcements-page,
-:is(.app-shell--employee, .app-shell--team-lead) .app-main > .holidays-page,
-:is(.app-shell--employee, .app-shell--team-lead) .app-main > .payroll-page,
-:is(.app-shell--employee, .app-shell--team-lead) .app-main > .policies-page,
-:is(.app-shell--employee, .app-shell--team-lead) .app-main > .offboarding-request-page,
-:is(.app-shell--employee, .app-shell--team-lead) .app-main > .profile-page,
-:is(.app-shell--employee, .app-shell--team-lead) .app-main > .ijp,
-:is(.app-shell--employee, .app-shell--team-lead) .app-main > .request-form-page {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .app-main > .dashboard-page,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .app-main > .requests-page,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .app-main > .performance-page,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .app-main > .performance-dashboard,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .app-main > .announcements-page,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .app-main > .holidays-page,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .app-main > .payroll-page,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .app-main > .policies-page,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .app-main > .offboarding-request-page,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .app-main > .profile-page,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .app-main > .ijp,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .app-main > .request-form-page {
   width: calc(100% - 28px) !important;
   margin: 6px auto 0 !important;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   :is(
     .announcements-page__heading,
     .requests-page__heading,
@@ -46,7 +46,7 @@
   gap: 20px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   :is(
     .requests-page__heading,
     .request-form-heading,
@@ -67,16 +67,16 @@
   margin-right: -2px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .ijp {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp {
   padding: 0 0 48px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-header .ijp-icon-btn--lg,
-:is(.app-shell--employee, .app-shell--team-lead) .holidays-page__back,
-:is(.app-shell--employee, .app-shell--team-lead) .payroll-page__back,
-:is(.app-shell--employee, .app-shell--team-lead) .policies-page__back,
-:is(.app-shell--employee, .app-shell--team-lead) .offboarding-request-heading .page-back-button,
-:is(.app-shell--employee, .app-shell--team-lead) .profile-page__back {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-header .ijp-icon-btn--lg,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .holidays-page__back,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .payroll-page__back,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .policies-page__back,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .offboarding-request-heading .page-back-button,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .profile-page__back {
   width: 46px;
   height: 46px;
   flex: 0 0 46px;
@@ -84,7 +84,7 @@
   margin-right: -2px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   :is(
     .ijp-header .ijp-icon-btn--lg,
     .holidays-page__back,
@@ -99,7 +99,7 @@
   height: 20px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   :is(
     .ijp-header__sub,
     .announcements-page__heading p,
@@ -115,22 +115,22 @@
   line-height: 1.2;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .payroll-page {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .payroll-page {
   padding: 0 0 48px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .announcements-page__heading {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .announcements-page__heading {
   justify-content: space-between;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .announcements-page__title {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .announcements-page__title {
   display: flex;
   align-items: center;
   gap: 20px;
   min-width: 0;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .announcements-page__title .page-back-button {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .announcements-page__title .page-back-button {
   width: 46px;
   height: 46px;
   flex: 0 0 46px;
@@ -138,11 +138,11 @@
   margin-right: -2px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .training-page .training-catalog {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .training-page .training-catalog {
   margin-top: 22px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) h2 {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) h2 {
   font-family: var(--font-sans);
   font-size: 18px;
   font-weight: 700;
@@ -150,16 +150,16 @@
   letter-spacing: -0.01em;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) h3,
-:is(.app-shell--employee, .app-shell--team-lead) h4 {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) h3,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) h4 {
   font-family: var(--font-sans);
   line-height: 1.35;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) input,
-:is(.app-shell--employee, .app-shell--team-lead) select,
-:is(.app-shell--employee, .app-shell--team-lead) textarea,
-:is(.app-shell--employee, .app-shell--team-lead) button,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) input,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) select,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) textarea,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) button,
 .employee-portal input,
 .employee-portal select,
 .employee-portal button {
@@ -167,7 +167,7 @@
 }
 
 /* Keep form textareas static with internal scrolling */
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   :is(
     textarea,
     .request-form-field textarea,
@@ -181,7 +181,7 @@
 }
 
 /* Hide visible vertical scrollbars inside Employee popups/modals without blocking scroll */
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   :is(
     .header-popover,
     .notif-popover__list,
@@ -203,21 +203,21 @@
   -ms-overflow-style: none;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .header-popover::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) .notif-popover__list::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) [role="dialog"]::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) [role="dialog"] *::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) .request-details-backdrop::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) .request-details-card::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) .request-details-card *::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) .performance-modal-backdrop::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) .policies-modal__overlay::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) .policies-modal__content::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-overlay::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-modal__body::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) .offboarding-confirmation-overlay::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) .request-filter-drawer::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) .request-detail-drawer::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .header-popover::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .notif-popover__list::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) [role="dialog"]::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) [role="dialog"] *::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-details-backdrop::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-details-card::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-details-card *::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .performance-modal-backdrop::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .policies-modal__overlay::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .policies-modal__content::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-overlay::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-modal__body::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .offboarding-confirmation-overlay::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-filter-drawer::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-detail-drawer::-webkit-scrollbar,
 .employee-portal::-webkit-scrollbar,
 .employee-portal *::-webkit-scrollbar {
   display: none;
@@ -225,30 +225,30 @@
   height: 0;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .notif-popover__list {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .notif-popover__list {
   overflow-y: auto;
 }
 
 /* Universal Employee grid title line vector (Finance & Payroll reference) */
-:is(.app-shell--employee, .app-shell--team-lead) .requests-panel__heading,
-:is(.app-shell--employee, .app-shell--team-lead) .performance-grid-card__head,
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-card__head,
-:is(.app-shell--employee, .app-shell--team-lead) .training-catalog__heading,
-:is(.app-shell--employee, .app-shell--team-lead) .holiday-calendar__heading,
-:is(.app-shell--employee, .app-shell--team-lead) .tl-directory-card__head {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .requests-panel__heading,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .performance-grid-card__head,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-card__head,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .training-catalog__heading,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .holiday-calendar__heading,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .tl-directory-card__head {
   padding-bottom: 14px;
   margin-bottom: 14px;
   border-bottom: 1px solid #eae5f2;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .performance-grid-card__head {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .performance-grid-card__head {
   padding: 0 0 14px;
 }
 
 /* Universal Employee filter dimensions & Apply / Clear button styling (EMP Filter SVGs & Finance reference) */
-:is(.app-shell--employee, .app-shell--team-lead) .request-filter-drawer,
-:is(.app-shell--employee, .app-shell--team-lead) .announcement-filter,
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-filter,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-filter-drawer,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .announcement-filter,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-filter,
 .employee-portal.grid-filter-popover {
   width: min(450px, calc(100vw - 32px));
   padding: 18px 24px 20px;
@@ -258,13 +258,13 @@
   box-shadow: 0 12px 32px rgb(36 19 79 / 15%);
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .request-filter-drawer {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-filter-drawer {
   max-height: none;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .request-filter-drawer__head,
-:is(.app-shell--employee, .app-shell--team-lead) .announcement-filter__header,
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-filter__head,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-filter-drawer__head,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .announcement-filter__header,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-filter__head,
 .employee-portal.grid-filter-popover .grid-filter-popover__head {
   display: flex;
   align-items: center;
@@ -274,9 +274,9 @@
   border-bottom: 0;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .request-filter-drawer__head h2,
-:is(.app-shell--employee, .app-shell--team-lead) .announcement-filter__header h2,
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-filter__head h3,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-filter-drawer__head h2,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .announcement-filter__header h2,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-filter__head h3,
 .employee-portal.grid-filter-popover .grid-filter-popover__head h3 {
   margin: 0;
   color: #24134f;
@@ -285,9 +285,9 @@
   line-height: 1.3;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .request-filter-drawer__head button,
-:is(.app-shell--employee, .app-shell--team-lead) .announcement-filter__close,
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-filter__head button,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-filter-drawer__head button,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .announcement-filter__close,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-filter__head button,
 .employee-portal.grid-filter-popover .grid-filter-popover__head button {
   display: grid;
   width: 28px;
@@ -301,9 +301,9 @@
   font-size: 18px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .request-filter-drawer__grid,
-:is(.app-shell--employee, .app-shell--team-lead) .announcement-filter__fields,
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-filter__grid,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-filter-drawer__grid,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .announcement-filter__fields,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-filter__grid,
 .employee-portal.grid-filter-popover .grid-filter-popover__fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -311,9 +311,9 @@
   margin-top: 0;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .request-filter-drawer label,
-:is(.app-shell--employee, .app-shell--team-lead) .announcement-filter__field,
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-filter .ijp-field,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-filter-drawer label,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .announcement-filter__field,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-filter .ijp-field,
 .employee-portal.grid-filter-popover .grid-filter-popover__fields label {
   display: grid;
   gap: 5px;
@@ -324,11 +324,11 @@
   text-transform: none;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .request-filter-drawer select,
-:is(.app-shell--employee, .app-shell--team-lead) .request-filter-drawer input,
-:is(.app-shell--employee, .app-shell--team-lead) .request-filter-drawer .date-filter-input,
-:is(.app-shell--employee, .app-shell--team-lead) .announcement-filter input,
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-filter .ijp-input,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-filter-drawer select,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-filter-drawer input,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-filter-drawer .date-filter-input,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .announcement-filter input,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-filter .ijp-input,
 .employee-portal.grid-filter-popover .grid-filter-popover__fields select,
 .employee-portal.grid-filter-popover .grid-filter-popover__fields input,
 .employee-portal.grid-filter-popover .date-filter-input {
@@ -342,21 +342,21 @@
   font-weight: 400;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .request-filter-drawer select,
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-filter select.ijp-input,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-filter-drawer select,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-filter select.ijp-input,
 .employee-portal.grid-filter-popover .grid-filter-popover__fields select {
   padding-right: 32px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .request-filter-drawer .date-filter-input,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-filter-drawer .date-filter-input,
 .employee-portal.grid-filter-popover .date-filter-input {
   padding: 0;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .request-filter-drawer__actions,
-:is(.app-shell--employee, .app-shell--team-lead) .announcement-filter__actions,
-:is(.app-shell--employee, .app-shell--team-lead) .payroll-filter__actions,
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-filter__actions,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-filter-drawer__actions,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .announcement-filter__actions,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .payroll-filter__actions,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-filter__actions,
 .employee-portal.grid-filter-popover .grid-filter-popover__actions {
   display: flex;
   justify-content: flex-end;
@@ -364,13 +364,13 @@
   margin-top: 16px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .announcement-filter__clear,
-:is(.app-shell--employee, .app-shell--team-lead) .announcement-filter__apply,
-:is(.app-shell--employee, .app-shell--team-lead) .payroll-filter__clear,
-:is(.app-shell--employee, .app-shell--team-lead) .payroll-filter__apply,
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-filter__actions .ijp-btn,
-:is(.app-shell--employee, .app-shell--team-lead) .request-filter-drawer__actions .btn-primary,
-:is(.app-shell--employee, .app-shell--team-lead) .request-filter-drawer__actions .btn-secondary,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .announcement-filter__clear,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .announcement-filter__apply,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .payroll-filter__clear,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .payroll-filter__apply,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-filter__actions .ijp-btn,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-filter-drawer__actions .btn-primary,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-filter-drawer__actions .btn-secondary,
 .employee-portal.grid-filter-popover .grid-filter-popover__actions button {
   min-width: 90px;
   height: 34px;
@@ -383,18 +383,18 @@
   flex: 0 0 auto;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .request-filter-drawer__actions .btn-secondary,
-:is(.app-shell--employee, .app-shell--team-lead) .announcement-filter__clear,
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-filter__actions .ijp-btn--outline,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-filter-drawer__actions .btn-secondary,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .announcement-filter__clear,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-filter__actions .ijp-btn--outline,
 .employee-portal.grid-filter-popover .grid-filter-popover__actions .btn-secondary {
   background: #ffffff;
   color: #7038df;
   border-color: #ded4f4;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .request-filter-drawer__actions .btn-primary,
-:is(.app-shell--employee, .app-shell--team-lead) .announcement-filter__apply,
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-filter__actions .ijp-btn--primary,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-filter-drawer__actions .btn-primary,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .announcement-filter__apply,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-filter__actions .ijp-btn--primary,
 .employee-portal.grid-filter-popover .grid-filter-popover__actions .btn-primary {
   background: #7038df;
   color: #ffffff;
@@ -403,7 +403,7 @@
 }
 
 /* ZEKA HRM purple theme styling for all Employee form & HRM dropdowns */
-html body :is(:is(.app-shell--employee, .app-shell--team-lead), .employee-portal) select:not([multiple]):not([size]) {
+html body :is(:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr), .employee-portal) select:not([multiple]):not([size]) {
   border-color: #d8c9f5;
   background-color: #fbfaff;
   color: #29243a;
@@ -418,76 +418,76 @@ html body :is(:is(.app-shell--employee, .app-shell--team-lead), .employee-portal
     background-color 0.16s ease;
 }
 
-html body :is(:is(.app-shell--employee, .app-shell--team-lead), .employee-portal) select:not([multiple]):not([size]):hover:not(:disabled) {
+html body :is(:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr), .employee-portal) select:not([multiple]):not([size]):hover:not(:disabled) {
   border-color: #d8c9f5;
   background-color: #fbfaff;
 }
 
-html body :is(:is(.app-shell--employee, .app-shell--team-lead), .employee-portal) select:not([multiple]):not([size]):focus,
-html body :is(:is(.app-shell--employee, .app-shell--team-lead), .employee-portal) select:not([multiple]):not([size]):focus-visible {
+html body :is(:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr), .employee-portal) select:not([multiple]):not([size]):focus,
+html body :is(:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr), .employee-portal) select:not([multiple]):not([size]):focus-visible {
   outline: none;
   border-color: #7138d8;
   background-color: #fbfaff;
   box-shadow: 0 0 0 3px rgb(113 56 216 / 14%);
 }
 
-html body :is(:is(.app-shell--employee, .app-shell--team-lead), .employee-portal) select option {
+html body :is(:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr), .employee-portal) select option {
   background-color: #ffffff;
   color: #29243a;
 }
 
-html body :is(:is(.app-shell--employee, .app-shell--team-lead), .employee-portal) select option[value=""] {
+html body :is(:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr), .employee-portal) select option[value=""] {
   color: #77718a;
 }
 
-html body :is(:is(.app-shell--employee, .app-shell--team-lead), .employee-portal) select option:checked {
+html body :is(:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr), .employee-portal) select option:checked {
   background-color: #e9ddff;
   color: #7138d8;
 }
 
-html body :is(:is(.app-shell--employee, .app-shell--team-lead), .employee-portal) select option:hover {
+html body :is(:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr), .employee-portal) select option:hover {
   background-color: #7138d8;
   color: #ffffff;
 }
 
-html body :is(:is(.app-shell--employee, .app-shell--team-lead), .employee-portal) select:has(option[value=""]:checked),
-html body :is(:is(.app-shell--employee, .app-shell--team-lead), .employee-portal) select:has(option[value=""]:checked):focus,
-html body :is(:is(.app-shell--employee, .app-shell--team-lead), .employee-portal) select:has(option[value="all"]:checked),
-html body :is(:is(.app-shell--employee, .app-shell--team-lead), .employee-portal) select:has(option[value="all"]:checked):focus {
+html body :is(:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr), .employee-portal) select:has(option[value=""]:checked),
+html body :is(:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr), .employee-portal) select:has(option[value=""]:checked):focus,
+html body :is(:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr), .employee-portal) select:has(option[value="all"]:checked),
+html body :is(:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr), .employee-portal) select:has(option[value="all"]:checked):focus {
   color: #77718a;
 }
 
-html body :is(.app-shell--employee, .app-shell--team-lead, .employee-portal) :is(.request-select, .request-input-with-icon--select, .tl-availability-select-wrap) select:not([multiple]):not([size]) {
+html body :is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr, .employee-portal) :is(.request-select, .request-input-with-icon--select, .tl-availability-select-wrap) select:not([multiple]):not([size]) {
   background-image: none;
   padding-right: 40px;
 }
 
-html body :is(.app-shell--employee, .app-shell--team-lead) .tl-availability-select-wrap select:not([multiple]):not([size]),
-html body :is(.app-shell--employee, .app-shell--team-lead) .tl-availability-select-wrap select:not([multiple]):not([size]):hover,
-html body :is(.app-shell--employee, .app-shell--team-lead) .tl-availability-select-wrap select:not([multiple]):not([size]):focus,
-html body :is(.app-shell--employee, .app-shell--team-lead) .tl-availability-select-wrap select:not([multiple]):not([size]):focus-visible {
+html body :is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .tl-availability-select-wrap select:not([multiple]):not([size]),
+html body :is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .tl-availability-select-wrap select:not([multiple]):not([size]):hover,
+html body :is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .tl-availability-select-wrap select:not([multiple]):not([size]):focus,
+html body :is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .tl-availability-select-wrap select:not([multiple]):not([size]):focus-visible {
   background-color: transparent;
   padding-right: 26px;
   box-shadow: none;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .request-form-page .request-select__chevron,
-:is(.app-shell--employee, .app-shell--team-lead) .request-form-page .request-input-with-icon--select > svg:last-child {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-form-page .request-select__chevron,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-form-page .request-input-with-icon--select > svg:last-child {
   color: #7138d8;
 }
 
 /* Employee WFH grid column header colour (EMP WFH Grid SVG) */
-:is(.app-shell--employee, .app-shell--team-lead) .requests-page--wfh .requests-table th {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .requests-page--wfh .requests-table th {
   background: var(--color-pill-bg);
   color: var(--color-text-muted);
 }
 
 /* Employee Permissions & WFH request forms matching Leaves reference */
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
   .request-form-field
   input,
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
   .request-form-field
   select {
@@ -498,18 +498,18 @@ html body :is(.app-shell--employee, .app-shell--team-lead) .tl-availability-sele
   font-size: 13px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
   .request-input-with-icon
   input,
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
   .request-input-with-icon
   select {
   padding-left: 42px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
   .request-form-field
   select {
@@ -519,12 +519,12 @@ html body :is(.app-shell--employee, .app-shell--team-lead) .tl-availability-sele
 }
 
 html body
-  :is(.app-shell--employee, .app-shell--team-lead)
+  :is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
   .request-select
   select,
 html body
-  :is(.app-shell--employee, .app-shell--team-lead)
+  :is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
   .request-input-with-icon--select
   select {
@@ -532,8 +532,8 @@ html body
   padding-right: 40px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .request-form-page .request-form-field select,
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-form-page .request-form-field select,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
   .request-form-field
   select {
@@ -541,14 +541,14 @@ html body
   padding-bottom: 0;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
   .request-date-input
   input {
   padding-right: 42px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
   .request-date-input__trigger {
   right: 10px;
@@ -556,7 +556,7 @@ html body
   height: 28px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   .request-form-page:is(.request-form-page--permission, .request-form-page--wfh)
   .request-date-input
   input::-webkit-calendar-picker-indicator {
@@ -571,7 +571,7 @@ html body
 }
 
 /* Employee & Team Lead request submitted / revoked confirmation popup */
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   .request-modal:not(.request-discard-dialog) {
   width: min(100%, 465px);
   min-height: 344px;
@@ -587,7 +587,7 @@ html body
   text-align: center;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   .request-modal:not(.request-discard-dialog)
   .request-modal__icon--success {
   width: 60px;
@@ -598,7 +598,7 @@ html body
   box-shadow: 0 0 0 8px rgba(226, 248, 237, 0.55);
 }
 
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   .request-modal:not(.request-discard-dialog)
   h2 {
   font-size: 22px;
@@ -607,7 +607,7 @@ html body
   line-height: 1.25;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   .request-modal:not(.request-discard-dialog)
   > p {
   max-width: 340px;
@@ -617,7 +617,7 @@ html body
   color: #767194;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   .request-modal:not(.request-discard-dialog)
   .request-submitted-status {
   width: fit-content;
@@ -630,7 +630,7 @@ html body
   font-weight: 600;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   .request-modal:not(.request-discard-dialog)
   .request-submitted-status
   span {
@@ -639,7 +639,7 @@ html body
   background: #f59e0b;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   .request-modal:not(.request-discard-dialog)
   .btn-primary {
   min-width: 140px;
@@ -655,7 +655,7 @@ html body
    Permission). Panel title 20px, panel subtitle 12px, search bar
    390 x 42, 10px radius, 1px input border.
    ------------------------------------------------------------------ */
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   :is(
     .payroll-list__header h2,
     .ijp-card__head h2,
@@ -668,7 +668,7 @@ html body
   line-height: 1.3;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   :is(
     .payroll-list__header p,
     .ijp-card__head p,
@@ -683,10 +683,10 @@ html body
   line-height: 1.4;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .performance-search,
-:is(.app-shell--employee, .app-shell--team-lead) .payroll-search,
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-search,
-:is(.app-shell--employee, .app-shell--team-lead) .policies-search {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .performance-search,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .payroll-search,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-search,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .policies-search {
   box-sizing: border-box;
   position: relative;
   display: flex;
@@ -698,8 +698,8 @@ html body
 }
 
 /* Wrapper-bordered searches (label draws the border) */
-:is(.app-shell--employee, .app-shell--team-lead) .performance-search,
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-search {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .performance-search,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-search {
   gap: 8px;
   padding: 0 13px;
   border: 1px solid var(--color-border-input);
@@ -707,20 +707,20 @@ html body
   background: var(--color-surface);
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .performance-search input,
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-search input {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .performance-search input,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-search input {
   font-size: 13.3333px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .performance-search:focus-within,
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-search:focus-within {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .performance-search:focus-within,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-search:focus-within {
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgba(112, 56, 223, 0.12);
 }
 
 /* Input-bordered searches (input draws the border, icon is absolute) */
-:is(.app-shell--employee, .app-shell--team-lead) .payroll-search input,
-:is(.app-shell--employee, .app-shell--team-lead) .policies-search input {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .payroll-search input,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .policies-search input {
   height: 42px;
   padding: 0 13px 0 42px;
   border: 1px solid var(--color-border-input);
@@ -728,24 +728,24 @@ html body
   font-size: 13.3333px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .payroll-search input:focus,
-:is(.app-shell--employee, .app-shell--team-lead) .policies-search input:focus {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .payroll-search input:focus,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .policies-search input:focus {
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgba(112, 56, 223, 0.12);
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .payroll-search svg,
-:is(.app-shell--employee, .app-shell--team-lead) .policies-search svg {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .payroll-search svg,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .policies-search svg {
   left: 13px;
   width: 18px;
   height: 18px;
 }
 
 @media (max-width: 720px) {
-  :is(.app-shell--employee, .app-shell--team-lead) .performance-search,
-  :is(.app-shell--employee, .app-shell--team-lead) .payroll-search,
-  :is(.app-shell--employee, .app-shell--team-lead) .ijp-search,
-  :is(.app-shell--employee, .app-shell--team-lead) .policies-search {
+  :is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .performance-search,
+  :is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .payroll-search,
+  :is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-search,
+  :is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .policies-search {
     width: 100%;
     flex-basis: 100%;
   }
@@ -762,20 +762,20 @@ tr.row-clickable:focus-visible {
 }
 
 /* Performance forms and feedback view modals: allow inline scrolling without visible scrollbars */
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   :is(.performance-feedback-modal, .tl-perf-form textarea) {
   overscroll-behavior: contain;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .performance-feedback-modal::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) .tl-perf-form textarea::-webkit-scrollbar {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .performance-feedback-modal::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .tl-perf-form textarea::-webkit-scrollbar {
   display: none;
 }
 
 /* Popup cards: keep scrolling inside the card and show a slim scrollbar so it is clearly scrollable */
-:is(.app-shell--employee, .app-shell--team-lead)
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr)
   :is(
     .ijp-modal__body,
     .policies-modal__content,
@@ -790,22 +790,22 @@ tr.row-clickable:focus-visible {
   -ms-overflow-style: auto;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-modal__body::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) .policies-modal__content::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) .request-details-card::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) .request-confirmation-modal::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) .profile-document-preview::-webkit-scrollbar,
-:is(.app-shell--employee, .app-shell--team-lead) .offboarding-confirmation-dialog::-webkit-scrollbar {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-modal__body::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .policies-modal__content::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-details-card::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-confirmation-modal::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .profile-document-preview::-webkit-scrollbar,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .offboarding-confirmation-dialog::-webkit-scrollbar {
   display: block;
   width: 8px;
 }
 
-:is(.app-shell--employee, .app-shell--team-lead) .ijp-modal__body::-webkit-scrollbar-thumb,
-:is(.app-shell--employee, .app-shell--team-lead) .policies-modal__content::-webkit-scrollbar-thumb,
-:is(.app-shell--employee, .app-shell--team-lead) .request-details-card::-webkit-scrollbar-thumb,
-:is(.app-shell--employee, .app-shell--team-lead) .request-confirmation-modal::-webkit-scrollbar-thumb,
-:is(.app-shell--employee, .app-shell--team-lead) .profile-document-preview::-webkit-scrollbar-thumb,
-:is(.app-shell--employee, .app-shell--team-lead) .offboarding-confirmation-dialog::-webkit-scrollbar-thumb {
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .ijp-modal__body::-webkit-scrollbar-thumb,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .policies-modal__content::-webkit-scrollbar-thumb,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-details-card::-webkit-scrollbar-thumb,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .request-confirmation-modal::-webkit-scrollbar-thumb,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .profile-document-preview::-webkit-scrollbar-thumb,
+:is(.app-shell--employee, .app-shell--team-lead, .app-shell--hr) .offboarding-confirmation-dialog::-webkit-scrollbar-thumb {
   background: var(--color-border-input);
   border-radius: 8px;
 }

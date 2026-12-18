@@ -43,6 +43,7 @@ interface TeamSort {
 
 interface TeamRequestsPageProps {
   kind: RequestKind;
+  mode?: "team-lead" | "hr";
 }
 
 const STATUS_OPTIONS: ApprovalState[] = [
@@ -126,17 +127,24 @@ function StatusPill({ state }: { state: ApprovalState }) {
 
 function DecisionActions({
   request,
+  mode,
   disabled,
   onDecision,
 }: {
   request: EmployeeRequest;
+  mode: "team-lead" | "hr";
   disabled: boolean;
   onDecision: (
     request: EmployeeRequest,
     decision: "Approved" | "Rejected",
   ) => void;
 }) {
-  const pending = request.teamLeadApproval === "Pending";
+  const pending =
+    mode === "hr"
+      ? request.kind !== "permission" &&
+        request.teamLeadApproval === "Approved" &&
+        request.hrApproval === "Pending"
+      : request.teamLeadApproval === "Pending";
   return (
     <div className="request-action-icons">
       <button
@@ -169,7 +177,11 @@ function DecisionActions({
   );
 }
 
-export function TeamRequestsPage({ kind }: TeamRequestsPageProps) {
+export function TeamRequestsPage({
+  kind,
+  mode = "team-lead",
+}: TeamRequestsPageProps) {
+  const isHrMode = mode === "hr";
   const navigate = useNavigate();
   const location = useLocation();
   const [requests, setRequests] = useState<EmployeeRequest[]>([]);
@@ -287,14 +299,16 @@ export function TeamRequestsPage({ kind }: TeamRequestsPageProps) {
     safePage * PAGE_SIZE,
   );
   const details = TEAM_PAGE_DETAILS[kind];
+  const approvalField =
+    isHrMode && kind !== "permission" ? "hrApproval" : "teamLeadApproval";
   const pendingCount = requests.filter(
-    (request) => request.teamLeadApproval === "Pending",
+    (request) => request[approvalField] === "Pending",
   ).length;
   const approvedCount = requests.filter(
-    (request) => request.teamLeadApproval === "Approved",
+    (request) => request[approvalField] === "Approved",
   ).length;
   const rejectedCount = requests.filter(
-    (request) => request.teamLeadApproval === "Rejected",
+    (request) => request[approvalField] === "Rejected",
   ).length;
 
   function toggleSort(key: TeamSortKey) {
@@ -344,10 +358,9 @@ export function TeamRequestsPage({ kind }: TeamRequestsPageProps) {
     setUpdatingRequestId(request.id);
     setError(null);
     try {
-      const updated = await teamRequestService.updateTeamLeadApproval(
-        request.id,
-        decision,
-      );
+      const updated = isHrMode
+        ? await teamRequestService.updateHrApproval(request.id, decision)
+        : await teamRequestService.updateTeamLeadApproval(request.id, decision);
       setRequests((current) =>
         current.map((item) => (item.id === updated.id ? updated : item)),
       );
@@ -425,7 +438,7 @@ export function TeamRequestsPage({ kind }: TeamRequestsPageProps) {
           </span>
           <div>
             <h2>Approved</h2>
-            <p>Approved by TL</p>
+            <p>{isHrMode && kind !== "permission" ? "Approved by HR" : "Approved by TL"}</p>
           </div>
           <strong className="team-request-summary-card__approved">
             {approvedCount}
@@ -440,7 +453,7 @@ export function TeamRequestsPage({ kind }: TeamRequestsPageProps) {
           </span>
           <div>
             <h2>Rejected</h2>
-            <p>Rejected by TL</p>
+            <p>{isHrMode && kind !== "permission" ? "Rejected by HR" : "Rejected by TL"}</p>
           </div>
           <strong className="team-request-summary-card__rejected">
             {rejectedCount}
@@ -455,7 +468,7 @@ export function TeamRequestsPage({ kind }: TeamRequestsPageProps) {
           </span>
           <div>
             <h2>Pending</h2>
-            <p>Awaiting for TL action</p>
+            <p>{isHrMode && kind !== "permission" ? "Awaiting for HR action" : "Awaiting for TL action"}</p>
           </div>
           <strong className="team-request-summary-card__pending">
             {pendingCount}
@@ -657,6 +670,7 @@ export function TeamRequestsPage({ kind }: TeamRequestsPageProps) {
                         <td>
                           <DecisionActions
                             request={request}
+                            mode={mode}
                             disabled={updatingRequestId !== null}
                             onDecision={(selected, decision) =>
                               void updateApproval(selected, decision)

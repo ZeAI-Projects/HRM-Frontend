@@ -144,3 +144,33 @@ export function getDemoRoleConfig(roleId?: DemoRoleId): DemoRoleConfig {
 export function getDashboardRouteForRole(roleId?: DemoRoleId): string {
   return getDemoRoleConfig(roleId).dashboardRoute;
 }
+
+export const HR_WORKSPACE_ROLES: readonly DemoRoleId[] = [
+  "hr-executive",
+  "hr-manager",
+];
+
+export const CONFIGURATION_ROLES: readonly DemoRoleId[] = ["hr-manager"];
+
+export function hasHrWorkspace(roleId?: DemoRoleId): boolean {
+  return roleId !== undefined && HR_WORKSPACE_ROLES.includes(roleId);
+}
+
+export function hasConfigurationAccess(roleId?: DemoRoleId): boolean {
+  return roleId !== undefined && CONFIGURATION_ROLES.includes(roleId);
+}
+
+export const HR_ROLE_WORK_INFO: Partial<
+  Record<DemoRoleId, { domain: string; designation: string; reportsTo: string }>
+> = {
+  "hr-executive": {
+    domain: "Human Resources",
+    designation: "HR Executive",
+    reportsTo: getDemoRoleConfig("hr-manager").user.name,
+  },
+  "hr-manager": {
+    domain: "Human Resources",
+    designation: "HR Manager",
+    reportsTo: getDemoRoleConfig("super-admin").user.name,
+  },
+};

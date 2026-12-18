@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { hasHrWorkspace } from '@/features/authentication/roles';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import Modal from './Modal';
 import { ErrorState, InlineLoading } from './StateViews';
@@ -13,7 +14,7 @@ export default function ApplicationDetailsModal({ application, onClose }) {
   const [downloadError, setDownloadError] = useState('');
   const baseApp = data ? { ...application, ...data } : application;
   const a =
-    user.demoRole === 'team-lead'
+    user.demoRole === 'team-lead' || hasHrWorkspace(user.demoRole)
       ? {
           ...baseApp,
           applicant: {

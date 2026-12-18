@@ -15,7 +15,11 @@ import { StatusBanner } from "@/components/common/StatusBanner";
 import { COPYRIGHT_TEXT } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
 import { signOutSession } from "@/features/authentication/authSlice";
-import { getDashboardRouteForRole } from "@/features/authentication/roles";
+import {
+  getDashboardRouteForRole,
+  hasConfigurationAccess,
+  hasHrWorkspace,
+} from "@/features/authentication/roles";
 import {
   fetchNotifications,
   markAllNotifsRead,
@@ -29,11 +33,30 @@ import { useAppSelector } from "@/hooks/useAppSelector";
 import "./AppLayout.css";
 import "@/styles/employee-ui.css";
 
+interface NavMenuItem {
+  label: string;
+  route: string;
+  children?: { label: string; route: string; matches?: string[] }[];
+}
+
 interface NavMenuGroup {
   id: string;
   label: string;
-  items: { label: string; route: string }[];
+  items: NavMenuItem[];
 }
+
+const CONFIGURATION_ITEMS = [
+  { label: "Announcements", route: ROUTES.CONFIGURATIONS_ANNOUNCEMENTS },
+  { label: "Finance & Payroll", route: ROUTES.CONFIGURATIONS_FINANCE_PAYROLL },
+  { label: "Policies", route: ROUTES.CONFIGURATIONS_POLICIES },
+  {
+    label: "Holidays",
+    route: ROUTES.CONFIGURATIONS_HOLIDAYS,
+    matches: [ROUTES.CONFIGURATIONS_SHIFTS],
+  },
+  { label: "Activity Monitoring", route: ROUTES.CONFIGURATIONS_ACTIVITY_MONITORING },
+  { label: "Manage Fields", route: ROUTES.CONFIGURATIONS_MANAGE_FIELDS },
+];
 
 const NAV_GROUPS: NavMenuGroup[] = [
   {
@@ -90,9 +113,12 @@ export function AppLayout() {
   const tlNotifications = useAppSelector((s) => s.teamLead.notifications);
   const isTeamLead = user.demoRole === "team-lead";
   const isEmployee = (user.demoRole ?? "employee") === "employee";
+  const isHrRole = hasHrWorkspace(user.demoRole);
+  const canConfigure = hasConfigurationAccess(user.demoRole);
   const notifications = isTeamLead ? tlNotifications : employeeNotifications;
 
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [openSub, setOpenSub] = useState<string | null>(null);
   const [notifOpen, setNotifOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [notificationError, setNotificationError] = useState<string | null>(
@@ -103,12 +129,12 @@ export function AppLayout() {
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   useEffect(() => {
-    if (isEmployee) {
+    if (isEmployee || isHrRole) {
       void dispatch(fetchNotifications());
     }
-  }, [dispatch, isEmployee]);
+  }, [dispatch, isEmployee, isHrRole]);
 
-  useModalScrollAssist(isEmployee || isTeamLead);
+  useModalScrollAssist(isEmployee || isTeamLead || isHrRole);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -118,6 +144,7 @@ export function AppLayout() {
     function handleOutside(e: MouseEvent) {
       if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
         setOpenMenu(null);
+        setOpenSub(null);
         setNotifOpen(false);
         setUserMenuOpen(false);
       }
@@ -128,17 +155,55 @@ export function AppLayout() {
 
   const homeDashboardRoute = getDashboardRouteForRole(user.demoRole);
   const isTeamDirectoryActive =
-    isTeamLead && location.pathname.startsWith(ROUTES.TEAM_LEAD_DIRECTORY);
+    (isTeamLead && location.pathname.startsWith(ROUTES.TEAM_LEAD_DIRECTORY)) ||
+    (isHrRole && location.pathname.startsWith(ROUTES.TEAM_DIRECTORY));
   const isDashboardActive =
     location.pathname === homeDashboardRoute ||
     location.pathname === ROUTES.DASHBOARD ||
     location.pathname === ROUTES.ROOT;
 
+  const navGroups = NAV_GROUPS.map((group) => {
+    if (!canConfigure) return group;
+
+    if (group.id === "recruitment") {
+      return {
+        ...group,
+        items: [
+          ...group.items,
+          { label: "Onboarding", route: ROUTES.RECRUITMENT_ONBOARDING },
+          { label: "Probation", route: ROUTES.RECRUITMENT_PROBATION },
+        ],
+      };
+    }
+
+    if (group.id === "general") {
+      return {
+        ...group,
+        items: [
+          ...group.items.slice(0, 4),
+          {
+            label: "Configurations",
+            route: ROUTES.CONFIGURATIONS,
+            children: CONFIGURATION_ITEMS,
+          },
+          ...group.items.slice(4),
+        ],
+      };
+    }
+
+    return group;
+  });
+
   const isGroupActive = (group: NavMenuGroup) =>
-    group.items.some((item) => location.pathname.startsWith(item.route));
+    group.items.some(
+      (item) =>
+        location.pathname.startsWith(item.route) ||
+        item.children?.some((child) => location.pathname.startsWith(child.route)),
+    );
 
   function handleNavigate(route: string, isTeamRequest = false) {
     setOpenMenu(null);
+    setOpenSub(null);
     setNotifOpen(false);
     setUserMenuOpen(false);
     navigate(
@@ -250,7 +315,9 @@ export function AppLayout() {
           ? "app-shell--employee"
           : isTeamLead
             ? "app-shell--team-lead"
-            : ""
+            : isHrRole
+              ? "app-shell--hr"
+              : ""
       }`}
     >
       <header className="app-header" ref={headerRef}>
@@ -274,18 +341,22 @@ export function AppLayout() {
               Dashboard
             </button>
 
-            {isTeamLead && (
+            {(isTeamLead || isHrRole) && (
               <button
                 type="button"
                 className={`app-nav__trigger ${isTeamDirectoryActive ? "is-active" : ""}`}
                 aria-current={isTeamDirectoryActive ? "page" : undefined}
-                onClick={() => handleNavigate(ROUTES.TEAM_LEAD_DIRECTORY)}
+                onClick={() =>
+                  handleNavigate(
+                    isTeamLead ? ROUTES.TEAM_LEAD_DIRECTORY : ROUTES.TEAM_DIRECTORY,
+                  )
+                }
               >
                 Team Directory
               </button>
             )}
 
-            {NAV_GROUPS.map((group) => {
+            {navGroups.map((group) => {
               const isOpen = openMenu === group.id;
               const active = isGroupActive(group);
               return (
@@ -298,6 +369,7 @@ export function AppLayout() {
                     onClick={() => {
                       setNotifOpen(false);
                       setUserMenuOpen(false);
+                      setOpenSub(null);
                       setOpenMenu(isOpen ? null : group.id);
                     }}
                   >
@@ -307,19 +379,74 @@ export function AppLayout() {
 
                   {isOpen && (
                     <div className="app-nav__dropdown" role="menu" aria-label={group.label}>
-                      {group.items.map((item) => (
-                        <button
-                          key={item.route}
-                          type="button"
-                          role="menuitem"
-                          className={`app-nav__dropdown-btn ${
-                            location.pathname === item.route ? "is-active" : ""
-                          }`}
-                          onClick={() => handleNavigate(item.route)}
-                        >
-                          <span>{item.label}</span>
-                        </button>
-                      ))}
+                      {group.items.map((item) =>
+                        item.children ? (
+                          <div
+                            key={item.route}
+                            className="app-nav__sub"
+                            onMouseEnter={() => setOpenSub(item.route)}
+                            onMouseLeave={() => setOpenSub(null)}
+                          >
+                            <button
+                              type="button"
+                              role="menuitem"
+                              aria-haspopup="menu"
+                              aria-expanded={openSub === item.route}
+                              className={`app-nav__dropdown-btn ${
+                                openSub === item.route ||
+                                location.pathname.startsWith(item.route)
+                                  ? "is-active"
+                                  : ""
+                              }`}
+                              onClick={() => setOpenSub(item.route)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Escape") setOpenSub(null);
+                              }}
+                            >
+                              <span>{item.label}</span>
+                            </button>
+
+                            {openSub === item.route && (
+                              <div className="app-nav__flyout">
+                                <div
+                                  className="app-nav__flyout-panel"
+                                  role="menu"
+                                  aria-label={item.label}
+                                >
+                                  {item.children.map((child) => (
+                                    <button
+                                      key={child.route}
+                                      type="button"
+                                      role="menuitem"
+                                      className={`app-nav__dropdown-btn ${
+                                        location.pathname === child.route ||
+                                        child.matches?.includes(location.pathname)
+                                          ? "is-active"
+                                          : ""
+                                      }`}
+                                      onClick={() => handleNavigate(child.route)}
+                                    >
+                                      <span>{child.label}</span>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <button
+                            key={item.route}
+                            type="button"
+                            role="menuitem"
+                            className={`app-nav__dropdown-btn ${
+                              location.pathname === item.route ? "is-active" : ""
+                            }`}
+                            onClick={() => handleNavigate(item.route)}
+                          >
+                            <span>{item.label}</span>
+                          </button>
+                        ),
+                      )}
                     </div>
                   )}
                 </div>

@@ -2,5 +2,7 @@ import type { ComponentType } from "react";
 
 export const InternalJobPostingPage: ComponentType<{
   onBack?: () => void;
-  initialTab?: "postings" | "applications";
+  initialTab?: "postings" | "applications" | "management";
+  canManage?: boolean;
+  canPublish?: boolean;
 }>;

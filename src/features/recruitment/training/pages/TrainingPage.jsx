@@ -40,7 +40,7 @@ const INITIAL_TASK_SUBMISSIONS = {
 const TEAM_TASKS_PER_PAGE = 10;
 const EMPTY_TEAM_FILTERS = { startDate: "", endDate: "", status: "" };
 
-export default function TrainingPage({ onBack }) {
+export default function TrainingPage({ onBack, onViewTeam }) {
   const user = useCurrentUser();
   const isTeamLead = user.demoRole === "team-lead";
   const [dialog, setDialog] = useState(null);
@@ -631,9 +631,11 @@ export default function TrainingPage({ onBack }) {
                     className="ijp-btn ijp-btn--soft"
                     aria-label={`View details for ${program.title}`}
                     onClick={() =>
-                      isTeamLead
-                        ? openTeamProgram(program)
-                        : setDialog({ type: "details", program })
+                      onViewTeam
+                        ? onViewTeam(program)
+                        : isTeamLead
+                          ? openTeamProgram(program)
+                          : setDialog({ type: "details", program })
                     }
                   >
                     View More

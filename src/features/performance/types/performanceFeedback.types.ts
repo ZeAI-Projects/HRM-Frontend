@@ -8,6 +8,7 @@ export interface PerformanceFeedbackDetails {
   reviewer: string;
   score: string;
   description: string;
+  categoryScores?: Record<string, number>;
 }
 
 export type PerformanceReviewStage =

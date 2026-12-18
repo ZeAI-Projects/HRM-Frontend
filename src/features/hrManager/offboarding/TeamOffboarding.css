@@ -1,0 +1,519 @@
+/* ---------- Team Offboarding grid (HR Manager) ---------- */
+
+.team-offboarding {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 20px 18px;
+  border-radius: 20px;
+}
+
+.team-offboarding__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.team-offboarding__header h2 {
+  margin: 0;
+  color: var(--color-heading);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.team-offboarding__header p {
+  margin: 8px 0 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.team-offboarding__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 480px);
+}
+
+.team-offboarding__search {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-input);
+  border-radius: 12px;
+}
+
+.team-offboarding__search:focus-within {
+  border-color: var(--color-primary);
+}
+
+.team-offboarding__search svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.team-offboarding__search input {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.team-offboarding__filter {
+  position: relative;
+}
+
+.team-offboarding__filter-button {
+  position: relative;
+  width: 48px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  color: var(--color-primary);
+  background: var(--color-pill-bg);
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.team-offboarding__filter-button svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.team-offboarding__filter-button.has-filters::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  background: var(--color-red-dot);
+  border-radius: 50%;
+}
+
+.team-offboarding__filter-button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Filter popover */
+
+.team-offboarding-filter {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(430px, calc(100vw - 32px));
+  padding: 18px 20px 20px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-input);
+  border-radius: 16px;
+  box-shadow: var(--shadow-popover);
+}
+
+.team-offboarding-filter > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.team-offboarding-filter > header h3 {
+  margin: 0;
+  color: var(--color-heading);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.team-offboarding-filter > header button {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  color: var(--color-primary);
+  background: var(--color-pill-bg);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.team-offboarding-filter > header button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.team-offboarding-filter__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.team-offboarding-filter__grid > div,
+.team-offboarding-filter__grid > label {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.team-offboarding-filter__grid span {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.team-offboarding-filter__grid select {
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-input);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+}
+
+.team-offboarding-filter > footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.team-offboarding-filter > footer button {
+  min-width: 92px;
+  height: 38px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.team-offboarding-filter > footer .is-clear {
+  color: var(--color-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-primary);
+}
+
+.team-offboarding-filter > footer .is-apply {
+  color: #fff;
+  background: var(--color-primary);
+  border: 1px solid var(--color-primary);
+}
+
+/* Table */
+
+.team-offboarding__table-wrap {
+  overflow-x: auto;
+}
+
+.team-offboarding__table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+}
+
+.team-offboarding__table th {
+  padding: 11px 10px;
+  color: var(--color-text-secondary);
+  background: var(--color-header-row);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.team-offboarding__table th:first-child {
+  border-radius: 8px 0 0 8px;
+}
+
+.team-offboarding__table th:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+.team-offboarding__table td {
+  padding: 12px 10px;
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-divider);
+  font-size: 11.5px;
+  vertical-align: middle;
+}
+
+.team-offboarding__table tbody tr:last-child td {
+  border-bottom-color: transparent;
+}
+
+.team-offboarding__table tbody tr.row-clickable {
+  cursor: pointer;
+}
+
+.team-offboarding__table tbody tr.row-clickable:hover {
+  background: var(--color-surface-subtle);
+}
+
+.team-offboarding__table tbody tr.row-clickable:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.team-offboarding__table .is-strong {
+  color: var(--color-heading);
+  font-weight: 700;
+}
+
+.team-offboarding__table .is-center {
+  text-align: center;
+}
+
+.team-offboarding__empty {
+  margin: 0;
+  padding: 28px 12px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.team-offboarding__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.team-offboarding__footer p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
+
+/* Status pills (grid) */
+
+.team-offboarding-status {
+  min-width: 116px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.team-offboarding-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.team-offboarding-status--pending {
+  color: var(--color-amber-text);
+  background: var(--color-amber-bg);
+}
+
+.team-offboarding-status--approved {
+  color: var(--color-green-text);
+  background: var(--color-green-bg);
+}
+
+.team-offboarding-status--rejected {
+  color: var(--color-red-text);
+  background: var(--color-red-bg);
+}
+
+/* Row kebab menu */
+
+.team-offboarding-kebab {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto;
+  color: var(--color-primary);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.team-offboarding-kebab:hover,
+.team-offboarding-kebab.is-open {
+  background: var(--color-pill-bg);
+}
+
+.team-offboarding-kebab:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.team-offboarding-menu {
+  position: fixed;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-input);
+  border-radius: 12px;
+  box-shadow: var(--shadow-popover);
+}
+
+.team-offboarding-menu button {
+  height: 34px;
+  padding: 0 12px;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.team-offboarding-menu button:hover {
+  background: var(--color-pill-bg);
+}
+
+/* ---------- Team Offboarding request review ---------- */
+
+.offboarding-employee-summary--team {
+  grid-template-columns: 1.2fr 1.15fr 1.1fr;
+}
+
+.team-offboarding-preview-status {
+  width: fit-content;
+  min-width: 124px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 9px;
+  text-align: center;
+}
+
+.offboarding-request-preview__status .team-offboarding-preview-status--pending {
+  color: var(--color-amber-text);
+  background: var(--color-amber-bg);
+}
+
+.offboarding-request-preview__status .team-offboarding-preview-status--approved {
+  color: var(--color-green-text);
+  background: var(--color-green-bg);
+}
+
+.offboarding-request-preview__status .team-offboarding-preview-status--rejected {
+  color: var(--color-red-text);
+  background: var(--color-red-bg);
+}
+
+.team-offboarding-nodocs {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.team-offboarding-decision {
+  display: flex;
+  justify-content: flex-end;
+  gap: 14px;
+  padding-bottom: 12px;
+}
+
+.team-offboarding-decision button {
+  min-width: 126px;
+  height: 44px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.team-offboarding-decision button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.team-offboarding-decision button:focus-visible {
+  outline: 3px solid var(--color-primary-300);
+  outline-offset: 2px;
+}
+
+.team-offboarding-decision__reject {
+  color: var(--color-red-text);
+  background: var(--color-red-bg);
+}
+
+.team-offboarding-decision__approve {
+  color: var(--color-green-text);
+  background: var(--color-green-bg);
+}
+
+.team-offboarding-notfound {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 24px;
+}
+
+.team-offboarding-notfound h2 {
+  margin: 0;
+  color: var(--color-heading);
+  font-size: 18px;
+}
+
+.team-offboarding-notfound p {
+  margin: 0 0 8px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .team-offboarding {
+    padding: 16px 14px;
+  }
+
+  .team-offboarding__tools {
+    width: 100%;
+  }
+
+  .team-offboarding-filter__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .team-offboarding-decision button {
+    flex: 1;
+  }
+}

@@ -11,6 +11,7 @@ import {
 } from "@/assets/icons";
 import { DatePickerCalendar } from "@/components/common/DatePickerCalendar";
 import { PageBackButton } from "@/components/common/PageBackButton";
+import { hasHrWorkspace } from "@/features/authentication/roles";
 import { DEFAULT_EMPLOYEE } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -135,6 +136,7 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
   const location = useLocation();
   const user = useCurrentUser();
   const isTeamLead = user.demoRole === "team-lead";
+  const isSingleHrApprovalRole = isTeamLead || hasHrWorkspace(user.demoRole);
   const requestedEdit =
     (location.state as { request?: EmployeeRequest } | null)?.request ?? null;
   const requestedEditId =
@@ -221,7 +223,7 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
     };
   }, [kind, location.key, navigate, requestedEditId]);
 
-  const approvalStages = isTeamLead
+  const approvalStages = isSingleHrApprovalRole
     ? TEAM_LEAD_APPROVAL_FLOW
     : kind === "permission"
       ? PERMISSION_APPROVAL_FLOW
@@ -1126,7 +1128,7 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
           description={
             editingRequest
               ? "Your request has been updated successfully."
-              : isTeamLead
+              : isSingleHrApprovalRole
                 ? `Your ${kind === "wfh" ? "WFH" : kind === "permission" ? "permission" : "leave"} request has been submitted successfully. It will be reviewed by HR.`
                 : kind === "permission"
                   ? "Your permission request has been submitted successfully. It will be reviewed by your Team Lead."
@@ -1136,14 +1138,14 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
           }
           statusLabel={
             editingRequest?.status ??
-            (isTeamLead
+            (isSingleHrApprovalRole
               ? "Pending HR approval"
               : "Pending Team Lead approval")
           }
           onConfirm={() =>
             navigate(
               getListRoute(kind),
-              isTeamLead
+              isSingleHrApprovalRole
                 ? {
                     state: {
                       requestView: "my",

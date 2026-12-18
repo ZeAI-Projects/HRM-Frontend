@@ -8,7 +8,12 @@ import {
 import { CheckIcon, CloseIcon, ListMenuIcon } from "@/assets/icons";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { ROUTES } from "@/constants/routes";
-import { getDemoRoleConfig } from "@/features/authentication/roles";
+import {
+  getDemoRoleConfig,
+  hasHrWorkspace,
+  HR_ROLE_WORK_INFO,
+} from "@/features/authentication/roles";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { getTeamLeadOwnRequestHrApproval } from "@/features/requests/approvalUtils";
 import {
   RequestConfirmationModal,
@@ -167,13 +172,18 @@ export function RequestDetailsPage({
   const { requestId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const user = useCurrentUser();
+  const isHrRole = hasHrWorkspace(user.demoRole);
+  const canViewTeamRequests = isTeamLead || isHrRole;
   const routeState = location.state as {
     backgroundLocation?: Pick<Location, "pathname" | "search" | "hash">;
     requestView?: "my" | "team";
     teamRequest?: boolean;
   } | null;
-  const isTeamRequest = isTeamLead && routeState?.teamRequest === true;
+  const isTeamRequest = canViewTeamRequests && routeState?.teamRequest === true;
   const isTeamLeadOwnRequest = isTeamLead && !isTeamRequest;
+  const isHrOwnRequest = isHrRole && !isTeamRequest;
+  const isSingleStageHrOwnRequest = isTeamLeadOwnRequest || isHrOwnRequest;
   const [request, setRequest] = useState<EmployeeRequest | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -214,7 +224,8 @@ export function RequestDetailsPage({
   const closeDetails = useCallback(() => {
     const backgroundLocation = routeState?.backgroundLocation;
     const nextRequestView =
-      routeState?.requestView ?? (isTeamLeadOwnRequest ? "my" : undefined);
+      routeState?.requestView ??
+      (isSingleStageHrOwnRequest ? "my" : undefined);
     navigate(
       backgroundLocation
         ? {
@@ -228,7 +239,7 @@ export function RequestDetailsPage({
         : undefined,
     );
   }, [
-    isTeamLeadOwnRequest,
+    isSingleStageHrOwnRequest,
     kind,
     navigate,
     routeState?.backgroundLocation,
@@ -263,7 +274,9 @@ export function RequestDetailsPage({
     setApprovalError(null);
     try {
       setRequest(
-        await teamRequestService.updateTeamLeadApproval(request.id, decision),
+        isHrRole
+          ? await teamRequestService.updateHrApproval(request.id, decision)
+          : await teamRequestService.updateTeamLeadApproval(request.id, decision),
       );
     } catch (updateError) {
       setApprovalError(
@@ -340,25 +353,34 @@ export function RequestDetailsPage({
     permission: "Permission Description",
     wfh: "WFH Description",
   };
+  const hrRoleWorkInfo = user.demoRole
+    ? HR_ROLE_WORK_INFO[user.demoRole]
+    : undefined;
   const employeeName = isTeamLeadOwnRequest
     ? getDemoRoleConfig("team-lead").user.name
-    : request.employeeName;
+    : isHrOwnRequest
+      ? user.name
+      : request.employeeName;
   const employeeId = isTeamLeadOwnRequest
     ? getDemoRoleConfig("team-lead").user.id
-    : request.employeeId;
+    : isHrOwnRequest
+      ? user.id
+      : request.employeeId;
   const reportsTo = isTeamLeadOwnRequest
     ? "Gray Williams · ZeAI004"
-    : `${request.managerName} · ${request.managerId}`;
+    : isHrOwnRequest && hrRoleWorkInfo
+      ? `${hrRoleWorkInfo.reportsTo} · ${user.demoRole === "hr-executive" ? "ZeAI004" : "ZeAI000"}`
+      : `${request.managerName} · ${request.managerId}`;
   const hrApproval =
-    isTeamLeadOwnRequest
+    isSingleStageHrOwnRequest
       ? getTeamLeadOwnRequestHrApproval(request)
       : request.hrApproval;
-  const displayStatus = isTeamLeadOwnRequest
+  const displayStatus = isSingleStageHrOwnRequest
     ? getTeamLeadOwnRequestHrApproval(request)
     : request.status;
   const showRevokeAction = canRevokeRequest(
     request,
-    isTeamLead,
+    isTeamLead || isHrRole,
     isTeamRequest,
   );
   const revokeLabel =
@@ -376,7 +398,7 @@ export function RequestDetailsPage({
       reviewedOn: request.requestedOn,
       requested: true,
     },
-    ...(!isTeamLeadOwnRequest
+    ...(!isSingleStageHrOwnRequest
       ? [
           {
             label: "Team Lead",
@@ -385,7 +407,7 @@ export function RequestDetailsPage({
           },
         ]
       : []),
-    ...(kind === "permission" && !isTeamLeadOwnRequest
+    ...(kind === "permission" && !isSingleStageHrOwnRequest
       ? []
       : [
           {
@@ -590,13 +612,13 @@ export function RequestDetailsPage({
 
         <section
           className={`request-detail-approvals ${
-            isTeamLeadOwnRequest ? "request-detail-approvals--tl-own" : ""
+            isSingleStageHrOwnRequest ? "request-detail-approvals--tl-own" : ""
           }`.trim()}
           aria-labelledby="approval-flow-heading"
         >
           <div className="request-detail-approvals__heading">
             <h2 id="approval-flow-heading">Approval Flow</h2>
-            {kind !== "permission" && !isTeamLeadOwnRequest && (
+            {kind !== "permission" && !isSingleStageHrOwnRequest && (
               <span>2-level approval</span>
             )}
           </div>
@@ -632,11 +654,16 @@ export function RequestDetailsPage({
             })}
           </ol>
           <p className="request-detail-approvals__message">
-            {approvalFlowMessage(request, kind, isTeamLeadOwnRequest)}
+            {approvalFlowMessage(request, kind, isSingleStageHrOwnRequest)}
           </p>
         </section>
         {approvalError && <StatusBanner tone="error" message={approvalError} />}
-        {isTeamRequest && request.teamLeadApproval === "Pending" && (
+        {isTeamRequest &&
+          (isHrRole
+            ? kind !== "permission" &&
+              request.teamLeadApproval === "Approved" &&
+              request.hrApproval === "Pending"
+            : request.teamLeadApproval === "Pending") && (
           <footer className="team-request-detail-actions">
             <button
               type="button"

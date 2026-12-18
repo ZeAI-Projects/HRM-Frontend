@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { hasHrWorkspace } from '@/features/authentication/roles';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import Modal from './Modal';
 import { UploadIcon } from './icons';
@@ -18,7 +19,7 @@ export default function ApplyModal({ job, onClose, onSuccess }) {
   const [dragOver, setDragOver] = useState(false);
   const fileRef = useRef(null);
   const profile =
-    user.demoRole === 'team-lead' && profileState.data
+    (user.demoRole === 'team-lead' || hasHrWorkspace(user.demoRole)) && profileState.data
       ? {
           ...profileState.data,
           name: user.name,

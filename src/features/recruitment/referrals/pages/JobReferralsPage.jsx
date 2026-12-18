@@ -3,22 +3,32 @@ import { rowActivationProps } from "@/utils/rowActivation";
 import IjpJobDetailsModal from "../../ijp/components/JobDetailsModal";
 import FilterPopover from "../../ijp/components/FilterPopover";
 import Pagination from "../../ijp/components/Pagination";
+import ConfirmModal from "@/features/hrManager/recruitment/ijp/ConfirmModal";
 import {
   FilterIcon,
+  PlusIcon,
   SearchIcon,
   SortIcon,
   ArrowLeftIcon,
+  EditIcon,
+  TrashIcon,
 } from "../../ijp/components/icons";
+import { getErrorMessage } from "../../ijp/services/ijpApi";
 import { MOCK_JOB_POSTINGS } from "../../ijp/services/mockIjpData";
 import { formatDate, formatExperience } from "../../ijp/utils/formatters";
 import ReferralDetailsModal from "../components/ReferralDetailsModal";
 import ReferralFormModal from "../components/ReferralFormModal";
 import ReferralSuccessModal from "../components/ReferralSuccessModal";
+import HrReferralDetailsModal from "@/features/hrExecutive/recruitment/referrals/HrReferralDetailsModal";
+import ReferralManagementTab from "@/features/hrExecutive/recruitment/referrals/ReferralManagementTab";
+import ReferralJobFormPage from "@/features/hrManager/recruitment/referrals/ReferralJobFormPage";
 import { MOCK_EMPLOYEE_PROFILE } from "../../mockEmployeeProfile";
 import {
   MOCK_REFERRAL_JOBS,
   MOCK_REFERRALS,
 } from "../services/mockReferralData";
+import { deleteReferralJob } from "@/features/hrManager/recruitment/referrals/referralJobManageApi";
+import "@/features/hrManager/recruitment/ijp/manage.css";
 import "../styles/referrals.css";
 
 const PAGE_SIZE = 10;
@@ -50,7 +60,11 @@ const REFERRAL_COLUMNS = [
   },
 ];
 
-export default function JobReferralsPage({ onBack }) {
+export default function JobReferralsPage({
+  onBack,
+  canManage = false,
+  canPublish = false,
+}) {
   const [tab, setTab] = useState("jobs");
   const [referrals, setReferrals] = useState(MOCK_REFERRALS);
   const [search, setSearch] = useState("");
@@ -60,6 +74,10 @@ export default function JobReferralsPage({ onBack }) {
   const [page, setPage] = useState(1);
   const [modal, setModal] = useState(null);
   const [nextReferralNumber, setNextReferralNumber] = useState(183);
+  const [view, setView] = useState({ type: "list" });
+  const [removal, setRemoval] = useState(null);
+  const [jobsVersion, setJobsVersion] = useState(0);
+  const isManagement = canManage && tab === "management";
 
   const myReferralRows = useMemo(
     () =>
@@ -76,7 +94,9 @@ export default function JobReferralsPage({ onBack }) {
       }),
     [referrals],
   );
-  const source = tab === "jobs" ? MOCK_REFERRAL_JOBS : myReferralRows;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const jobsSource = useMemo(() => [...MOCK_REFERRAL_JOBS], [jobsVersion]);
+  const source = tab === "jobs" ? jobsSource : myReferralRows;
 
   const rows = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -122,6 +142,36 @@ export default function JobReferralsPage({ onBack }) {
 
     return filtered;
   }, [filters, search, sort, source, tab]);
+
+  if (canPublish && view.type !== "list") {
+    return (
+      <ReferralJobFormPage
+        mode={view.type}
+        posting={view.posting}
+        onBack={() => setView({ type: "list" })}
+        onDone={() => {
+          setView({ type: "list" });
+          setJobsVersion((version) => version + 1);
+          setPage(1);
+        }}
+      />
+    );
+  }
+
+  async function confirmDelete() {
+    setRemoval((current) => ({ ...current, busy: true, error: "" }));
+    try {
+      await deleteReferralJob(removal.job.id);
+      setRemoval(null);
+      setJobsVersion((version) => version + 1);
+    } catch (err) {
+      setRemoval((current) => ({
+        ...current,
+        busy: false,
+        error: getErrorMessage(err),
+      }));
+    }
+  }
 
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const pageRows = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -180,6 +230,15 @@ export default function JobReferralsPage({ onBack }) {
             Browse internal referral opportunities and recommend a candidate.
           </p>
         </div>
+        {canPublish && tab === "jobs" && (
+          <button
+            type="button"
+            className="ijp-btn ijp-btn--primary ijpm-create-btn"
+            onClick={() => setView({ type: "create" })}
+          >
+            <PlusIcon width={18} height={18} /> Create Job
+          </button>
+        )}
       </header>
 
       <div className="ijp-tabs" role="tablist">
@@ -209,8 +268,25 @@ export default function JobReferralsPage({ onBack }) {
         >
           My Referrals
         </button>
+        {canManage && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={isManagement}
+            className={`ijp-tab${isManagement ? " is-active" : ""}`}
+            onClick={() => {
+              setTab("management");
+              setFilterOpen(false);
+            }}
+          >
+            Referral Management
+          </button>
+        )}
       </div>
 
+      {isManagement && <ReferralManagementTab canDecide={canPublish} />}
+
+      {!isManagement && (
       <section className="ijp-card">
         <div className="ijp-card__head">
           <div>
@@ -304,7 +380,7 @@ export default function JobReferralsPage({ onBack }) {
                   ),
                 )}
                 <th className="ijp-th-action">
-                  {tab === "jobs" ? "Actions" : "Action"}
+                  {tab === "jobs" && !canPublish ? "Actions" : "Action"}
                 </th>
               </tr>
             </thead>
@@ -346,15 +422,17 @@ export default function JobReferralsPage({ onBack }) {
                 pageRows.map((row) => (
                   <tr
                     key={row.id}
-                    {...rowActivationProps(
-                      () =>
-                        setModal(
-                          tab === "jobs"
-                            ? { type: "job", job: row }
-                            : { type: "details", referral: row },
-                        ),
-                      `View ${row.title ?? row.candidateName ?? "item"} details`,
-                    )}
+                    {...(tab === "jobs" && canPublish
+                      ? {}
+                      : rowActivationProps(
+                          () =>
+                            setModal(
+                              tab === "jobs"
+                                ? { type: "job", job: row }
+                                : { type: "details", referral: row },
+                            ),
+                          `View ${row.title ?? row.candidateName ?? "item"} details`,
+                        ))}
                   >
                     {(tab === "jobs" ? JOB_COLUMNS : REFERRAL_COLUMNS).map(
                       (column) => (
@@ -376,26 +454,49 @@ export default function JobReferralsPage({ onBack }) {
                     <td className="ijp-td-action">
                       <div className="ijp-actions">
                         {tab === "jobs" ? (
-                          <>
-                            <button
-                              type="button"
-                              className="ijp-btn ijp-btn--soft ijp-btn--sm"
-                              onClick={() =>
-                                setModal({ type: "job", job: row })
-                              }
-                            >
-                              View Details
-                            </button>
-                            <button
-                              type="button"
-                              className="ijp-btn ijp-btn--primary ijp-btn--sm"
-                              onClick={() =>
-                                setModal({ type: "refer", job: row })
-                              }
-                            >
-                              Refer Now
-                            </button>
-                          </>
+                          canPublish ? (
+                            <span className="ijpm-row-actions">
+                              <button
+                                type="button"
+                                className="ijpm-row-btn"
+                                aria-label={`Edit ${row.title}`}
+                                title="Edit"
+                                onClick={() => setView({ type: "edit", posting: row })}
+                              >
+                                <EditIcon width={16} height={16} />
+                              </button>
+                              <button
+                                type="button"
+                                className="ijpm-row-btn ijpm-row-btn--danger"
+                                aria-label={`Delete ${row.title}`}
+                                title="Delete"
+                                onClick={() => setRemoval({ job: row, busy: false, error: "" })}
+                              >
+                                <TrashIcon width={16} height={16} />
+                              </button>
+                            </span>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                className="ijp-btn ijp-btn--soft ijp-btn--sm"
+                                onClick={() =>
+                                  setModal({ type: "job", job: row })
+                                }
+                              >
+                                View Details
+                              </button>
+                              <button
+                                type="button"
+                                className="ijp-btn ijp-btn--primary ijp-btn--sm"
+                                onClick={() =>
+                                  setModal({ type: "refer", job: row })
+                                }
+                              >
+                                Refer Now
+                              </button>
+                            </>
+                          )
                         ) : (
                           <button
                             type="button"
@@ -424,13 +525,33 @@ export default function JobReferralsPage({ onBack }) {
           onChange={setPage}
         />
       </section>
+      )}
 
       {modal?.type === "job" && (
         <IjpJobDetailsModal
           job={getIjpJobDetails(modal.job)}
           onClose={() => setModal(null)}
-          onApply={() => setModal({ type: "refer", job: modal.job })}
-          actionLabel="Refer Now"
+          onApply={
+            canPublish
+              ? () => {
+                  setView({ type: "edit", posting: modal.job });
+                  setModal(null);
+                }
+              : () => setModal({ type: "refer", job: modal.job })
+          }
+          actionLabel={canPublish ? "Edit" : "Refer Now"}
+          preloaded={canPublish}
+          note={canPublish ? null : undefined}
+        />
+      )}
+      {removal && (
+        <ConfirmModal
+          title="Delete referral job?"
+          message={`“${removal.job.title}” will be removed from the referral jobs. This cannot be undone.`}
+          busy={removal.busy}
+          error={removal.error}
+          onConfirm={confirmDelete}
+          onClose={() => setRemoval(null)}
         />
       )}
       {modal?.type === "refer" && (
@@ -447,7 +568,14 @@ export default function JobReferralsPage({ onBack }) {
           onClose={() => setModal(null)}
         />
       )}
-      {modal?.type === "details" && (
+      {modal?.type === "details" && canManage && (
+        <HrReferralDetailsModal
+          referral={modal.referral}
+          label="My Referral"
+          onClose={() => setModal(null)}
+        />
+      )}
+      {modal?.type === "details" && !canManage && (
         <ReferralDetailsModal
           referral={modal.referral}
           job={MOCK_REFERRAL_JOBS.find(

@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import type { ChangeEvent, FormEvent } from "react";
+import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { CalendarIcon, CheckIcon, PlusIcon } from "@/assets/icons";
 import { DatePickerCalendar } from "@/components/common/DatePickerCalendar";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { PageBackButton } from "@/components/common/PageBackButton";
 import { ROUTES } from "@/constants/routes";
+import {
+  getDashboardRouteForRole,
+  HR_ROLE_WORK_INFO,
+} from "@/features/authentication/roles";
 import { MOCK_TEAM_DIRECTORY } from "@/features/teamLead/data/mockTeamLeadData";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { offboardingService } from "@/features/offboarding/services/offboardingService";
@@ -55,11 +59,12 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
-export function OffboardingRequestPage() {
+export function OffboardingRequestPage({ tabs }: { tabs?: ReactNode } = {}) {
   const location = useLocation();
   const navigate = useNavigate();
   const user = useCurrentUser();
   const isTeamLead = user.demoRole === "team-lead";
+  const hrWork = HR_ROLE_WORK_INFO[user.demoRole];
   const linkedState = location.state as {
     memberId?: string;
     fromTeamDirectory?: boolean;
@@ -74,20 +79,25 @@ export function OffboardingRequestPage() {
   const backRoute =
     targetMember && linkedState?.fromTeamDirectory
       ? ROUTES.TEAM_LEAD_DIRECTORY
-      : ROUTES.DASHBOARD;
+      : getDashboardRouteForRole(user.demoRole);
   const subjectInitials = targetMember?.initials ?? user.initials;
   const subjectName = targetMember?.name ?? user.name;
   const subjectId = targetMember?.id ?? user.id;
   const subjectDomain =
-    targetMember?.profile.identity.domain ?? "Resource & Development";
-  const subjectRole = targetMember?.designation ?? user.role;
+    targetMember?.profile.identity.domain ??
+    hrWork?.domain ??
+    "Resource & Development";
+  const subjectRole =
+    targetMember?.designation ?? hrWork?.designation ?? user.role;
   const subjectReportsTo = targetMember
     ? targetMember.profile.identity.manager === "Maya Chen"
       ? "Maya Chen - ZeAI002"
       : targetMember.profile.identity.manager
-    : isTeamLead
-      ? "Gray Williams - ZeAI004"
-      : "Maya Chen";
+    : hrWork
+      ? hrWork.reportsTo
+      : isTeamLead
+        ? "Gray Williams - ZeAI004"
+        : "Maya Chen";
   const subjectJoinedDate =
     targetMember?.profile.identity.joinedDate ?? "02 November 2026";
   const [pageMode, setPageMode] = useState<OffboardingPageMode>("form");
@@ -323,6 +333,8 @@ export function OffboardingRequestPage() {
           </button>
         )}
       </header>
+
+      {tabs}
 
       <section
         className="offboarding-employee-summary card"

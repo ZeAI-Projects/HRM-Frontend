@@ -1061,7 +1061,7 @@ function feedbackStatusClass(status: FeedbackReviewStatus): string {
   return `feedback-status feedback-status--${status.toLowerCase().replace(/\s+/g, "-")}`;
 }
 
-function feedbackStatusLabel(
+export function feedbackStatusLabel(
   status: FeedbackReviewStatus,
   pendingLabel = "Pending",
 ): string {
@@ -1078,7 +1078,7 @@ export function FeedbackStatusBadge({
   return <span className={feedbackStatusClass(status)}>{label}</span>;
 }
 
-function getOverallReviewStatus(
+export function getOverallReviewStatus(
   record: Pick<
     PerformanceFeedbackRecord,
     "teamLead" | "hr" | "overallStatus"
@@ -1093,7 +1093,7 @@ function getOverallReviewStatus(
   return "Not sent";
 }
 
-function incompleteReviewLabel(record: PerformanceFeedbackRecord): string {
+export function incompleteReviewLabel(record: PerformanceFeedbackRecord): string {
   if (record.teamLead.status === "Pending") return "Pending Team Lead Review";
   if (record.hr.status === "Pending") return "Pending HR Review";
   if (
@@ -1111,12 +1111,12 @@ function incompleteReviewLabel(record: PerformanceFeedbackRecord): string {
   return "Pending Review";
 }
 
-function reviewStageSummary(stage: PerformanceReviewStage): string {
+export function reviewStageSummary(stage: PerformanceReviewStage): string {
   if (stage.status === "Completed") return stage.feedback.score;
   return feedbackStatusLabel(stage.status, "Pending Review");
 }
 
-function getMonthOrdinal(value: string): number | null {
+export function getMonthOrdinal(value: string): number | null {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
   return date.getFullYear() * 12 + date.getMonth();
@@ -1137,7 +1137,7 @@ const MONTH_NAMES = [
   "december",
 ];
 
-function monthSortValue(value: string): number | null {
+export function monthSortValue(value: string): number | null {
   const match = /^(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})$/i.exec(
     value.trim(),
   );
@@ -1656,7 +1656,15 @@ function FeedbackModal({
   );
 }
 
-function AppraisalsGrid({ hideSearch }: { hideSearch?: boolean }) {
+export function AppraisalsGrid({
+  hideSearch,
+  tabs,
+  backTo = ROUTES.DASHBOARD,
+}: {
+  hideSearch?: boolean;
+  tabs?: ReactNode;
+  backTo?: string;
+}) {
   const user = useCurrentUser();
   const location = useLocation();
   const [filterOpen, setFilterOpen] = useState(false);
@@ -1750,14 +1758,14 @@ function AppraisalsGrid({ hideSearch }: { hideSearch?: boolean }) {
     <div className="performance-page">
       <header className="performance-heading">
         <PageBackButton
-          to={ROUTES.DASHBOARD}
+          to={backTo}
           ariaLabel="Back to Dashboard"
         />
         <div><h1>Appraisal Management</h1><p>Employee Appraisals and Review Administration.</p></div>
       </header>
-      <section className="performance-grid-card card">
+      <section className={`performance-grid-card card${tabs ? " performance-grid-card--inset" : ""}`}>
         <div className="performance-grid-card__head">
-          <div><h2>My Appraisals</h2><p>10 records per page · Historical appraisal records</p></div>
+          <div>{tabs}<h2>My Appraisals</h2><p>10 records per page · Historical appraisal records</p></div>
           <div className="performance-grid-actions">
             {!hideSearch && (
               <label className="performance-search"><span aria-hidden="true">⌕</span><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search" /></label>

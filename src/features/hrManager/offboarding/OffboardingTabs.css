@@ -1,0 +1,36 @@
+.offboarding-tabs {
+  display: flex;
+  gap: 8px;
+  margin-top: -6px;
+  border-bottom: 1px solid transparent;
+}
+
+.offboarding-tabs button {
+  min-width: 108px;
+  height: 40px;
+  padding: 0 14px;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.offboarding-tabs button:hover {
+  color: var(--color-primary);
+}
+
+.offboarding-tabs button.is-active {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+  font-weight: 700;
+}
+
+.offboarding-tabs button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}

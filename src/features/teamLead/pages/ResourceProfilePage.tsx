@@ -14,7 +14,11 @@ import { useAppSelector } from "@/hooks/useAppSelector";
 import "@/features/profile/styles/profile.css";
 import "@/features/teamLead/styles/teamLead.css";
 
-export function ResourceProfilePage() {
+export function ResourceProfilePage({
+  directoryRoute = ROUTES.TEAM_LEAD_DIRECTORY,
+}: {
+  directoryRoute?: string;
+} = {}) {
   const { memberId = "" } = useParams<{ memberId: string }>();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
@@ -47,7 +51,7 @@ export function ResourceProfilePage() {
           tone="error"
           message={`Resource "${memberId}" was not found in Team Directory.`}
           actionLabel="Back to Team Directory"
-          onAction={() => navigate(ROUTES.TEAM_LEAD_DIRECTORY)}
+          onAction={() => navigate(directoryRoute)}
         />
       </div>
     );
@@ -62,7 +66,7 @@ export function ResourceProfilePage() {
           className="profile-page__back"
           type="button"
           aria-label="Back to Team Directory"
-          onClick={() => navigate(ROUTES.TEAM_LEAD_DIRECTORY)}
+          onClick={() => navigate(directoryRoute)}
         >
           <ArrowLeftIcon />
         </button>

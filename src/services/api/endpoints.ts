@@ -1,7 +1,11 @@
 import { DEFAULT_EMPLOYEE } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
 import { MOCK_ANNOUNCEMENTS } from "@/features/announcements/services/mockAnnouncementsData.js";
-import { getDemoRoleConfig } from "@/features/authentication/roles";
+import {
+  getDemoRoleConfig,
+  hasHrWorkspace,
+  HR_ROLE_WORK_INFO,
+} from "@/features/authentication/roles";
 import type {
   AuthSession,
   SignInPayload,
@@ -983,8 +987,22 @@ function buildDashboardSnapshot(): DashboardSnapshot {
     },
   };
 
+  const sessionUser = storageService.get<AuthSession | null>(
+    STORAGE_KEYS.AUTH,
+    null,
+  )?.user;
+
   return {
-    employee: { ...DEFAULT_EMPLOYEE },
+    employee: sessionUser
+      ? {
+          ...DEFAULT_EMPLOYEE,
+          id: sessionUser.id,
+          name: sessionUser.name,
+          initials: sessionUser.initials,
+          email: sessionUser.email,
+          role: sessionUser.role,
+        }
+      : { ...DEFAULT_EMPLOYEE },
     snapshotDateLabel:
       "Here's your work snapshot for Friday, 06 November 2026.",
     attendance,
@@ -1193,17 +1211,34 @@ export const API_ENDPOINTS = {
           null,
         )?.user;
         const isTeamLead = sessionUser?.demoRole === "team-lead";
+        const isHrRole = hasHrWorkspace(sessionUser?.demoRole);
+        const hrWorkInfo = sessionUser?.demoRole
+          ? HR_ROLE_WORK_INFO[sessionUser.demoRole]
+          : undefined;
+        const managerName = isTeamLead
+          ? "Gray Williams"
+          : isHrRole && hrWorkInfo
+            ? hrWorkInfo.reportsTo
+            : "Maya Chen";
+        const managerId = isTeamLead
+          ? "ZeAI004"
+          : sessionUser?.demoRole === "hr-executive"
+            ? "ZeAI004"
+            : sessionUser?.demoRole === "hr-manager"
+              ? "ZeAI000"
+              : "ZeAI002";
+        const skipTlStage = isTeamLead || isHrRole;
         const request: EmployeeRequest = {
           ...payload,
           id: `request-${Date.now()}`,
           employeeName: sessionUser?.name ?? DEFAULT_EMPLOYEE.name,
           employeeId: sessionUser?.id ?? DEFAULT_EMPLOYEE.id,
-          managerName: isTeamLead ? "Gray Williams" : "Maya Chen",
-          managerId: isTeamLead ? "ZeAI004" : "ZeAI002",
+          managerName,
+          managerId,
           requestedOn: new Date().toISOString().slice(0, 10),
           status: "Pending",
-          teamLeadApproval: isTeamLead ? "Approved" : "Pending",
-          hrApproval: isTeamLead ? "Pending" : "Not sent",
+          teamLeadApproval: skipTlStage ? "Approved" : "Pending",
+          hrApproval: skipTlStage ? "Pending" : "Not sent",
         };
         storageService.set(STORAGE_KEYS.EMPLOYEE_REQUESTS, [
           request,
