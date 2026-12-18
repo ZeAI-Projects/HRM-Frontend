@@ -21,6 +21,8 @@ import {
   markAllNotifsRead,
   markNotifRead,
 } from "@/features/dashboard/dashboardSlice";
+import { getTeamLeadOwnRequestHrApproval } from "@/features/requests/approvalUtils";
+import { requestService } from "@/features/requests/services/requestService";
 import { markAllTlNotifsRead, markTlNotifRead } from "@/features/teamLead/teamLeadSlice";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
@@ -93,6 +95,9 @@ export function AppLayout() {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [notifOpen, setNotifOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [notificationError, setNotificationError] = useState<string | null>(
+    null,
+  );
   const headerRef = useRef<HTMLElement | null>(null);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
@@ -103,7 +108,7 @@ export function AppLayout() {
     }
   }, [dispatch, isEmployee]);
 
-  useModalScrollAssist(isEmployee);
+  useModalScrollAssist(isEmployee || isTeamLead);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -132,11 +137,104 @@ export function AppLayout() {
   const isGroupActive = (group: NavMenuGroup) =>
     group.items.some((item) => location.pathname.startsWith(item.route));
 
-  function handleNavigate(route: string) {
+  function handleNavigate(route: string, isTeamRequest = false) {
     setOpenMenu(null);
     setNotifOpen(false);
     setUserMenuOpen(false);
-    navigate(route);
+    navigate(
+      route,
+      isTeamRequest
+        ? {
+            state: {
+              backgroundLocation: location,
+              requestView: "team",
+              teamRequest: true,
+            },
+          }
+        : undefined,
+    );
+  }
+
+  async function handleNotificationNavigate(
+    notification: (typeof notifications)[number],
+  ) {
+    const target = /^\/(leaves|permissions|wfh)(?:\/([^/?#]+))?$/.exec(
+      notification.route.split(/[?#]/, 1)[0],
+    );
+    const isApprovedRequest =
+      /\b(?:approved|accepted)\b/i.test(
+        `${notification.title} ${notification.description}`,
+      );
+
+    setNotificationError(null);
+    if (
+      (!isEmployee && !(isTeamLead && !notification.isTeamRequest)) ||
+      !target ||
+      !isApprovedRequest
+    ) {
+      handleNavigate(notification.route, notification.isTeamRequest === true);
+      return;
+    }
+
+    const kind =
+      target[1] === "leaves"
+        ? "leave"
+        : target[1] === "permissions"
+          ? "permission"
+          : "wfh";
+    try {
+      const requests = await requestService.getRequests();
+      const requestId = target[2] ? decodeURIComponent(target[2]) : undefined;
+      const isFullyApproved = (item: (typeof requests)[number]) => {
+        if (item.kind !== kind) return false;
+        if (isTeamLead && !notification.isTeamRequest) {
+          return (
+            getTeamLeadOwnRequestHrApproval(item) === "Approved" ||
+            item.status === "Approved"
+          );
+        }
+        return (
+          item.status === "Approved" &&
+          item.teamLeadApproval === "Approved" &&
+          (kind === "permission" || item.hrApproval === "Approved")
+        );
+      };
+      const titleMatches = requests.filter(
+        (item) =>
+          isFullyApproved(item) &&
+          notification.description.includes(item.title),
+      );
+      const request =
+        requests.find(
+          (item) =>
+            isFullyApproved(item) &&
+            requestId &&
+            item.id === requestId,
+        ) ??
+        (titleMatches.length === 1 ? titleMatches[0] : undefined) ??
+        requests.find(isFullyApproved);
+
+      if (!request) {
+        setNotificationError(
+          `Could not find a ${kind} request for this notification.`,
+        );
+        return;
+      }
+
+      const route =
+        kind === "leave"
+          ? ROUTES.LEAVES
+          : kind === "permission"
+            ? ROUTES.PERMISSIONS
+            : ROUTES.WFH;
+      handleNavigate(`${route}/${encodeURIComponent(request.id)}`);
+    } catch (loadError) {
+      setNotificationError(
+        loadError instanceof Error
+          ? loadError.message
+          : "Could not load the request for this notification.",
+      );
+    }
   }
 
   async function handleLogout() {
@@ -148,7 +246,11 @@ export function AppLayout() {
   return (
     <div
       className={`app-shell ${
-        isEmployee ? "app-shell--employee" : ""
+        isEmployee
+          ? "app-shell--employee"
+          : isTeamLead
+            ? "app-shell--team-lead"
+            : ""
       }`}
     >
       <header className="app-header" ref={headerRef}>
@@ -280,6 +382,11 @@ export function AppLayout() {
                   </button>
                 </div>
                 <div className="notif-popover__list">
+                  {notificationError && (
+                    <div className="notif-popover__error" role="alert">
+                      {notificationError}
+                    </div>
+                  )}
                   {notifications.length === 0 ? (
                     <div className="empty-state">No notifications right now.</div>
                   ) : (
@@ -290,7 +397,7 @@ export function AppLayout() {
                         className={`notif-popover__item ${n.read ? "" : "is-unread"}`}
                         onClick={() => {
                           dispatch(isTeamLead ? markTlNotifRead(n.id) : markNotifRead(n.id));
-                          handleNavigate(n.route);
+                          void handleNotificationNavigate(n);
                         }}
                       >
                         <span className="notif-popover__dot" aria-hidden="true" />
@@ -363,3 +470,4 @@ export function AppLayout() {
     </div>
   );
 }
+ 
