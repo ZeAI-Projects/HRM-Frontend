@@ -132,7 +132,9 @@ export function AppLayout() {
   const isGroupActive = (group: NavMenuGroup) =>
     group.items.some((item) => location.pathname.startsWith(item.route));
 
-  function handleNavigate(route: string) {
+  const logout = useLogout();
+
+  function handleNavigate(route: string, isTeamRequest = false) {
     setOpenMenu(null);
     setNotifOpen(false);
     setUserMenuOpen(false);

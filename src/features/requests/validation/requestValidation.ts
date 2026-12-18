@@ -5,7 +5,6 @@ import type {
 import { PERMISSION_BALANCE_SUMMARY } from "@/features/requests/mockData";
 
 export type RequestFieldErrors = Partial<Record<keyof RequestDraft, string>>;
-type ExistingRequestDates = Pick<RequestDraft, "startDate" | "endDate">;
 
 function formatDateInputValue(date: Date): string {
   const year = date.getFullYear();
@@ -27,10 +26,7 @@ export function getMinimumRequestDate(
   return formatDateInputValue(minimumDate);
 }
 
-export function getRequestValidationErrors(
-  draft: RequestDraft,
-  existingDates?: ExistingRequestDates,
-): RequestFieldErrors {
+export function getRequestValidationErrors(draft: RequestDraft): RequestFieldErrors {
   const errors: RequestFieldErrors = {};
   if (!draft.title.trim()) {
     errors.title = "Enter a request title.";
@@ -54,26 +50,6 @@ export function getRequestValidationErrors(
   if (draft.startDate && draft.endDate && draft.endDate < draft.startDate) {
     errors.endDate = "The end date must be on or after the start date.";
   }
-  const minimumDate = getMinimumRequestDate(draft.kind);
-  if (
-    draft.startDate &&
-    draft.startDate < minimumDate &&
-    draft.startDate !== existingDates?.startDate
-  ) {
-    errors.startDate =
-      draft.kind === "permission"
-        ? "Permission date cannot be in the past."
-        : "Choose a date from tomorrow onward.";
-  }
-  if (
-    draft.kind !== "permission" &&
-    draft.endDate &&
-    draft.endDate < minimumDate &&
-    draft.endDate !== existingDates?.endDate
-  ) {
-    errors.endDate = "Choose an end date from tomorrow onward.";
-  }
-
   if (draft.kind === "leave") {
     if (!draft.leaveType) errors.leaveType = "Select a leave type.";
     if (

@@ -93,34 +93,37 @@ describe("request form validation", () => {
     });
   });
 
-  it("allows today's date only for permission requests", () => {
-    const today = getMinimumRequestDate("permission");
-    const permissionErrors = getRequestValidationErrors({
-      ...validDraft,
-      kind: "permission",
-      startDate: today,
-      endDate: today,
-      hours: "1",
-      startTime: "14:00",
-      endTime: "15:00",
-    });
-    const leaveErrors = getRequestValidationErrors({
-      ...validDraft,
-      kind: "leave",
-      leaveType: "Casual",
-      startDate: today,
-      endDate: today,
-    });
-    const wfhErrors = getRequestValidationErrors({
+  it.each(["leave", "permission", "wfh"] as const)(
+    "allows past dates for %s requests",
+    (kind) => {
+      const pastDate = "2020-01-10";
+      const errors = getRequestValidationErrors({
+        ...validDraft,
+        kind,
+        leaveType: kind === "leave" ? "Casual" : "",
+        startDate: pastDate,
+        endDate: pastDate,
+        hours: kind === "permission" ? "1" : "",
+        startTime: kind === "permission" ? "14:00" : "",
+        endTime: kind === "permission" ? "15:00" : "",
+      });
+
+      expect(errors.startDate).toBeUndefined();
+      expect(errors.endDate).toBeUndefined();
+    },
+  );
+
+  it("still rejects end dates earlier than the start date", () => {
+    const errors = getRequestValidationErrors({
       ...validDraft,
       kind: "wfh",
-      startDate: today,
-      endDate: today,
+      startDate: "2020-01-11",
+      endDate: "2020-01-10",
     });
 
-    expect(permissionErrors.startDate).toBeUndefined();
-    expect(leaveErrors.startDate).toBe("Choose a date from tomorrow onward.");
-    expect(wfhErrors.startDate).toBe("Choose a date from tomorrow onward.");
+    expect(errors.endDate).toBe(
+      "The end date must be on or after the start date.",
+    );
   });
 
   it("allows unchanged dates when editing an older request", () => {
@@ -128,15 +131,12 @@ describe("request form validation", () => {
       startDate: "2025-01-10",
       endDate: "2025-01-11",
     };
-    const errors = getRequestValidationErrors(
-      {
-        ...validDraft,
-        kind: "leave",
-        leaveType: "Casual",
-        ...existingDates,
-      },
-      existingDates,
-    );
+    const errors = getRequestValidationErrors({
+      ...validDraft,
+      kind: "leave",
+      leaveType: "Casual",
+      ...existingDates,
+    });
 
     expect(errors.startDate).toBeUndefined();
     expect(errors.endDate).toBeUndefined();

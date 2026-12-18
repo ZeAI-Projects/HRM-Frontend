@@ -11,7 +11,7 @@ export function PerformanceTabs({ mine, team }: { mine: string; team: string }) 
           type="button"
           role="tab"
           aria-selected={active === tab}
-          onClick={() => setParams(tab === "team" ? { tab } : {})}
+          onClick={() => setParams({ tab })}
         >
           {tab === "mine" ? mine : team}
         </button>

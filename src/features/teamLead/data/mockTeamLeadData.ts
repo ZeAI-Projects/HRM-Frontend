@@ -367,7 +367,7 @@ export const INITIAL_TEAM_UPDATES: TeamUpdateItem[] = [
     description: "Employee feedback awaiting completion.",
     count: 5,
     icon: "chat",
-    route: ROUTES.PERFORMANCE,
+    route: `${ROUTES.PERFORMANCE}?tab=team`,
   },
 ];
 

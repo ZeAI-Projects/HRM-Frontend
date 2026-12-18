@@ -106,6 +106,10 @@ const THREE_STAGE_APPROVAL_FLOW = [
 ];
 
 const PERMISSION_APPROVAL_FLOW = THREE_STAGE_APPROVAL_FLOW.slice(0, 2);
+const TEAM_LEAD_APPROVAL_FLOW = [
+  { title: "Requested", detail: "" },
+  { title: "HR Approval", detail: "" },
+];
 
 function getListRoute(kind: RequestKind): string {
   if (kind === "leave") return ROUTES.LEAVES;
@@ -381,8 +385,9 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
     };
   }, [kind, location.key, navigate, requestedEditId]);
 
-  const approvalStages =
-    kind === "permission"
+  const approvalStages = isTeamLead
+    ? TEAM_LEAD_APPROVAL_FLOW
+    : kind === "permission"
       ? PERMISSION_APPROVAL_FLOW
       : THREE_STAGE_APPROVAL_FLOW;
   const isDirty = Boolean(
@@ -458,10 +463,7 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
     }
     const normalizedDraft = { ...draft, title: draft.title.trim() };
     setDraft(normalizedDraft);
-    const errors = getRequestValidationErrors(
-      normalizedDraft,
-      editingRequest ?? undefined,
-    );
+    const errors = getRequestValidationErrors(normalizedDraft);
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
       return;
@@ -1174,7 +1176,7 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
               )}
               <section
                 className={`request-aside-card request-approval-flow ${
-                  kind === "permission"
+                  approvalStages.length === 2
                     ? "request-approval-flow--two-stage"
                     : "request-approval-flow--three-stage"
                 }`}
@@ -1186,7 +1188,7 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                     <li key={stage.title}>
                       <span>{index + 1}</span>
                       <strong>{stage.title}</strong>
-                      <small>{stage.detail}</small>
+                      {stage.detail && <small>{stage.detail}</small>}
                     </li>
                   ))}
                 </ol>
@@ -1291,20 +1293,37 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
             <p>
               {editingRequest
                 ? "Your request has been updated successfully."
-                : kind === "permission"
-                  ? "Your permission request has been submitted successfully. It will be reviewed by your Team Lead."
-                  : kind === "wfh"
-                    ? "Your WFH request has been submitted successfully. It will be reviewed by your Team Lead and HR."
-                    : "Your leave request has been submitted successfully. It will be reviewed by your Team Lead and HR."}
+                : isTeamLead
+                  ? `Your ${kind === "wfh" ? "WFH" : kind === "permission" ? "permission" : "leave"} request has been submitted successfully. It will be reviewed by HR.`
+                  : kind === "permission"
+                    ? "Your permission request has been submitted successfully. It will be reviewed by your Team Lead."
+                    : kind === "wfh"
+                      ? "Your WFH request has been submitted successfully. It will be reviewed by your Team Lead and HR."
+                      : "Your leave request has been submitted successfully. It will be reviewed by your Team Lead and HR."}
             </p>
             <div className="request-submitted-status">
               <span aria-hidden="true" />
-              Status: {editingRequest?.status ?? "Pending Team Lead approval"}
+              Status:{" "}
+              {editingRequest?.status ??
+                (isTeamLead
+                  ? "Pending HR approval"
+                  : "Pending Team Lead approval")}
             </div>
             <button
               type="button"
               className="btn-primary"
-              onClick={() => navigate(getListRoute(kind))}
+              onClick={() =>
+                navigate(
+                  getListRoute(kind),
+                  isTeamLead
+                    ? {
+                        state: {
+                          requestView: "my",
+                        },
+                      }
+                    : undefined,
+                )
+              }
             >
               Got it
             </button>
