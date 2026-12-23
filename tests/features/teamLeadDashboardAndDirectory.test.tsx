@@ -321,7 +321,7 @@ describe("Team Lead dashboard, team directory, and resource profile", () => {
     });
 
     const menuItems = Array.from(
-      container.querySelectorAll(".tl-action-menu__btn"),
+      document.body.querySelectorAll(".tl-action-menu__btn"),
     ).map((el) => el.textContent?.trim());
     expect(menuItems).toEqual([
       "Raise Feedback",
@@ -342,7 +342,7 @@ describe("Team Lead dashboard, team directory, and resource profile", () => {
       await Promise.resolve();
     });
     const meeraMenuItems = Array.from(
-      container.querySelectorAll<HTMLButtonElement>(".tl-action-menu__btn"),
+      document.body.querySelectorAll<HTMLButtonElement>(".tl-action-menu__btn"),
     );
     expect(meeraMenuItems.map((el) => el.textContent?.trim())).toEqual([
       "Raise Feedback",
@@ -595,7 +595,7 @@ describe("Team Lead dashboard, team directory, and resource profile", () => {
     });
 
     const offboardingBtn = Array.from(
-      container.querySelectorAll<HTMLButtonElement>(".tl-action-menu__btn"),
+      document.body.querySelectorAll<HTMLButtonElement>(".tl-action-menu__btn"),
     ).find((btn) => btn.textContent?.trim() === "Off-boarding");
     expect(offboardingBtn).toBeDefined();
 

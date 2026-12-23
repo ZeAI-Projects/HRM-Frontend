@@ -5,6 +5,7 @@ import { ArrowLeftIcon, CheckIcon, CloseIcon } from "@/assets/icons";
 import {
   hasConfigurationAccess,
   hasHrManagerViewAccess,
+  isSuperAdmin,
 } from "@/features/authentication/roles";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { FirstIcon, LastIcon, NextIcon, PrevIcon } from "../../recruitment/ijp/components/icons";
@@ -22,6 +23,7 @@ import {
   COMPANY_NAME,
   DEFAULT_FINANCIAL_YEAR,
   FINANCIAL_YEARS,
+  HR_MANAGER_PAYROLL_RECORD,
   MOCK_PAYROLL_SLIPS,
   MOCK_TEAM_PAYROLL,
 } from "../services/mockPayrollData";
@@ -176,9 +178,16 @@ export default function FinancePayrollPage({ onBack }) {
   }
 
   const showTeam = canViewTeamPayroll && (isAdminReadOnly || activeTab === "team");
+  const visibleTeamRecords = useMemo(
+    () =>
+      isAdminReadOnly
+        ? [HR_MANAGER_PAYROLL_RECORD, ...teamRecords]
+        : teamRecords,
+    [isAdminReadOnly, teamRecords],
+  );
   const teamSummary = useMemo(
-    () => summarizeTeamPayroll(teamRecords),
-    [teamRecords],
+    () => summarizeTeamPayroll(visibleTeamRecords),
+    [visibleTeamRecords],
   );
 
   function changeTab(tab) {
@@ -326,7 +335,7 @@ export default function FinancePayrollPage({ onBack }) {
   }
 
   const openTeamRecord = teamSlip
-    ? teamRecords.find((record) => record.id === teamSlip.id)
+    ? visibleTeamRecords.find((record) => record.id === teamSlip.id)
     : null;
 
   const payrollModals = (
@@ -575,7 +584,7 @@ export default function FinancePayrollPage({ onBack }) {
       >
       {showTeam ? (
         <TeamPayrollPanel
-          records={teamRecords}
+          records={visibleTeamRecords}
           readOnly={!canManageTeamPayroll}
           selectedIds={selectedTeamIds}
           onToggleSelect={toggleTeamSelect}

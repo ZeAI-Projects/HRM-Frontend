@@ -1247,9 +1247,12 @@ describe("HR Executive and HR Manager integration", () => {
 
     await signInAs("super-admin", ROUTES.PAYROLL);
     expect(container.textContent).toContain("Payroll Review Records");
+    expect(container.textContent).toContain("Gray Williams");
+    expect(container.textContent).toContain("John Doe");
     expect(container.textContent).not.toContain("My Payroll");
     expect(container.querySelector(".payroll-tabs")).toBeNull();
     expect(container.querySelector(".payroll-tabs-row__create")).toBeNull();
+    expect(container.querySelector(".payroll-col-check")).toBeNull();
 
     await signInAs("super-admin", ROUTES.CONFIGURATIONS_MANAGE_FIELDS);
     expect(window.location.pathname).toBe(ROUTES.SUPER_ADMIN_DASHBOARD);

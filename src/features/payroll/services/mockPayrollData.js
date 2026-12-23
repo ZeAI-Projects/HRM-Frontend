@@ -230,7 +230,7 @@ function buildTeamRecord(index, employee, pay) {
     employeeName: employee.employeeName,
     email: emailFor(employee.employeeName),
     domain: employee.domain,
-    role: ROLE_BY_DOMAIN[employee.domain],
+    role: employee.role ?? ROLE_BY_DOMAIN[employee.domain],
     bankName: BANK_NAMES[index % BANK_NAMES.length],
     joiningDate: employee.joiningDate,
     period: DEFAULT_PAYROLL_PERIOD,
@@ -308,6 +308,24 @@ export const PAYROLL_EMPLOYEES = [...designEmployees, ...moreEmployees, ...newJo
     email: emailFor(employee.employeeName),
     role: ROLE_BY_DOMAIN[employee.domain],
   }),
+);
+
+export const HR_MANAGER_PAYROLL_RECORD = buildTeamRecord(
+  0,
+  {
+    employeeId: "ZeAI004",
+    employeeName: "Gray Williams",
+    domain: "Human Resources",
+    role: "HR Manager",
+    joiningDate: "2020-04-15",
+  },
+  {
+    payableDays: 30,
+    gross: 115000,
+    deductions: 18500,
+    status: "Paid",
+    attention: "None",
+  },
 );
 
 export const MOCK_TEAM_PAYROLL = [

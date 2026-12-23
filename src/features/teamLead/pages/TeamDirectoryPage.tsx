@@ -215,17 +215,17 @@ export function TeamDirectoryPage({
     return map;
   }, [teamReviews]);
 
-  // HR Executives only see Team Leads and employees (no other HR staff).
+  // HR Executives only see Team Leads and employees; Team Lead mode excludes HR Manager.
   const hidesHrExecutives = user.demoRole === "hr-executive";
+  const hidesHrManager = !isHrMode || hidesHrExecutives;
   const visibleDirectory = useMemo(
     () =>
-      hidesHrExecutives
-        ? directory.filter(
-            (member) =>
-              member.role !== "hr-executive" && member.role !== "hr-manager",
-          )
-        : directory,
-    [directory, hidesHrExecutives],
+      directory.filter((member) => {
+        if (hidesHrExecutives && member.role === "hr-executive") return false;
+        if (hidesHrManager && member.role === "hr-manager") return false;
+        return true;
+      }),
+    [directory, hidesHrExecutives, hidesHrManager],
   );
 
   const syncedDirectory = useMemo<DirectoryDisplayMember[]>(
