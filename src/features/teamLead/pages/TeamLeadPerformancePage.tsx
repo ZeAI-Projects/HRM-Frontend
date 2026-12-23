@@ -270,7 +270,7 @@ function ReviewGrid<T extends { month: string; hr: PerformanceReviewStage; teamL
         <div><h2>{title}</h2><p>{subtitle}</p></div>
         <div className="performance-grid-actions">
           <label className="performance-search">
-            <span aria-hidden="true">⌕</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.8" /><path d="m16.5 16.5 4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
             <input
               value={search}
               placeholder={placeholder}

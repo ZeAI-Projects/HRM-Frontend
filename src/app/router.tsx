@@ -34,6 +34,10 @@ import HrTeamTrainingStatusPage from "@/features/hrExecutive/recruitment/trainin
 import { OnboardingPage } from "@/features/hrManager/recruitment/onboarding";
 import { ConfigurationPage } from "@/features/hrManager/configuration";
 import { ActivityMonitoringPage } from "@/features/hrManager/activityMonitoring";
+import {
+  ProfileRequestDetailPage,
+  ProfileRequestsPage,
+} from "@/features/hrManager/profileRequests";
 import { ManageFieldsPage } from "@/features/hrManager/manageFields";
 import { OffboardingPage } from "@/features/hrManager/offboarding/OffboardingPage";
 import { TeamOffboardingRequestPage } from "@/features/hrManager/offboarding/TeamOffboardingRequestPage";
@@ -166,6 +170,34 @@ function ConfigurationRoute({ tab }: { tab: "shift" | "holiday" }) {
           { replace: true },
         )
       }
+    />
+  );
+}
+
+function ProfileRequestsRoute() {
+  const onBack = useModuleBack();
+  const navigate = useNavigate();
+  return (
+    <ProfileRequestsPage
+      onBack={onBack}
+      onOpen={(requestId) =>
+        navigate(
+          ROUTES.CONFIGURATIONS_PROFILE_REQUEST_DETAIL.replace(":requestId", requestId),
+        )
+      }
+    />
+  );
+}
+
+function ProfileRequestDetailRoute() {
+  const { requestId = "" } = useParams();
+  const navigate = useNavigate();
+  const toList = () => navigate(ROUTES.CONFIGURATIONS_PROFILE_REQUESTS);
+  return (
+    <ProfileRequestDetailPage
+      requestId={requestId}
+      onBack={toList}
+      onDecided={toList}
     />
   );
 }
@@ -541,6 +573,22 @@ function AppRoutes() {
             element={
               <RequireRole role="hr-manager">
                 <PoliciesRoute />
+              </RequireRole>
+            }
+          />
+          <Route
+            path={ROUTES.CONFIGURATIONS_PROFILE_REQUESTS}
+            element={
+              <RequireRole role="hr-manager">
+                <ProfileRequestsRoute />
+              </RequireRole>
+            }
+          />
+          <Route
+            path={ROUTES.CONFIGURATIONS_PROFILE_REQUEST_DETAIL}
+            element={
+              <RequireRole role="hr-manager">
+                <ProfileRequestDetailRoute />
               </RequireRole>
             }
           />

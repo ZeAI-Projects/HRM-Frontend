@@ -77,7 +77,8 @@ export default function JobReferralsPage({
   const [view, setView] = useState({ type: "list" });
   const [removal, setRemoval] = useState(null);
   const [jobsVersion, setJobsVersion] = useState(0);
-  const isManagement = canManage && tab === "management";
+  // Referral Management is for the HR Manager only.
+  const isManagement = canManage && canPublish && tab === "management";
 
   const myReferralRows = useMemo(
     () =>
@@ -268,7 +269,7 @@ export default function JobReferralsPage({
         >
           My Referrals
         </button>
-        {canManage && (
+        {canManage && canPublish && (
           <button
             type="button"
             role="tab"

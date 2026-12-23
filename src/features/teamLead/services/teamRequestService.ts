@@ -1,20 +1,28 @@
 import { storageService } from "@/services/storage/localStorage";
-import { INITIAL_TEAM_REQUESTS } from "@/features/teamLead/data/mockTeamRequests";
+import {
+  HR_EXECUTIVE_REQUESTS,
+  INITIAL_TEAM_REQUESTS,
+} from "@/features/teamLead/data/mockTeamRequests";
+import { canHrReviewRequest } from "@/features/requests/approvalUtils";
 import type {
   ApprovalState,
   EmployeeRequest,
   RequestKind,
 } from "@/features/requests/types/request.types";
 
-export const TEAM_REQUESTS_STORAGE_KEY = "zeka_team_member_requests";
+// v2: seed data now includes Team Lead requests (requesterRole).
+export const TEAM_REQUESTS_STORAGE_KEY = "zeka_team_member_requests_v2";
 
 type TeamDecision = Extract<ApprovalState, "Approved" | "Rejected">;
 
 function getStoredRequests(): EmployeeRequest[] {
-  return storageService.get<EmployeeRequest[]>(
+  const stored = storageService.get<EmployeeRequest[]>(
     TEAM_REQUESTS_STORAGE_KEY,
     INITIAL_TEAM_REQUESTS,
   );
+  // Added after v2 was first saved, so merge in any that storage lacks.
+  const known = new Set(stored.map((request) => request.id));
+  return [...stored, ...HR_EXECUTIVE_REQUESTS.filter((request) => !known.has(request.id))];
 }
 
 function getDateDuration(request: EmployeeRequest): number {
@@ -106,14 +114,16 @@ export const teamRequestService = {
     const requests = getStoredRequests();
     const existing = requests.find((request) => request.id === id);
     if (!existing) throw new Error("Team request not found.");
-    if (existing.kind === "permission") {
-      throw new Error("Permissions are reviewed at Team Lead level only.");
-    }
-    if (existing.teamLeadApproval !== "Approved") {
-      throw new Error("This request has not been approved by Team Lead yet.");
-    }
-    if (existing.hrApproval !== "Pending") {
+    if (existing.hrApproval === "Approved" || existing.hrApproval === "Rejected") {
       throw new Error("This request has already been reviewed by HR.");
+    }
+    if (!canHrReviewRequest(existing)) {
+      throw new Error(
+        existing.kind === "permission" &&
+          (existing.requesterRole ?? "employee") === "employee"
+          ? "Employee permissions are reviewed at Team Lead level only."
+          : "This request has not been approved by Team Lead yet.",
+      );
     }
 
     const updated: EmployeeRequest = {

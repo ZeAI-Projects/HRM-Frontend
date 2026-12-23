@@ -14,7 +14,13 @@ import {
   HR_ROLE_WORK_INFO,
 } from "@/features/authentication/roles";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { getTeamLeadOwnRequestHrApproval } from "@/features/requests/approvalUtils";
+import {
+  canHrReviewRequest,
+  getRequesterRole,
+  getTeamLeadOwnRequestHrApproval,
+  isSingleStageRequest,
+  REQUESTER_ROLE_LABEL,
+} from "@/features/requests/approvalUtils";
 import {
   RequestConfirmationModal,
   RequestSubmissionModal,
@@ -118,16 +124,20 @@ function approvalStageText(state: ApprovalState, reviewedOn?: string): string {
 function approvalFlowMessage(
   request: EmployeeRequest,
   kind: RequestKind,
-  isTeamLeadOwnRequest: boolean,
+  isSingleStage: boolean,
+  requestedBy = "Employee",
+  isManagerApproval = false,
 ): string {
-  if (isTeamLeadOwnRequest) {
+  if (isSingleStage) {
     const hrApproval = getTeamLeadOwnRequestHrApproval(request);
-    if (hrApproval === "Rejected") return "Request rejected by HR.";
-    if (hrApproval === "Approved") return "Approval completed by HR.";
+    const approver = isManagerApproval ? "approval" : "HR approval";
+    const completedBy = isManagerApproval ? "" : " by HR";
+    if (hrApproval === "Rejected") return `Request rejected${completedBy}.`;
+    if (hrApproval === "Approved") return `Approval completed${completedBy}.`;
     if (hrApproval === "Pending") {
-      return "Requested by Team Lead. Awaiting HR approval.";
+      return `Requested by ${requestedBy}. Awaiting ${approver}.`;
     }
-    return "Requested by Team Lead. HR approval has not started.";
+    return `Requested by ${requestedBy}. ${approver[0].toUpperCase()}${approver.slice(1)} has not started.`;
   }
   if (request.teamLeadApproval === "Rejected") {
     return "Request rejected by Team Lead.";
@@ -353,6 +363,21 @@ export function RequestDetailsPage({
     permission: "Permission Description",
     wfh: "WFH Description",
   };
+  // Own TL/HR requests and team requests raised by a TL/HR skip the TL stage.
+  const isSingleStage =
+    isSingleStageHrOwnRequest ||
+    (isTeamRequest && isSingleStageRequest(request));
+  const requesterRole = isTeamRequest
+    ? getRequesterRole(request)
+    : isTeamLeadOwnRequest
+      ? "team-lead"
+      : user.demoRole === "hr-manager"
+        ? "hr-manager"
+        : "hr-executive";
+  // HR Manager's stage is just "Approval"; everyone else sees "HR".
+  // Team requests (TL / employee) keep the real flow: ... -> HR.
+  const isManagerApproval = hasHrWorkspace(user.demoRole) && !isTeamRequest;
+  const hrStageLabel = isManagerApproval ? "Approval" : "HR";
   const hrRoleWorkInfo = user.demoRole
     ? HR_ROLE_WORK_INFO[user.demoRole]
     : undefined;
@@ -366,16 +391,18 @@ export function RequestDetailsPage({
     : isHrOwnRequest
       ? user.id
       : request.employeeId;
-  const reportsTo = isTeamLeadOwnRequest
+  const reportsToWithId = isTeamLeadOwnRequest
     ? "Gray Williams · ZeAI004"
     : isHrOwnRequest && hrRoleWorkInfo
       ? `${hrRoleWorkInfo.reportsTo} · ${user.demoRole === "hr-executive" ? "ZeAI004" : "ZeAI000"}`
       : `${request.managerName} · ${request.managerId}`;
-  const hrApproval =
-    isSingleStageHrOwnRequest
-      ? getTeamLeadOwnRequestHrApproval(request)
-      : request.hrApproval;
-  const displayStatus = isSingleStageHrOwnRequest
+  // HR Manager views show the name only.
+  const reportsTo =
+    user.demoRole === "hr-manager" ? reportsToWithId.split(" · ")[0] : reportsToWithId;
+  const hrApproval = isSingleStage
+    ? getTeamLeadOwnRequestHrApproval(request)
+    : request.hrApproval;
+  const displayStatus = isSingleStage
     ? getTeamLeadOwnRequestHrApproval(request)
     : request.status;
   const showRevokeAction = canRevokeRequest(
@@ -398,7 +425,7 @@ export function RequestDetailsPage({
       reviewedOn: request.requestedOn,
       requested: true,
     },
-    ...(!isSingleStageHrOwnRequest
+    ...(!isSingleStage
       ? [
           {
             label: "Team Lead",
@@ -407,11 +434,11 @@ export function RequestDetailsPage({
           },
         ]
       : []),
-    ...(kind === "permission" && !isSingleStageHrOwnRequest
+    ...(kind === "permission" && !isSingleStage
       ? []
       : [
           {
-            label: "HR",
+            label: hrStageLabel,
             state: hrApproval,
             reviewedOn: request.hrReviewedOn,
           },
@@ -612,13 +639,13 @@ export function RequestDetailsPage({
 
         <section
           className={`request-detail-approvals ${
-            isSingleStageHrOwnRequest ? "request-detail-approvals--tl-own" : ""
+            isSingleStage ? "request-detail-approvals--tl-own" : ""
           }`.trim()}
           aria-labelledby="approval-flow-heading"
         >
           <div className="request-detail-approvals__heading">
             <h2 id="approval-flow-heading">Approval Flow</h2>
-            {kind !== "permission" && !isSingleStageHrOwnRequest && (
+            {kind !== "permission" && !isSingleStage && (
               <span>2-level approval</span>
             )}
           </div>
@@ -654,15 +681,19 @@ export function RequestDetailsPage({
             })}
           </ol>
           <p className="request-detail-approvals__message">
-            {approvalFlowMessage(request, kind, isSingleStageHrOwnRequest)}
+            {approvalFlowMessage(
+              request,
+              kind,
+              isSingleStage,
+              REQUESTER_ROLE_LABEL[requesterRole],
+              isManagerApproval,
+            )}
           </p>
         </section>
         {approvalError && <StatusBanner tone="error" message={approvalError} />}
         {isTeamRequest &&
           (isHrRole
-            ? kind !== "permission" &&
-              request.teamLeadApproval === "Approved" &&
-              request.hrApproval === "Pending"
+            ? canHrReviewRequest(request)
             : request.teamLeadApproval === "Pending") && (
           <footer className="team-request-detail-actions">
             <button

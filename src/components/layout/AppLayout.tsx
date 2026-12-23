@@ -54,6 +54,7 @@ const CONFIGURATION_ITEMS = [
     route: ROUTES.CONFIGURATIONS_HOLIDAYS,
     matches: [ROUTES.CONFIGURATIONS_SHIFTS],
   },
+  { label: "Profile Requests", route: ROUTES.CONFIGURATIONS_PROFILE_REQUESTS },
   { label: "Activity Monitoring", route: ROUTES.CONFIGURATIONS_ACTIVITY_MONITORING },
   { label: "Manage Fields", route: ROUTES.CONFIGURATIONS_MANAGE_FIELDS },
 ];
@@ -420,6 +421,7 @@ export function AppLayout() {
                                       role="menuitem"
                                       className={`app-nav__dropdown-btn ${
                                         location.pathname === child.route ||
+                                        location.pathname.startsWith(`${child.route}/`) ||
                                         child.matches?.includes(location.pathname)
                                           ? "is-active"
                                           : ""

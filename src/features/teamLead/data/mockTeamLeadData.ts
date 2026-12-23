@@ -18,6 +18,7 @@ import type {
 } from "@/features/dashboard/types/dashboard.types";
 import type {
   ClockedInStatus,
+  DirectoryRole,
   FeedbackStatus,
   TeamAttendanceSeries,
   TeamAvailabilityDay,
@@ -447,6 +448,7 @@ interface MemberSeed {
   clockedStatus: ClockedInStatus;
   feedbackStatus: FeedbackStatus;
   isAssigned: boolean;
+  role?: DirectoryRole;
 }
 
 const ASSIGNED_TEAM_SEEDS: MemberSeed[] = [
@@ -916,6 +918,7 @@ function generateDirectoryMembers(): TeamMemberRecord[] {
       initials: getInitials(seed.name),
       designation: seed.designation,
       department: seed.department,
+      role: "employee",
       projects: seed.projects,
       casualLeavesDays: seed.casualLeavesDays,
       sickLeavesDays: seed.sickLeavesDays,
@@ -949,11 +952,22 @@ function generateDirectoryMembers(): TeamMemberRecord[] {
       "Not Yet",
       "Leave",
     ];
+    const role: DirectoryRole =
+      i % 11 === 3 ? "team-lead" : i % 17 === 5 ? "hr-executive" : "employee";
     const seed: MemberSeed = {
       name,
-      designation: DESIGNATIONS[i % DESIGNATIONS.length],
-      department: DEPARTMENTS[i % DEPARTMENTS.length],
-      domain: "Product Delivery",
+      designation:
+        role === "team-lead"
+          ? "Team Lead"
+          : role === "hr-executive"
+            ? "HR Executive"
+            : DESIGNATIONS[i % DESIGNATIONS.length],
+      department:
+        role === "hr-executive"
+          ? "Human Resources"
+          : DEPARTMENTS[i % DEPARTMENTS.length],
+      domain: role === "hr-executive" ? "Human Resources" : "Product Delivery",
+      role,
       location: LOCATIONS[i % LOCATIONS.length],
       projects: [baseProject, ...extraProjects],
       casualLeavesDays: i % 5,
@@ -970,6 +984,7 @@ function generateDirectoryMembers(): TeamMemberRecord[] {
       initials: getInitials(seed.name),
       designation: seed.designation,
       department: seed.department,
+      role: seed.role ?? "employee",
       projects: seed.projects,
       casualLeavesDays: seed.casualLeavesDays,
       sickLeavesDays: seed.sickLeavesDays,

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
-import { BarChartSquareIcon, CalendarIcon, TrendLineIcon } from "@/assets/icons";
+import { ClockIcon } from "@/assets/icons";
 import { DateFilterInput } from "@/components/common/DateFilterInput";
 import { PageBackButton } from "@/components/common/PageBackButton";
 import { PaginationControls } from "@/components/common/PaginationControls";
@@ -25,6 +25,8 @@ import type {
   PerformanceFeedbackDetails,
   PerformanceFeedbackRecord,
 } from "@/features/performance/types/performanceFeedback.types";
+import { PerformanceTabs } from "@/features/teamLead/components/TeamPerformanceShared";
+import { getHrApprovalLabel } from "@/features/requests/approvalUtils";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { rowActivationProps } from "@/utils/rowActivation";
 import {
@@ -36,9 +38,10 @@ import {
   type SortDirection,
 } from "@/utils/sorting";
 import "@/features/performance/pages/PerformancePage.css";
+import "@/features/teamLead/styles/teamPerformance.css";
 import "./hrPerformance.css";
 
-const HR_TEAM_LEAD_IDS: string[] = ["ZeAI002"];
+const HR_TEAM_LEAD_IDS: string[] = ["ZeAI002", "ZeAI021", "ZeAI022", "ZeAI023"];
 
 const HR_SCORE_CATEGORIES = [
   { key: "teamPerformance", label: "Team Employee Performance", max: 8 },
@@ -73,8 +76,23 @@ const HR_MY_SCORE_CATEGORIES = [
   },
 ] as const;
 
-const HR_TEAM_MEMBERS = [
+const HR_TEAM_LEAD_MEMBERS = [
   ["Maya Chen", "ZeAI002"],
+  ["Alex Martin", "ZeAI021"],
+  ["Karthik S", "ZeAI022"],
+  ["Divya Menon", "ZeAI023"],
+] as const;
+
+const HR_EXECUTIVE_MEMBERS = [
+  ["Priya Nair", "ZeAI003"],
+  ["Kiran Shah", "ZeAI031"],
+  ["Neelam Joshi", "ZeAI032"],
+  ["Sameer Khan", "ZeAI033"],
+] as const;
+
+const HR_EXECUTIVE_IDS: string[] = HR_EXECUTIVE_MEMBERS.map(([, id]) => id);
+
+const HR_TEAM_MEMBERS = [
   ["Arjun Nair", "ZeAI005"],
   ["Sneha Kulkarni", "ZeAI006"],
   ["Neha Kapoor", "ZeAI007"],
@@ -97,19 +115,24 @@ const REVIEW_MONTHS = [
   "January 2026",
 ];
 
-function splitPaceScore(total: number): Record<string, number> {
+type ScoreCategory = { key: string; label: string; max: number };
+
+function splitPaceScore(
+  total: number,
+  categories: readonly ScoreCategory[] = HR_SCORE_CATEGORIES,
+): Record<string, number> {
   const target = Math.min(HR_SCORE_TOTAL, Math.max(0, Math.round(total)));
-  const scores = HR_SCORE_CATEGORIES.map((c) =>
+  const scores = categories.map((c) =>
     Math.floor((target * c.max) / HR_SCORE_TOTAL),
   );
   let rest = target - scores.reduce((sum, n) => sum + n, 0);
   for (let i = 0; rest > 0; i = (i + 1) % scores.length) {
-    if (scores[i] < HR_SCORE_CATEGORIES[i].max) {
+    if (scores[i] < categories[i].max) {
       scores[i] += 1;
       rest -= 1;
     }
   }
-  return Object.fromEntries(HR_SCORE_CATEGORIES.map((c, i) => [c.key, scores[i]]));
+  return Object.fromEntries(categories.map((c, i) => [c.key, scores[i]]));
 }
 
 function applyHrSubmission(
@@ -189,10 +212,12 @@ function feedbackSortValue(
 function HrMyFeedbackModal({
   record,
   user,
+  isManager,
   onClose,
 }: {
   record: PerformanceFeedbackRecord;
   user: { name: string; id: string };
+  isManager?: boolean;
   onClose: () => void;
 }) {
   const completed = record.hr.status === "Completed";
@@ -215,7 +240,7 @@ function HrMyFeedbackModal({
     );
   })();
   const scores = completed ? (stored ?? fallback) : null;
-  const pendingText = feedbackStatusLabel(record.hr.status, "Pending HR Review");
+  const pendingText = feedbackStatusLabel(record.hr.status, isManager ? "Pending Review" : "Pending HR Review");
   const value = (content: ReactNode) =>
     completed ? (
       <strong>{content}</strong>
@@ -234,7 +259,7 @@ function HrMyFeedbackModal({
       >
         <header>
           <div>
-            <h2 id="hr-my-feedback-title">HR Manager Feedback Details</h2>
+            <h2 id="hr-my-feedback-title">{isManager ? "Feedback Details" : "HR Manager Feedback Details"}</h2>
             <p>View employee performance and feedback.</p>
           </div>
           <div className="performance-feedback-modal__header-actions">
@@ -281,7 +306,19 @@ function HrMyFeedbackModal({
               {value(record.percentage)}
             </label>
           </div>
-          <ReviewFeedbackSection title="HR Feedback" stage={record.hr} role="HR" />
+          <ReviewFeedbackSection
+            title={isManager ? "Feedback" : "HR Feedback"}
+            stage={
+              isManager && record.hr.status === "Completed"
+                ? {
+                    ...record.hr,
+                    feedback: { ...record.hr.feedback, reviewer: "Alex Martin" },
+                  }
+                : record.hr
+            }
+            role="HR"
+            hideRoleLabel={isManager}
+          />
         </div>
       </section>
     </div>
@@ -293,7 +330,9 @@ function HrTeamLeadFeedbackModal({
   reviewer,
   onClose,
   onSubmit,
+  categories = HR_SCORE_CATEGORIES,
 }: {
+  categories?: readonly ScoreCategory[];
   record: PerformanceFeedbackRecord;
   reviewer: { name: string; id: string };
   onClose: () => void;
@@ -317,7 +356,7 @@ function HrTeamLeadFeedbackModal({
 
   function submit() {
     const entered: Record<string, number> = {};
-    for (const category of HR_SCORE_CATEGORIES) {
+    for (const category of categories) {
       const raw = (scores[category.key] ?? "").trim();
       const score = Number(raw);
       if (
@@ -418,7 +457,7 @@ function HrTeamLeadFeedbackModal({
                   </strong>
                 </div>
                 <div className="hr-score-grid">
-                  {HR_SCORE_CATEGORIES.map((category) => (
+                  {categories.map((category) => (
                     <label key={category.key}>
                       <span>
                         {category.label} <i className="hr-req" aria-hidden="true">*</i>
@@ -475,11 +514,11 @@ function HrTeamLeadFeedbackModal({
                   <strong>{record.hr.feedback.reviewer}</strong>
                 </div>
                 <div className="hr-score-grid">
-                  {HR_SCORE_CATEGORIES.map((category) => {
+                  {categories.map((category) => {
                     const catScores =
                       record.hr.status === "Completed"
                         ? (record.hr.feedback.categoryScores ??
-                          splitPaceScore(record.paceScore))
+                          splitPaceScore(record.paceScore, categories))
                         : {};
                     return (
                       <label key={category.key}>
@@ -739,18 +778,26 @@ function HrEmployeeFeedbackModal({
 }
 
 export function HrPerformanceFeedbackPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const user = useAppSelector((state) => state.auth.session.user);
   const backRoute = getDashboardRouteForRole(user.demoRole);
-  const [activeGrid, setActiveGrid] = useState<"feedback" | "team">(() =>
-    searchParams.get("tab") === "team" ? "team" : "feedback",
-  );
-  const isTeamGrid = activeGrid === "team";
+  const tabParam = searchParams.get("tab");
+  const isManager = user.demoRole === "hr-manager";
+  const activeGrid: "feedback" | "team" | "tl" | "hre" =
+    tabParam === "team"
+      ? "team"
+      : tabParam === "tl"
+        ? "tl"
+        : tabParam === "hre" && isManager
+          ? "hre"
+          : "feedback";
+  const isTlGrid = activeGrid === "tl";
+  const isHreGrid = activeGrid === "hre";
+  // Grids with no Team Lead review stage.
+  const hidesTlReview = isTlGrid || isHreGrid;
+  const isTeamGrid = activeGrid !== "feedback";
   const isFeedbackGrid = activeGrid === "feedback";
 
-  useEffect(() => {
-    if (searchParams.get("tab") === "team") setActiveGrid("team");
-  }, [searchParams]);
 
   const [search, setSearch] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
@@ -774,17 +821,34 @@ export function HrPerformanceFeedbackPage() {
     Record<string, PerformanceFeedbackDetails>
   >({});
 
+  useEffect(() => {
+    setPage(1);
+    setSearch("");
+    setFilterOpen(false);
+    setTlFilter("all");
+    setHrFilter("all");
+    setStartDateFilter("");
+    setEndDateFilter("");
+    setSort(null);
+    setSelected(null);
+  }, [activeGrid]);
+
   const baseRecords = useMemo(() => {
     if (!isTeamGrid) return PERFORMANCE_FEEDBACK_RECORDS;
     return PERFORMANCE_FEEDBACK_RECORDS.slice(0, REVIEW_MONTHS.length).map(
       (record, index) => {
-        const member = HR_TEAM_MEMBERS[index % HR_TEAM_MEMBERS.length];
+        const roster = isHreGrid
+          ? HR_EXECUTIVE_MEMBERS
+          : isTlGrid
+            ? HR_TEAM_LEAD_MEMBERS
+            : HR_TEAM_MEMBERS;
+        const member = roster[index % roster.length];
         return {
           ...record,
           employeeName: member[0],
           employeeId: member[1],
           month: REVIEW_MONTHS[index],
-          ...(HR_TEAM_LEAD_IDS.includes(member[1])
+          ...(HR_TEAM_LEAD_IDS.includes(member[1]) || HR_EXECUTIVE_IDS.includes(member[1])
             ? {
                 teamLead: {
                   status: "Completed" as const,
@@ -792,7 +856,7 @@ export function HrPerformanceFeedbackPage() {
                     reviewer: "Not applicable",
                     score: "-",
                     description:
-                      "Team lead review is not required for team leads.",
+                      "Team lead review is not required for this role.",
                   },
                 },
               }
@@ -800,7 +864,7 @@ export function HrPerformanceFeedbackPage() {
         };
       },
     );
-  }, [isTeamGrid]);
+  }, [isTeamGrid, isTlGrid, isHreGrid]);
 
   const sourceRecords = useMemo(() => {
     if (!isTeamGrid) return baseRecords;
@@ -910,101 +974,70 @@ export function HrPerformanceFeedbackPage() {
     />
   );
 
-  function switchTab(next: "feedback" | "team") {
-    setActiveGrid(next);
-    setPage(1);
-    setSearch("");
-    setSearchParams(next === "team" ? { tab: "team" } : {}, { replace: true });
-  }
-
   return (
-    <div className="performance-page">
+    <div className="performance-page tl-perf">
       <header className="performance-heading">
         <PageBackButton to={backRoute} ariaLabel="Back to Dashboard" />
         <div>
           <h1>Performance Management</h1>
-          <p>My historical monthly feedback reviews</p>
+          <p>Employee Performance Reviews &amp; Monthly Feedback</p>
         </div>
       </header>
+      <PerformanceTabs
+        mine="My Performance"
+        team="Team Performance"
+        extra={[
+          ...(isManager ? [{ key: "hre", label: "HR Executive Performance" }] : []),
+          { key: "tl", label: "Team Lead Performance" },
+        ]}
+      />
 
       {isTeamGrid && (
-        <div className="hr-stat-grid">
-          <article className="hr-stat-card">
-            <span className="hr-stat-card__icon">
-              <BarChartSquareIcon />
-            </span>
-            <div>
-              <h2>Total Performance Reviews</h2>
-              <small>No of Feedback Reviews</small>
-            </div>
-            <strong>{teamTotal}</strong>
-          </article>
-          <article className="hr-stat-card">
-            <span className="hr-stat-card__icon hr-stat-card__icon--green">
-              <TrendLineIcon />
-            </span>
-            <div>
-              <h2>Completed Feedback</h2>
-              <small>No of HR Feedback Completed</small>
-            </div>
-            <strong>{teamCompleted}</strong>
-          </article>
-          <article className="hr-stat-card">
-            <span className="hr-stat-card__icon hr-stat-card__icon--amber">
-              <CalendarIcon />
-            </span>
-            <div>
-              <h2>Pending Feedback</h2>
-              <small>No of HR Feedback Pending</small>
-            </div>
-            <strong>{teamPending}</strong>
-          </article>
-        </div>
+        <section className="tl-perf-kpis" aria-label="Feedback summary">
+          {[
+            ["Total Performance Reviews", teamTotal, "No of Feedback Reviews", "purple"],
+            ["Completed Feedback", teamCompleted, "No of HR Feedback Completed", "green"],
+            ["Pending Feedback", teamPending, "No of HR Feedback Pending", "amber"],
+          ].map(([title, value, note, tone]) => (
+            <article className="card" key={title}>
+              <span className={`tl-perf-kpis__icon is-${tone}`} aria-hidden="true">
+                <ClockIcon />
+              </span>
+              <h2>{title}</h2>
+              <div>
+                <strong>{value}</strong>
+                <p>{note}</p>
+              </div>
+            </article>
+          ))}
+        </section>
       )}
 
-      <section
-        className={`performance-grid-card card performance-grid-card--hr${
-          isTeamGrid
-            ? " performance-grid-card--team performance-grid-card--inset"
-            : ""
-        }`}
-      >
+      <section className="performance-grid-card card">
         <div className="performance-grid-card__head">
           <div>
-            <nav
-              className="performance-grid-tabs"
-              aria-label="Performance grid view"
-            >
-              <button
-                type="button"
-                className={activeGrid === "feedback" ? "is-active" : ""}
-                aria-pressed={activeGrid === "feedback"}
-                onClick={() => switchTab("feedback")}
-              >
-                My Performance
-              </button>
-              <button
-                type="button"
-                className={activeGrid === "team" ? "is-active" : ""}
-                aria-pressed={activeGrid === "team"}
-                onClick={() => switchTab("team")}
-              >
-                Team Performance
-              </button>
-            </nav>
-            <h2>{isTeamGrid ? "Team Performance" : "My Feedback"}</h2>
+            <h2>
+              {isHreGrid
+                ? "HR Executive Feedback"
+                : isTlGrid
+                ? "Team Lead Feedback"
+                : isTeamGrid
+                  ? "Team Feedback"
+                  : "My Feedback"}
+            </h2>
             <p>
-              {isTeamGrid
-                ? "Team member performance reviews and monthly feedback"
-                : "10 reviews per page · My Historical Monthly Feedback Reviews"}
+              {isHreGrid
+                ? "10 requests per page · Monthly feedback reviews of HR executives"
+                : isTlGrid
+                ? "10 requests per page · Monthly feedback reviews of team leads"
+                : isTeamGrid
+                  ? "10 requests per page · Historical monthly feedback reviews"
+                  : "10 reviews per page · My historical monthly feedback reviews"}
             </p>
           </div>
           <div className="performance-grid-actions">
             <label className="performance-search">
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <circle cx="8.5" cy="8.5" r="5.5" />
-                <path d="m13 13 4 4" />
-              </svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.8" /><path d="m16.5 16.5 4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
               <input
                 value={search}
                 onChange={(event) => {
@@ -1013,8 +1046,8 @@ export function HrPerformanceFeedbackPage() {
                 }}
                 placeholder={
                   isTeamGrid
-                    ? "Search employee name, ID or month"
-                    : "Search by month"
+                    ? "Search by employee name, id, month"
+                    : "Search by Month"
                 }
               />
             </label>
@@ -1060,7 +1093,7 @@ export function HrPerformanceFeedbackPage() {
               </label>
               {isFeedbackGrid ? (
                 <label>
-                  <span>HR Approval</span>
+                  <span>{getHrApprovalLabel(user.demoRole)}</span>
                   <select
                     value={draftHrFilter}
                     onChange={(event) => setDraftHrFilter(event.target.value)}
@@ -1074,6 +1107,7 @@ export function HrPerformanceFeedbackPage() {
                 </label>
               ) : (
                 <>
+                  {!hidesTlReview && (
                   <label>
                     <span>TL Feedback</span>
                     <select
@@ -1087,8 +1121,9 @@ export function HrPerformanceFeedbackPage() {
                       <option value="Rejected">Declined</option>
                     </select>
                   </label>
+                  )}
                   <label>
-                    <span>HR Feedback</span>
+                    <span>{isHreGrid ? "Approval" : "HR Feedback"}</span>
                     <select
                       value={draftHrFilter}
                       onChange={(event) => setDraftHrFilter(event.target.value)}
@@ -1106,7 +1141,7 @@ export function HrPerformanceFeedbackPage() {
           </div>
         </div>
         <div className="performance-table-wrap">
-          <table className="performance-table">
+          <table className="performance-table tl-perf-table">
             <thead>
               <tr>
                 {isTeamGrid && renderSortHeader("Employee", "employee")}
@@ -1115,11 +1150,11 @@ export function HrPerformanceFeedbackPage() {
                 {renderSortHeader("PACE-20 Score", "paceScore")}
                 {renderSortHeader("PACE-20 %", "percentage")}
                 {isFeedbackGrid ? (
-                  renderSortHeader("HR Approval", "overall")
+                  renderSortHeader(getHrApprovalLabel(user.demoRole), "overall")
                 ) : (
                   <>
-                    {renderSortHeader("TL Feedback", "teamLead")}
-                    {renderSortHeader("HR Feedback", "hr")}
+                    {!hidesTlReview && renderSortHeader("TL Feedback", "teamLead")}
+                    {renderSortHeader(isHreGrid ? "Approval" : "HR Feedback", "hr")}
                   </>
                 )}
                 <th>Action</th>
@@ -1162,12 +1197,14 @@ export function HrPerformanceFeedbackPage() {
                     </td>
                   ) : (
                     <>
-                      <td>
-                        <FeedbackStatusBadge
-                          status={row.teamLead.status}
-                          label={teamGridStatusLabel(row.teamLead.status)}
-                        />
-                      </td>
+                      {!hidesTlReview && (
+                        <td>
+                          <FeedbackStatusBadge
+                            status={row.teamLead.status}
+                            label={teamGridStatusLabel(row.teamLead.status)}
+                          />
+                        </td>
+                      )}
                       <td>
                         <FeedbackStatusBadge
                           status={row.hr.status}
@@ -1212,10 +1249,17 @@ export function HrPerformanceFeedbackPage() {
           <HrMyFeedbackModal
             record={selected}
             user={user}
+            isManager={user.demoRole === "hr-manager"}
             onClose={() => setSelected(null)}
           />
-        ) : HR_TEAM_LEAD_IDS.includes(selected.employeeId) ? (
+        ) : HR_TEAM_LEAD_IDS.includes(selected.employeeId) ||
+          HR_EXECUTIVE_IDS.includes(selected.employeeId) ? (
           <HrTeamLeadFeedbackModal
+            categories={
+              HR_EXECUTIVE_IDS.includes(selected.employeeId)
+                ? HR_MY_SCORE_CATEGORIES
+                : HR_SCORE_CATEGORIES
+            }
             record={selected}
             reviewer={user}
             onClose={() => setSelected(null)}

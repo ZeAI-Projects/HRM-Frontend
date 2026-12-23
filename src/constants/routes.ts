@@ -39,6 +39,8 @@ export const ROUTES = {
   CONFIGURATIONS_POLICIES: "/configurations/policies",
   CONFIGURATIONS_SHIFTS: "/configurations/shifts",
   CONFIGURATIONS_HOLIDAYS: "/configurations/holidays",
+  CONFIGURATIONS_PROFILE_REQUESTS: "/configurations/profile-requests",
+  CONFIGURATIONS_PROFILE_REQUEST_DETAIL: "/configurations/profile-requests/:requestId",
   CONFIGURATIONS_ACTIVITY_MONITORING: "/configurations/activity-monitoring",
   CONFIGURATIONS_MANAGE_FIELDS: "/configurations/manage-fields",
   OFFBOARDING: "/offboarding",

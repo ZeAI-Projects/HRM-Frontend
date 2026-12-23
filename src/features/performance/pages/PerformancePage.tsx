@@ -210,15 +210,15 @@ export function GridFilterPopover({
         >
           <svg
             viewBox="0 0 24 24"
-            width="18"
-            height="18"
+            width="20"
+            height="20"
             fill="none"
             aria-hidden="true"
           >
             <path
-              d="M5 6h14M8 12h8M10 18h4"
+              d="M4 5h16M7 12h10M10 19h4"
               stroke="currentColor"
-              strokeWidth="1.8"
+              strokeWidth="2"
               strokeLinecap="round"
             />
           </svg>
@@ -743,7 +743,10 @@ export function BreakdownCard({
   averageLabel: string;
   mode: "bars-and-line" | "line" | "points";
 }) {
-  const average = values.reduce((sum, value) => sum + value, 0) / values.length;
+  // Months with nothing uploaded (0%) are left out of the average.
+  const uploadedValues = values.filter((_, index) => months[index]?.pacePercentage !== 0);
+  const average =
+    uploadedValues.reduce((sum, value) => sum + value, 0) / Math.max(uploadedValues.length, 1);
   const [activePoint, setActivePoint] = useState<{
     index: number;
     series: "attendance" | "punctuality" | "delivery" | "quality";
@@ -1010,7 +1013,7 @@ export function BreakdownCard({
         </div>
       )}
       <div className="performance-dashboard__average">
-        {dataRangeLabel(months.length)} average {average.toFixed(1)} / {max}
+        {dataRangeLabel(uploadedValues.length)} average {average.toFixed(1)} / {max}
       </div>
       <span className="visually-hidden">Average is calculated from {averageLabel} scores.</span>
     </article>
@@ -1318,7 +1321,7 @@ function FeedbackGrid() {
           </div>
           <div className="performance-grid-actions">
             <label className="performance-search">
-              <span aria-hidden="true">⌕</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.8" /><path d="m16.5 16.5 4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
               <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by Month" />
             </label>
             <GridFilterPopover
@@ -1470,13 +1473,17 @@ export function ReviewFeedbackSection({
   title,
   stage,
   role,
+  hideRoleLabel,
 }: {
   title: string;
   stage: PerformanceReviewStage;
   role: "Team Lead" | "HR";
+  /** Drops the "HR" prefix from field labels (HR Manager's own feedback). */
+  hideRoleLabel?: boolean;
 }) {
   const statusLabel = feedbackStatusLabel(stage.status, "Pending Review");
-  const fieldPrefix = role === "Team Lead" ? "TEAM LEAD" : "HR";
+  const fieldPrefix = role === "Team Lead" ? "TEAM LEAD" : hideRoleLabel ? "" : "HR";
+  const label = (text: string) => (fieldPrefix ? `${fieldPrefix} ${text}` : text);
   const statusToneClass = feedbackStatusTextClass(stage.status);
 
   return (
@@ -1491,23 +1498,23 @@ export function ReviewFeedbackSection({
                 <strong>{stage.feedback.reviewer}</strong>
               </div>
               <div className="feedback-detail-card__cell">
-                <span>{fieldPrefix} REVIEW SCORE</span>
+                <span>{label("REVIEW SCORE")}</span>
                 <strong>{stage.feedback.score}</strong>
               </div>
               <div className="feedback-detail-card__cell">
-                <span>{fieldPrefix} REVIEW STATUS</span>
+                <span>{label("REVIEW STATUS")}</span>
                 <strong className={statusToneClass}>{stage.status}</strong>
               </div>
             </div>
             <div className="feedback-detail-card__desc">
-              <span>{fieldPrefix} FEEDBACK DESCRIPTION</span>
+              <span>{label("FEEDBACK DESCRIPTION")}</span>
               <p>{stage.feedback.description}</p>
             </div>
           </>
         ) : (
           <div className="feedback-detail-card__meta feedback-detail-card__meta--single">
             <div className="feedback-detail-card__cell">
-              <span>{fieldPrefix} REVIEW STATUS</span>
+              <span>{label("REVIEW STATUS")}</span>
               <strong className={statusToneClass}>{statusLabel}</strong>
             </div>
           </div>
@@ -1704,7 +1711,11 @@ export function AppraisalsGrid({
       pdfUrlsRef.current.push(url);
     }
   }
-  const filtered = ALL_APPRAISALS.filter((row) => {
+  const appraisalRows =
+    user.demoRole === "hr-manager"
+      ? ALL_APPRAISALS.map((row) => ({ ...row, by: "Alex Martin" }))
+      : ALL_APPRAISALS;
+  const filtered = appraisalRows.filter((row) => {
     const createdDate = toDateInputValue(row.created);
     return (
       `${row.type} ${row.appraisal} ${row.by}`
@@ -1755,7 +1766,7 @@ export function AppraisalsGrid({
     />
   );
   return (
-    <div className="performance-page">
+    <div className={`performance-page${tabs ? " tl-perf" : ""}`}>
       <header className="performance-heading">
         <PageBackButton
           to={backTo}
@@ -1763,12 +1774,13 @@ export function AppraisalsGrid({
         />
         <div><h1>Appraisal Management</h1><p>Employee Appraisals and Review Administration.</p></div>
       </header>
-      <section className={`performance-grid-card card${tabs ? " performance-grid-card--inset" : ""}`}>
+      {tabs}
+      <section className="performance-grid-card card">
         <div className="performance-grid-card__head">
-          <div>{tabs}<h2>My Appraisals</h2><p>10 records per page · Historical appraisal records</p></div>
+          <div><h2>My Appraisals</h2><p>10 records per page · Historical appraisal records</p></div>
           <div className="performance-grid-actions">
             {!hideSearch && (
-              <label className="performance-search"><span aria-hidden="true">⌕</span><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search" /></label>
+              <label className="performance-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.8" /><path d="m16.5 16.5 4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search" /></label>
             )}
             <GridFilterPopover
               label="Appraisals"
@@ -1845,7 +1857,9 @@ export function AppraisalsGrid({
                   }
                 >
                   <option value="all">Select</option>
-                  <option value="Gray Williams">Gray Williams</option>
+                  <option value={user.demoRole === "hr-manager" ? "Alex Martin" : "Gray Williams"}>
+                    {user.demoRole === "hr-manager" ? "Alex Martin" : "Gray Williams"}
+                  </option>
                 </select>
               </label>
             </GridFilterPopover>

@@ -861,7 +861,7 @@
     flex-direction: column;
   }
 
-  .requests-page__heading > .btn-primary {
+  .requests-page__actions .btn-primary {
     width: 100%;
   }
 
@@ -894,4 +894,59 @@
     width: 100%;
     justify-content: center;
   }
+}
+
+/* Request button with the common WFH switch under it. */
+.requests-page__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.wfh-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wfh-toggle input {
+  appearance: none;
+  position: relative;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  border-radius: 999px;
+  background: #c4c4cf;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.wfh-toggle input::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.wfh-toggle input:checked {
+  background: var(--color-primary);
+}
+
+.wfh-toggle input:checked::after {
+  transform: translateX(16px);
+}
+
+.wfh-toggle input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }

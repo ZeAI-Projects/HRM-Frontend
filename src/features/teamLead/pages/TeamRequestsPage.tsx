@@ -12,6 +12,10 @@ import { PaginationControls } from "@/components/common/PaginationControls";
 import { SortableTableHeader } from "@/components/common/SortableTableHeader";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { ROUTES } from "@/constants/routes";
+import {
+  canHrReviewRequest,
+  isSingleStageRequest,
+} from "@/features/requests/approvalUtils";
 import type {
   ApprovalState,
   EmployeeRequest,
@@ -19,6 +23,8 @@ import type {
 } from "@/features/requests/types/request.types";
 import { formatRequestTime } from "@/features/requests/utils/formatRequestTime";
 import { teamRequestService } from "@/features/teamLead/services/teamRequestService";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import "@/features/teamLead/styles/teamLead.css";
 import "./TeamRequestsPage.css";
 
 const PAGE_SIZE = 10;
@@ -44,6 +50,11 @@ interface TeamSort {
 interface TeamRequestsPageProps {
   kind: RequestKind;
   mode?: "team-lead" | "hr";
+  /**
+   * HR only: "employee" lists employee requests (TL then HR flow),
+   * "team-lead" lists requests raised by Team Leads (HR approval only).
+   */
+  audience?: "employee" | "team-lead";
 }
 
 const STATUS_OPTIONS: ApprovalState[] = [
@@ -141,9 +152,7 @@ function DecisionActions({
 }) {
   const pending =
     mode === "hr"
-      ? request.kind !== "permission" &&
-        request.teamLeadApproval === "Approved" &&
-        request.hrApproval === "Pending"
+      ? canHrReviewRequest(request)
       : request.teamLeadApproval === "Pending";
   return (
     <div className="request-action-icons">
@@ -180,8 +189,15 @@ function DecisionActions({
 export function TeamRequestsPage({
   kind,
   mode = "team-lead",
+  audience = "employee",
 }: TeamRequestsPageProps) {
   const isHrMode = mode === "hr";
+  const isHrManager = useCurrentUser().demoRole === "hr-manager";
+  const isTlAudience = isHrMode && audience === "team-lead";
+  // Plain "Approval" only when there is no TL Approval column (HR approving a TL).
+  const hrLabel = isTlAudience ? "Approval" : "HR Approval";
+  // Does this list show HR's decision column (vs. the TL one)?
+  const showHrColumn = kind !== "permission" || isTlAudience;
   const navigate = useNavigate();
   const location = useLocation();
   const [requests, setRequests] = useState<EmployeeRequest[]>([]);
@@ -209,7 +225,15 @@ export function TeamRequestsPage({
     setLoading(true);
     setError(null);
     try {
-      setRequests(await teamRequestService.getTeamRequests(kind));
+      const all = await teamRequestService.getTeamRequests(kind);
+      setRequests(
+        all.filter(
+          (request) =>
+            isSingleStageRequest(request) === isTlAudience &&
+            // Only the HR Manager sees (and approves) HR Executive requests.
+            (isHrManager || request.requesterRole !== "hr-executive"),
+        ),
+      );
     } catch (loadError) {
       setError(
         loadError instanceof Error
@@ -219,7 +243,7 @@ export function TeamRequestsPage({
     } finally {
       setLoading(false);
     }
-  }, [kind]);
+  }, [isHrManager, isTlAudience, kind]);
 
   useEffect(() => {
     void loadRequests();
@@ -246,10 +270,11 @@ export function TeamRequestsPage({
         appliedLeaveTypeFilter === "all" ||
         request.leaveType === appliedLeaveTypeFilter;
       const matchesTeamLead =
+        isTlAudience ||
         appliedTeamLeadFilter === "all" ||
         request.teamLeadApproval === appliedTeamLeadFilter;
       const matchesHr =
-        kind === "permission" ||
+        !showHrColumn ||
         appliedHrFilter === "all" ||
         request.hrApproval === appliedHrFilter;
       return (
@@ -267,9 +292,11 @@ export function TeamRequestsPage({
     appliedLeaveTypeFilter,
     appliedStartDateFilter,
     appliedTeamLeadFilter,
+    isTlAudience,
     kind,
     requests,
     search,
+    showHrColumn,
   ]);
 
   const sortedRequests = useMemo(() => {
@@ -299,8 +326,13 @@ export function TeamRequestsPage({
     safePage * PAGE_SIZE,
   );
   const details = TEAM_PAGE_DETAILS[kind];
-  const approvalField =
-    isHrMode && kind !== "permission" ? "hrApproval" : "teamLeadApproval";
+  const hrDriven = isHrMode && showHrColumn;
+  const approvalField = hrDriven ? "hrApproval" : "teamLeadApproval";
+  const groupLabel = isHrManager
+    ? isTlAudience ? "HR/TL" : "Employee"
+    : isTlAudience ? "Team Lead" : "Team";
+  const panelTitle =
+    groupLabel === "Team" ? details.title : `${groupLabel} ${details.title}`;
   const pendingCount = requests.filter(
     (request) => request[approvalField] === "Pending",
   ).length;
@@ -344,7 +376,7 @@ export function TeamRequestsPage({
     navigate(`${listRoute}/${encodeURIComponent(request.id)}`, {
       state: {
         backgroundLocation: location,
-        requestView: "team",
+        requestView: isTlAudience ? "team-lead" : "team",
         teamRequest: true,
       },
     });
@@ -423,7 +455,10 @@ export function TeamRequestsPage({
           </span>
           <div>
             <h2>Total Requests</h2>
-            <p>Team {kind === "wfh" ? "WFH" : kind} requests</p>
+            <p>
+              {groupLabel}{" "}
+              {kind === "wfh" ? "WFH" : kind} requests
+            </p>
           </div>
           <strong className="team-request-summary-card__total">
             {requests.length}
@@ -438,7 +473,7 @@ export function TeamRequestsPage({
           </span>
           <div>
             <h2>Approved</h2>
-            <p>{isHrMode && kind !== "permission" ? "Approved by HR" : "Approved by TL"}</p>
+            <p>{hrDriven ? "Approved requests" : "Approved by TL"}</p>
           </div>
           <strong className="team-request-summary-card__approved">
             {approvedCount}
@@ -453,7 +488,7 @@ export function TeamRequestsPage({
           </span>
           <div>
             <h2>Rejected</h2>
-            <p>{isHrMode && kind !== "permission" ? "Rejected by HR" : "Rejected by TL"}</p>
+            <p>{hrDriven ? "Rejected requests" : "Rejected by TL"}</p>
           </div>
           <strong className="team-request-summary-card__rejected">
             {rejectedCount}
@@ -468,7 +503,7 @@ export function TeamRequestsPage({
           </span>
           <div>
             <h2>Pending</h2>
-            <p>{isHrMode && kind !== "permission" ? "Awaiting for HR action" : "Awaiting for TL action"}</p>
+            <p>{hrDriven ? "Awaiting approval" : "Awaiting for TL action"}</p>
           </div>
           <strong className="team-request-summary-card__pending">
             {pendingCount}
@@ -476,11 +511,23 @@ export function TeamRequestsPage({
         </article>
       </div>
 
-      <section className="requests-panel card" aria-label={details.title}>
+      <section className="requests-panel card" aria-label={panelTitle}>
         <div className="requests-panel__heading">
           <div>
-            <h2>{details.title}</h2>
+            <h2>{panelTitle}</h2>
             <p>{details.subtitle}</p>
+            {isHrManager && isTlAudience && (
+              <div className="tl-role-legend" aria-label="Role legend">
+                <span className="tl-role-legend__item">
+                  <span className="tl-role-dot tl-role-dot--team-lead" aria-hidden="true" />
+                  Team Lead
+                </span>
+                <span className="tl-role-legend__item">
+                  <span className="tl-role-dot tl-role-dot--hr-executive" aria-hidden="true" />
+                  HR Executive
+                </span>
+              </div>
+            )}
           </div>
           <div className="requests-panel__tools">
             <label className="requests-search">
@@ -605,9 +652,9 @@ export function TeamRequestsPage({
                         {sortHeader("Duration", "hours")}
                       </>
                     )}
-                    {sortHeader("TL Approval", "teamLeadApproval")}
-                    {kind !== "permission" &&
-                      sortHeader("HR Approval", "hrApproval")}
+                    {!isTlAudience &&
+                      sortHeader("TL Approval", "teamLeadApproval")}
+                    {showHrColumn && sortHeader(hrLabel, "hrApproval")}
                     <th>Action</th>
                   </tr>
                 </thead>
@@ -632,7 +679,16 @@ export function TeamRequestsPage({
                         }}
                       >
                         <td className="team-requests-table__employee">
-                          <strong>{request.employeeName}</strong>
+                          <strong>
+                            {isHrManager && isTlAudience && (
+                              <span
+                                className={`tl-role-dot tl-role-dot--${request.requesterRole}`}
+                                style={{ marginRight: 6 }}
+                                aria-hidden="true"
+                              />
+                            )}
+                            {request.employeeName}
+                          </strong>
                           <small>{request.employeeId}</small>
                         </td>
                         <td className="requests-table__title">
@@ -657,10 +713,12 @@ export function TeamRequestsPage({
                             <td>{request.hours ?? "—"} h</td>
                           </>
                         )}
-                        <td>
-                          <StatusPill state={request.teamLeadApproval} />
-                        </td>
-                        {kind !== "permission" && (
+                        {!isTlAudience && (
+                          <td>
+                            <StatusPill state={request.teamLeadApproval} />
+                          </td>
+                        )}
+                        {showHrColumn && (
                           <>
                             <td>
                               <StatusPill state={request.hrApproval} />
@@ -753,29 +811,31 @@ export function TeamRequestsPage({
                   </select>
                 </label>
               )}
-              <label>
-                <span>TL Approval</span>
-                <select
-                  value={teamLeadFilter}
-                  onChange={(event) => setTeamLeadFilter(event.target.value)}
-                >
-                  <option value="all">Select</option>
-                  {teamLeadStatusOptions.map((status) => (
-                    <option key={status} value={status}>
-                      {status}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {kind !== "permission" && (
+              {!isTlAudience && (
                 <label>
-                  <span>HR Approval</span>
+                  <span>TL Approval</span>
+                  <select
+                    value={teamLeadFilter}
+                    onChange={(event) => setTeamLeadFilter(event.target.value)}
+                  >
+                    <option value="all">Select</option>
+                    {teamLeadStatusOptions.map((status) => (
+                      <option key={status} value={status}>
+                        {status}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {showHrColumn && (
+                <label>
+                  <span>{hrLabel}</span>
                   <select
                     value={hrFilter}
                     onChange={(event) => setHrFilter(event.target.value)}
                   >
                     <option value="all">Select</option>
-                    {STATUS_OPTIONS.map((status) => (
+                    {(isTlAudience ? teamLeadStatusOptions : STATUS_OPTIONS).map((status) => (
                       <option key={status} value={status}>
                         {status}
                       </option>

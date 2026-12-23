@@ -10,7 +10,10 @@ import { DEFAULT_EMPLOYEE } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { hasHrWorkspace } from "@/features/authentication/roles";
-import { getTeamLeadOwnRequestHrApproval } from "@/features/requests/approvalUtils";
+import {
+  getHrApprovalLabel,
+  getTeamLeadOwnRequestHrApproval,
+} from "@/features/requests/approvalUtils";
 import { requestService } from "@/features/requests/services/requestService";
 import { formatRequestTime } from "@/features/requests/utils/formatRequestTime";
 import type {
@@ -33,6 +36,8 @@ import {
   type SortDirection,
   type SortValue,
 } from "@/utils/sorting";
+import { isLopLeave } from "@/features/requests/utils/lop";
+import { wfhAccessService } from "@/features/requests/services/wfhAccessService";
 import "./RequestsPage.css";
 
 interface RequestsPageProps {
@@ -42,6 +47,9 @@ interface RequestsPageProps {
 
 const PAGE_SIZE = 10;
 const REQUEST_APPROVAL_ORDER = ["Not sent", "Pending", "Approved", "Rejected"];
+
+/** "my" = own requests, "team-lead" = requests raised by TLs (HR only), "team" = employee requests. */
+type RequestView = "my" | "team-lead" | "team";
 
 type RequestSortKey =
   | "title"
@@ -66,13 +74,6 @@ function getDisplayLeaveType(leaveType?: string): string {
     return "—";
   }
   return leaveType;
-}
-
-function isLopLeave(request: EmployeeRequest): boolean {
-  return (
-    request.leaveType?.trim().toUpperCase() === "LOP" ||
-    ["leave-1", "leave-5", "leave-9", "leave-lop"].includes(request.id)
-  );
 }
 
 function requestSortValue(
@@ -372,12 +373,22 @@ export function RequestsPage({
   const user = useCurrentUser();
   const navigate = useNavigate();
   const location = useLocation();
+  const isHrUser = hasHrWorkspace(user.demoRole);
+  const hrApprovalLabel = isHrUser ? "Approval" : getHrApprovalLabel(user.demoRole);
   const requestedView = (
-    location.state as { requestView?: "my" | "team" } | null
+    location.state as { requestView?: RequestView } | null
   )?.requestView;
-  const [activeView, setActiveView] = useState<"my" | "team">(
-    showTeamRequests ? (requestedView ?? "my") : "my",
+  const [activeView, setActiveView] = useState<RequestView>(
+    showTeamRequests
+      ? requestedView === "team-lead" && !isHrUser
+        ? "team"
+        : (requestedView ?? "my")
+      : "my",
   );
+  const isTeamView = activeView === "team" || activeView === "team-lead";
+  const isHrManager = user.demoRole === "hr-manager";
+  const [wfhEnabled, setWfhEnabled] = useState(() => wfhAccessService.isEnabled());
+  const wfhBlocked = kind === "wfh" && !wfhEnabled;
   const [requests, setRequests] = useState<EmployeeRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -457,9 +468,9 @@ export function RequestsPage({
   }, [kind]);
 
   useEffect(() => {
-    if (showTeamRequests && activeView === "team") return;
+    if (showTeamRequests && isTeamView) return;
     void loadRequests();
-  }, [activeView, loadRequests, location.key, showTeamRequests]);
+  }, [isTeamView, loadRequests, location.key, showTeamRequests]);
 
   function openRequestDetails(request: EmployeeRequest) {
     const route =
@@ -698,20 +709,38 @@ export function RequestsPage({
             <p>{details.description}</p>
           </div>
         </div>
-        {activeView === "my" && (
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={() => navigate(details.requestRoute)}
-          >
-            <PlusIcon />
-            {kind === "leave"
-              ? "Request Leave"
-              : kind === "permission"
-                ? "Request Permission"
-                : "Request WFH"}
-          </button>
-        )}
+        <div className="requests-page__actions">
+          {activeView === "my" && (
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={wfhBlocked}
+              title={wfhBlocked ? "WFH requests are disabled by the HR Manager" : undefined}
+              onClick={() => navigate(details.requestRoute)}
+            >
+              <PlusIcon />
+              {kind === "leave"
+                ? "Request Leave"
+                : kind === "permission"
+                  ? "Request Permission"
+                  : "Request WFH"}
+            </button>
+          )}
+          {isHrManager && kind === "wfh" && (
+            <label className="wfh-toggle">
+              <span>WFH requests {wfhEnabled ? "enabled" : "disabled"}</span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={wfhEnabled}
+                onChange={(event) => {
+                  wfhAccessService.setEnabled(event.target.checked);
+                  setWfhEnabled(event.target.checked);
+                }}
+              />
+            </label>
+          )}
+        </div>
       </header>
 
       {showTeamRequests && (
@@ -733,6 +762,18 @@ export function RequestsPage({
                 ? "My Permissions"
                 : "My WFH"}
           </button>
+          {isHrUser && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeView === "team-lead"}
+              className={activeView === "team-lead" ? "is-active" : ""}
+              onClick={() => setActiveView("team-lead")}
+            >
+              {isHrManager ? "HR/TL" : "Team Lead"}{" "}
+              {kind === "leave" ? "Leaves" : kind === "permission" ? "Permissions" : "WFH"}
+            </button>
+          )}
           <button
             type="button"
             role="tab"
@@ -740,19 +781,22 @@ export function RequestsPage({
             className={activeView === "team" ? "is-active" : ""}
             onClick={() => setActiveView("team")}
           >
-            {kind === "leave"
-              ? "Team Leaves"
-              : kind === "permission"
-                ? "Team Permissions"
-                : "Team WFH"}
+            {isHrManager ? "Employee" : "Team"}{" "}
+            {kind === "leave" ? "Leaves" : kind === "permission" ? "Permissions" : "WFH"}
           </button>
         </div>
       )}
 
-      {showTeamRequests && activeView === "team" ? (
+      {wfhBlocked && activeView === "my" && (
+        <StatusBanner tone="error" message="WFH requests are disabled by the HR Manager." />
+      )}
+
+      {showTeamRequests && isTeamView ? (
         <TeamRequestsPage
+          key={activeView}
           kind={kind}
-          mode={hasHrWorkspace(user.demoRole) ? "hr" : "team-lead"}
+          mode={isHrUser ? "hr" : "team-lead"}
+          audience={activeView === "team-lead" ? "team-lead" : "employee"}
         />
       ) : (
         <>
@@ -918,6 +962,7 @@ export function RequestsPage({
                   <button
                     type="button"
                     className="btn-primary"
+                    disabled={wfhBlocked}
                     onClick={() => navigate(details.requestRoute)}
                   >
                     <PlusIcon />
@@ -961,7 +1006,7 @@ export function RequestsPage({
                             {renderSortHeader("Time To", "endTime")}
                             {renderSortHeader("Duration", "duration")}
                             {isTeamLeadOwnRequestView
-                              ? renderSortHeader("HR Approval", "hrApproval")
+                              ? renderSortHeader(hrApprovalLabel, "hrApproval")
                               : renderSortHeader(
                                   "TL Approval",
                                   "teamLeadApproval",
@@ -975,7 +1020,7 @@ export function RequestsPage({
                                 "TL Approval",
                                 "teamLeadApproval",
                               )}
-                            {renderSortHeader("HR Approval", "hrApproval")}
+                            {renderSortHeader(hrApprovalLabel, "hrApproval")}
                             <th>Action</th>
                           </>
                         )}
@@ -1246,7 +1291,7 @@ export function RequestsPage({
                     kind === "wfh" ||
                     isTeamLeadOwnRequestView) && (
                     <label>
-                      <span>HR Approval</span>
+                      <span>{hrApprovalLabel}</span>
                       <select
                         value={hrFilter}
                         onChange={(event) => setHrFilter(event.target.value)}

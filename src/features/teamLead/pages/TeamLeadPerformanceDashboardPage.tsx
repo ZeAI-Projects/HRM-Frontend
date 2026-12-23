@@ -12,7 +12,7 @@ import {
 import type { PerformanceMonth } from "@/features/performance/types/performanceDashboard.types";
 import type { PerformanceReviewStage } from "@/features/performance/types/performanceFeedback.types";
 import { EmployeeSelectionPopover } from "@/features/teamLead/components/EmployeeSelectionPopover";
-import { PerformanceTabs } from "@/features/teamLead/components/TeamPerformanceShared";
+import { CompareTooltip, PerformanceTabs } from "@/features/teamLead/components/TeamPerformanceShared";
 import {
   LEADERSHIP_CRITERIA,
   monthKey,
@@ -31,11 +31,11 @@ import "@/features/teamLead/styles/teamPerformance.css";
 type Period = 3 | 6 | 12;
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const average = (values: number[]) =>
+export const average = (values: number[]) =>
   values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
-const round = (value: number) => Math.round(value * 10) / 10;
+export const round = (value: number) => Math.round(value * 10) / 10;
 
-function toMonth(key: string, total: number, parts: Partial<PerformanceMonth>): PerformanceMonth {
+export function toMonth(key: string, total: number, parts: Partial<PerformanceMonth>): PerformanceMonth {
   return {
     label: MONTHS[Number(key.slice(5)) - 1],
     year: Number(key.slice(0, 4)),
@@ -132,7 +132,7 @@ export function TeamLeadPerformanceDashboardPage() {
   );
 }
 
-function Kpi({ icon, title, value, note }: { icon: JSX.Element; title: string; value: string; note: string }) {
+export function Kpi({ icon, title, value, note }: { icon: JSX.Element; title: string; value: string; note: string }) {
   return (
     <article className="performance-dashboard__kpi card">
       <span className="performance-dashboard__kpi-icon" aria-hidden="true">{icon}</span>
@@ -141,7 +141,7 @@ function Kpi({ icon, title, value, note }: { icon: JSX.Element; title: string; v
   );
 }
 
-function Trend({ months, subtitle, getDetails }: {
+export function Trend({ months, subtitle, getDetails }: {
   months: PerformanceMonth[];
   subtitle: string;
   getDetails?: Parameters<typeof TrendChart>[0]["getDetails"];
@@ -163,7 +163,7 @@ function Trend({ months, subtitle, getDetails }: {
   );
 }
 
-function LatestFeedback({ subtitle, items }: {
+export function LatestFeedback({ subtitle, items }: {
   subtitle: string;
   items: Array<{ role: string; stage: PerformanceReviewStage }>;
 }) {
@@ -189,19 +189,59 @@ function LatestFeedback({ subtitle, items }: {
   );
 }
 
-function OwnDashboard({ period, own }: { period: Period; own: TeamLeadOwnReview[] }) {
-  const done = own.filter((review) => review.hr.status === "Completed").slice(0, period).reverse();
-  const latest = done[done.length - 1];
+export interface OwnDashboardPerson {
+  id: string;
+  name: string;
+  /** Deterministic demo spread around the base leadership scores. */
+  offset: number;
+}
+
+type OwnScores = TeamLeadOwnReview["scores"];
+
+const shiftScores = (scores: OwnScores, offset: number): OwnScores =>
+  scores.map((score, i) => {
+    const max = LEADERSHIP_CRITERIA[i].max;
+    // 0 means not uploaded yet, so the demo spread must not lift it.
+    return score === 0 ? 0 : round(Math.min(max, Math.max(0, score + offset * (max / 5))));
+  }) as OwnScores;
+
+/**
+ * The Team Lead "My Dashboard". HR roles pass `people` (the selected team
+ * leads): charts then show their average and the hover lists every one.
+ */
+export function OwnDashboard({ period, own, people }: {
+  period: Period;
+  own: TeamLeadOwnReview[];
+  people?: OwnDashboardPerson[];
+}) {
+  const perPerson = people?.length
+    ? people.map((person) => ({
+        person,
+        scores: new Map(own.map((review) => [review.month, shiftScores(review.scores, person.offset)])),
+      }))
+    : null;
+  const effective: TeamLeadOwnReview[] = perPerson
+    ? own.map((review) => ({
+        ...review,
+        scores: review.scores.map((_, i) =>
+          round(average(perPerson.map((entry) => entry.scores.get(review.month)?.[i] ?? 0))),
+        ) as OwnScores,
+      }))
+    : own;
+  const done = effective.filter((review) => review.hr.status === "Completed").slice(0, period).reverse();
+  // KPIs use the newest uploaded review; charts still show pending months as 0.
+  const uploaded = done.filter((review) => review.scores.some((score) => score > 0));
+  const latest = uploaded[uploaded.length - 1];
   if (!done.length || !latest) {
     return <p className="performance-dashboard__status" role="status">No completed leadership reviews available.</p>;
   }
   const total = (review: TeamLeadOwnReview) => review.scores.reduce((a, b) => a + b, 0);
   const months = done.map((review) => toMonth(review.month, total(review), {}));
-  const latestMonth = months[months.length - 1];
+  const latestMonth = months[done.indexOf(latest)];
   if (!latestMonth) {
     return <p className="performance-dashboard__status" role="status">No completed leadership reviews available.</p>;
   }
-  const teamPct = Math.round((average(done.map((review) => review.scores[0])) / 8) * 100);
+  const teamPct = Math.round((average(uploaded.map((review) => review.scores[0])) / 8) * 100);
 
   return (
     <>
@@ -226,24 +266,54 @@ function OwnDashboard({ period, own }: { period: Period; own: TeamLeadOwnReview[
         }}
       />
       <section className="performance-dashboard__breakdowns">
-        {LEADERSHIP_CRITERIA.map((criterion, i) => (
-          <BreakdownCard
-            key={criterion.label}
-            icon={<TrendLineIcon />}
-            title={criterion.label}
-            subtitle={`Last ${period} months · out of ${criterion.max}`}
-            months={months}
-            values={done.map((review) => review.scores[i])}
-            max={criterion.max}
-            seriesLabel={criterion.label}
-            averageLabel={`leadership-${i}`}
-            mode={i === 1 ? "bars-and-line" : i === 2 ? "points" : "line"}
+        {LEADERSHIP_CRITERIA.map((criterion, i) => {
+          const chart = (
+            <BreakdownCard
+              key={criterion.label}
+              icon={<TrendLineIcon />}
+              title={criterion.label}
+              subtitle={`Last ${period} months · out of ${criterion.max}`}
+              months={months}
+              values={done.map((review) => review.scores[i])}
+              max={criterion.max}
+              seriesLabel={criterion.label}
+              averageLabel={`leadership-${i}`}
+              mode={i === 1 ? "bars-and-line" : i === 2 ? "points" : "line"}
+              renderTooltip={
+                perPerson
+                  ? (hoveredMonth, hoveredIndex) => {
+                      const rowsFor = (month: PerformanceMonth) =>
+                        perPerson.map(({ person, scores }) => ({
+                          key: person.id,
+                          label: person.name.split(" ")[0],
+                          score: scores.get(monthKey(month))?.[i] ?? 0,
+                        }));
+                      const prev = hoveredIndex > 0 ? months[hoveredIndex - 1] : null;
+                      return (
+                        <CompareTooltip
+                          title={criterion.label}
+                          subtitle="Average score"
+                          max={criterion.max}
+                          rows={rowsFor(hoveredMonth)}
+                          previousAverage={prev ? average(rowsFor(prev).map((row) => row.score)) : null}
+                          previousLabel={prev?.label}
+                          currentLabel={`${hoveredMonth.label} ${hoveredMonth.year}`}
+                        />
+                      );
+                    }
+                  : undefined
+              }
+            />
+          );
+          return perPerson ? <div className="tl-perf-card" key={criterion.label}>{chart}</div> : chart;
+        })}
+        {/* HR views (people set) show no feedback card. */}
+        {!perPerson && (
+          <LatestFeedback
+            subtitle={`Review month: ${latestMonth.label} ${latestMonth.year}.`}
+            items={[{ role: "HR", stage: latest.hr }]}
           />
-        ))}
-        <LatestFeedback
-          subtitle={`Review month: ${latestMonth.label} ${latestMonth.year}.`}
-          items={[{ role: "HR", stage: latest.hr }]}
-        />
+        )}
       </section>
     </>
   );
@@ -326,52 +396,25 @@ function TeamDashboard({ period, members, reviews }: {
               averageLabel={card.key}
               mode={card.mode}
               renderTooltip={(hoveredMonth, hoveredIndex) => {
-                const hoveredKey = monthKey(hoveredMonth);
-                const hoveredRows = inMonth(hoveredKey);
-                const hoveredAvg = round(average(hoveredRows.map((r) => r[card.key])));
+                const hoveredRows = inMonth(monthKey(hoveredMonth));
                 const prevMonth = hoveredIndex > 0 ? months[hoveredIndex - 1] : null;
                 const prevRows = prevMonth ? inMonth(monthKey(prevMonth)) : [];
-                const delta = prevRows.length
-                  ? round(hoveredAvg - average(prevRows.map((r) => r[card.key])))
-                  : null;
-                const topScore = hoveredRows.length
-                  ? Math.max(...hoveredRows.map((r) => r[card.key]))
-                  : 0;
-                const deltaLabel =
-                  delta === null || !prevMonth
-                    ? `${hoveredMonth.label} ${hoveredMonth.year}`
-                    : `${delta >= 0 ? "+" : ""}${delta} vs ${prevMonth.label}`;
                 return (
-                  <div className="tl-perf-compare card">
-                    <header>
-                      <div>
-                        <strong>{card.title}</strong>
-                        <small>{card.avgLabel}</small>
-                      </div>
-                      <div className="tl-perf-compare__summary">
-                        <b>{hoveredAvg} / 5</b>
-                        <span className={delta !== null && delta < 0 ? "is-negative" : "is-positive"}>
-                          {deltaLabel}
-                        </span>
-                      </div>
-                    </header>
-                    <div className="tl-perf-compare__list">
-                      {hoveredRows.map((review) => {
-                        const score = review[card.key];
-                        const width = Math.max(0, Math.min(100, (score / 5) * 100));
-                        const highlight = score === topScore && score >= 4;
-                        return (
-                          <div className="tl-perf-compare__row" key={review.id}>
-                            <span>{review.memberName.split(" ")[0]}</span>
-                            <span className="tl-perf-compare__track" aria-hidden="true">
-                              <i className={highlight ? "is-highlight" : ""} style={{ width: `${width}%` }} />
-                            </span>
-                            <b>{score}</b>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  <CompareTooltip
+                    title={card.title}
+                    subtitle={card.avgLabel}
+                    max={5}
+                    rows={hoveredRows.map((review) => ({
+                      key: review.id,
+                      label: review.memberName.split(" ")[0],
+                      score: review[card.key],
+                    }))}
+                    previousAverage={
+                      prevRows.length ? average(prevRows.map((r) => r[card.key])) : null
+                    }
+                    previousLabel={prevMonth?.label}
+                    currentLabel={`${hoveredMonth.label} ${hoveredMonth.year}`}
+                  />
                 );
               }}
             />

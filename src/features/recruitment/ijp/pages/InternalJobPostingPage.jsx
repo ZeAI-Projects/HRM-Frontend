@@ -40,8 +40,9 @@ export default function InternalJobPostingPage({
   const applications = useMyApplicationsList();
 
   const close = () => setModal(null);
-  const tabs = canManage ? [...TABS, MANAGEMENT_TAB] : TABS;
-  const activeTab = tab === 'management' && !canManage ? 'postings' : tab;
+  // Application Management is for the HR Manager only.
+  const tabs = canManage && canPublish ? [...TABS, MANAGEMENT_TAB] : TABS;
+  const activeTab = tab === 'management' && !(canManage && canPublish) ? 'postings' : tab;
   const back = onBack || (() => window.history.back());
 
   if (canPublish && view.type !== 'list') {

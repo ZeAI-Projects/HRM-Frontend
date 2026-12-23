@@ -4,19 +4,33 @@ import {
   SearchMagnifierIcon,
   TeamUsersIcon,
 } from "@/features/teamLead/components/TeamLeadIcons";
-import type { TeamMemberRecord } from "@/features/teamLead/types/teamLead.types";
+
+export interface SelectableMember {
+  id: string;
+  name: string;
+  initials: string;
+}
 
 interface EmployeeSelectionPopoverProps {
-  members: TeamMemberRecord[];
+  members: SelectableMember[];
   selectedIds: string[];
   onApply: (ids: string[]) => void;
+  /** Singular noun used in the trigger, e.g. "team lead". Defaults to "employee". */
+  noun?: string;
+  /** Plural noun used in the trigger. Defaults to `${noun}s`. */
+  pluralNoun?: string;
 }
 
 export function EmployeeSelectionPopover({
   members,
   selectedIds,
   onApply,
+  noun = "employee",
+  pluralNoun,
 }: EmployeeSelectionPopoverProps) {
+  const plural = pluralNoun ?? `${noun}s`;
+  const titleCase = (text: string) =>
+    text.replace(/(^|\s)\S/g, (c) => c.toUpperCase());
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [draftIds, setDraftIds] = useState<string[]>(selectedIds);
@@ -43,9 +57,9 @@ export function EmployeeSelectionPopover({
 
   const isAllSelected = selectedIds.length === members.length;
   const triggerLabel = isAllSelected
-    ? "All Employees"
+    ? `All ${titleCase(plural)}`
     : selectedIds.length === 0
-      ? "No Employees"
+      ? `No ${titleCase(plural)}`
       : `${selectedIds.length} Selected`;
 
   function toggleMember(id: string) {
@@ -71,7 +85,7 @@ export function EmployeeSelectionPopover({
         </span>
         <strong>{triggerLabel}</strong>
         <span className="tl-emp-selector__count">
-          · {selectedIds.length} {selectedIds.length === 1 ? "employee" : "employees"}
+          · {selectedIds.length} {selectedIds.length === 1 ? noun : plural}
         </span>
         <ChevronDownIcon className="tl-emp-selector__chevron" />
       </button>
@@ -80,7 +94,7 @@ export function EmployeeSelectionPopover({
         <div
           className="tl-emp-selector__popover card"
           role="dialog"
-          aria-label="Filter team dashboard employees"
+          aria-label={`Filter dashboard ${plural}`}
         >
           <label className="tl-search-box tl-search-box--full">
             <span className="tl-search-box__icon" aria-hidden="true">
@@ -89,7 +103,7 @@ export function EmployeeSelectionPopover({
             <input
               type="search"
               placeholder="Search name or ID"
-              aria-label="Search employee name or ID"
+              aria-label={`Search ${noun} name or ID`}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />

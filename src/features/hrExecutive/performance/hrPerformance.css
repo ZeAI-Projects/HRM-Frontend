@@ -761,3 +761,96 @@
 .performance-dashboard__contrib li u { display:block; height:100%; border-radius:7px; background:#cdbcf7; text-decoration:none; }
 .performance-dashboard__contrib li u.is-top { background:var(--color-primary); }
 .performance-dashboard__contrib li > b { text-align:right; font-size:13px; font-weight:800; }
+
+/* ------------------------------------------------------------------
+   HR Executive / HR Manager performance dashboards: chart alignment and
+   hover styling aligned with the Team Lead screens.
+   ------------------------------------------------------------------ */
+
+/* Bars in the widget charts: sized per band in the component; dense labels for 12 months. */
+.performance-dashboard__executive-value.is-dense { font-size: 8px; }
+.performance-dashboard__executive-axis.is-dense { font-size: 8px; }
+.performance-dashboard__executive-axis.is-year { font-size: 7px; font-weight: 700; }
+.performance-dashboard__executive-bar { transition: fill .16s ease; }
+
+/* Hover card used by the "Performance trend" bars: same look as the TL trend tooltip. */
+.performance-dashboard__tooltip--fixed {
+  position: fixed;
+  z-index: 40;
+  width: 246px;
+}
+
+/* Hover cards must sit above the neighbouring charts. */
+.performance-dashboard__executive-chart:has(.tl-perf-compare-anchor) {
+  position: relative;
+  z-index: 20;
+}
+.performance-dashboard__executive-chart-wrap { position: relative; }
+
+/* Performance Trend (employee view): the y-axis labels line up with their gridlines
+   and the bars stay slim, also for the 12-month filter. */
+.hr-perf .performance-dashboard__trend-axis {
+  position: relative;
+  display: block;
+  height: 202px;
+  padding: 0;
+}
+.hr-perf .performance-dashboard__trend-axis span {
+  position: absolute;
+  right: 0;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+.hr-perf .performance-dashboard__trend-axis span:nth-child(1) { top: 0; }
+.hr-perf .performance-dashboard__trend-axis span:nth-child(2) { top: 20%; }
+.hr-perf .performance-dashboard__trend-axis span:nth-child(3) { top: 40%; }
+.hr-perf .performance-dashboard__trend-axis span:nth-child(4) { top: 60%; }
+.hr-perf .performance-dashboard__trend-axis span:nth-child(5) { top: 80%; }
+.hr-perf .performance-dashboard__trend-axis span:nth-child(6) { top: 100%; }
+.hr-perf .performance-dashboard__trend-column .performance-dashboard__trend-bar {
+  width: min(24px, 40%);
+}
+.hr-perf .performance-dashboard__trend-chart.is-long-range {
+  min-width: 640px;
+}
+.hr-perf .performance-dashboard__trend-chart.is-long-range .performance-dashboard__trend-column .performance-dashboard__trend-bar {
+  width: min(16px, 36%);
+}
+.hr-perf .performance-dashboard__trend-chart.is-long-range .performance-dashboard__trend-column strong {
+  font-size: 9px;
+}
+@media (max-width: 700px) {
+  .hr-perf .performance-dashboard__trend-chart.is-long-range { min-width: 600px; }
+}
+
+/* Tabs on the left; selector + period buttons stay together on the right (wraps neatly with 4 tabs). */
+.hr-perf .tl-perf-tabs { gap: 22px; }
+.hr-perf__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-left: auto;
+}
+.hr-perf__controls .tl-emp-selector { margin-bottom: 0; }
+
+/* Latest point / bar emphasised, as in the HR My Dashboard design. */
+.performance-dashboard__executive-bar.is-latest { fill: var(--color-primary); }
+.performance-dashboard__executive-point.is-latest { fill: var(--color-primary); }
+.performance-dashboard__executive-chart:has(.tl-perf-compare-anchor) { overflow: visible; }
+.hr-perf .performance-dashboard__executive-chart-grid > .performance-dashboard__feedback { min-height: 242px; }
+.performance-dashboard__executive-main-grid > .performance-dashboard__executive-chart .performance-dashboard__executive-chart-wrap { overflow: visible; }
+
+/* KPI hover, same as the Team Lead dashboard cards. */
+.performance-dashboard__executive-kpi {
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.performance-dashboard__executive-kpi:hover {
+  border-color: var(--color-primary-300);
+  box-shadow: 0 8px 22px rgba(43, 27, 79, .08);
+  transform: translateY(-2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .performance-dashboard__executive-kpi { transition: none; }
+}

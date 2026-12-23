@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { PageBackButton } from "@/components/common/PageBackButton";
 import { PaginationControls } from "@/components/common/PaginationControls";
+import { ClockIcon } from "@/assets/icons";
 import { SortableTableHeader } from "@/components/common/SortableTableHeader";
 import { getDashboardRouteForRole } from "@/features/authentication/roles";
 import {
@@ -25,6 +26,7 @@ import {
   type SortDirection,
 } from "@/utils/sorting";
 import "@/features/performance/pages/PerformancePage.css";
+import "@/features/teamLead/styles/teamPerformance.css";
 import "./hrPerformance.css";
 
 type HrAppraisalSortKey =
@@ -351,7 +353,7 @@ function HrAppraisalsGrid({
   }
 
   return (
-    <div className="performance-page">
+    <div className="performance-page tl-perf">
       <header className="performance-heading">
         <PageBackButton to={backRoute} ariaLabel="Back to Dashboard" />
         <div>
@@ -367,44 +369,43 @@ function HrAppraisalsGrid({
         </button>
       </header>
 
-      <div className="hr-stat-grid hr-stat-grid--simple">
-        <article className="hr-stat-card hr-stat-card--simple">
-          <h2>Total Appraisals</h2>
-          <strong>{total}</strong>
-          <small>Organization records</small>
-        </article>
-        <article className="hr-stat-card hr-stat-card--simple">
-          <h2>Pending Appraisals</h2>
-          <strong>{pending}</strong>
-          <small>Awaiting completion</small>
-        </article>
-        <article className="hr-stat-card hr-stat-card--simple">
-          <h2>Completed Appraisals</h2>
-          <strong>{completed}</strong>
-          <small>Finalized reviews</small>
-        </article>
-      </div>
+      {tabs}
 
-      <section className="performance-grid-card performance-grid-card--inset card">
+      <section className="tl-perf-kpis" aria-label="Appraisal summary">
+        {[
+          ["Total Appraisals", total, "Organization records", "purple"],
+          ["Pending Appraisals", pending, "Awaiting completion", "amber"],
+          ["Completed Appraisals", completed, "Finalized reviews", "green"],
+        ].map(([title, value, note, tone]) => (
+          <article className="card" key={title}>
+            <span className={`tl-perf-kpis__icon is-${tone}`} aria-hidden="true">
+              <ClockIcon />
+            </span>
+            <h2>{title}</h2>
+            <div>
+              <strong>{value}</strong>
+              <p>{note}</p>
+            </div>
+          </article>
+        ))}
+      </section>
+
+      <section className="performance-grid-card card">
         <div className="performance-grid-card__head">
           <div>
-            {tabs}
-            <h2>Employee Appraisal Records</h2>
+            <h2>Team Appraisal Records</h2>
             <p>10 requests per page · Historical appraisal records</p>
           </div>
           <div className="performance-grid-actions">
             <label className="performance-search">
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <circle cx="8.5" cy="8.5" r="5.5" />
-                <path d="m13 13 4 4" />
-              </svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.8" /><path d="m16.5 16.5 4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
               <input
                 value={search}
                 onChange={(event) => {
                   setSearch(event.target.value);
                   setPage(1);
                 }}
-                placeholder="Search employee, id, Domain"
+                placeholder="Search employee, id, domain"
                 aria-label="Search appraisals"
               />
             </label>
@@ -579,8 +580,8 @@ function HrAppraisalsGrid({
 
 /**
  * HR Executive & HR Manager Appraisals screen.
- * Reuses TL/Employee's AppraisalsGrid (with PDF new-tab view) on My Appraisals
- * and adds Team Appraisals management on the second tab.
+ * Both see My Appraisals (TL/Employee's AppraisalsGrid, with PDF new-tab view).
+ * Only the HR Manager also gets Team Appraisals (create and manage).
  */
 export function HrAppraisalsPage() {
   const user = useAppSelector((state) => state.auth.session.user);
@@ -590,25 +591,24 @@ export function HrAppraisalsPage() {
     useState<HrAppraisalRecord[]>(HR_APPRAISAL_RECORDS);
 
   const tabs = (
-    <nav className="performance-grid-tabs" aria-label="Appraisals grid view">
-      <button
-        type="button"
-        className={activeGrid === "my" ? "is-active" : ""}
-        aria-pressed={activeGrid === "my"}
-        onClick={() => setActiveGrid("my")}
-      >
-        My Appraisals
-      </button>
-      <button
-        type="button"
-        className={activeGrid === "team" ? "is-active" : ""}
-        aria-pressed={activeGrid === "team"}
-        onClick={() => setActiveGrid("team")}
-      >
-        Team Appraisals
-      </button>
-    </nav>
+    <div className="tl-perf-tabs" role="tablist" aria-label="Appraisals view">
+      {(["my", "team"] as const).map((tab) => (
+        <button
+          key={tab}
+          type="button"
+          role="tab"
+          aria-selected={activeGrid === tab}
+          onClick={() => setActiveGrid(tab)}
+        >
+          {tab === "my" ? "My Appraisals" : "Team Appraisals"}
+        </button>
+      ))}
+    </div>
   );
+
+  if (user.demoRole !== "hr-manager") {
+    return <AppraisalsGrid backTo={backRoute} />;
+  }
 
   return activeGrid === "my" ? (
     <AppraisalsGrid tabs={tabs} backTo={backRoute} />

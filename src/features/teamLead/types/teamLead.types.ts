@@ -10,6 +10,8 @@ export type ClockedInStatus = "Clocked" | "Not Yet" | "Leave";
 
 export type FeedbackStatus = "Completed" | "Pending";
 
+export type DirectoryRole = "employee" | "team-lead" | "hr-executive";
+
 export interface TeamAttendanceBar {
   label: string;
   presentCount: number;
@@ -137,6 +139,7 @@ export interface TeamMemberRecord {
   initials: string;
   designation: string;
   department: string;
+  role?: DirectoryRole;
   projects: string[];
   casualLeavesDays: number;
   sickLeavesDays: number;

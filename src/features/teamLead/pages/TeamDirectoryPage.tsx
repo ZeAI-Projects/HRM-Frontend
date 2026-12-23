@@ -30,6 +30,7 @@ import {
 import { TeamReviewModal } from "@/features/teamLead/pages/TeamLeadPerformancePage";
 import type { FeedbackReviewStatus as PerformanceStageStatus } from "@/features/performance/types/performanceFeedback.types";
 import type {
+  DirectoryRole,
   FeedbackStatus,
   TeamMemberRecord,
 } from "@/features/teamLead/types/teamLead.types";
@@ -68,6 +69,11 @@ function formatProjectSummary(projects: string[]): string {
   const primary = projects[0] === "ZeKA HRM" ? "ZeKA" : projects[0];
   return projects.length > 1 ? `${primary} + ${projects.length - 1}` : primary;
 }
+
+const ROLE_DOT_LABEL: Partial<Record<DirectoryRole, string>> = {
+  "team-lead": "Team Lead",
+  "hr-executive": "HR Executive",
+};
 
 interface DirectoryDisplayMember extends TeamMemberRecord {
   feedbackBreakdown: {
@@ -135,6 +141,7 @@ export function TeamDirectoryPage({
     null,
   );
 
+  const [actionAnchor, setActionAnchor] = useState<HTMLElement | null>(null);
   const filterContainerRef = useRef<HTMLDivElement | null>(null);
   const tableWrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -168,7 +175,11 @@ export function TeamDirectoryPage({
       ) {
         setFilterOpen(false);
       }
-      if (tableWrapRef.current && !tableWrapRef.current.contains(target)) {
+      if (
+        tableWrapRef.current &&
+        !tableWrapRef.current.contains(target) &&
+        !(target as Element).closest?.(".tl-action-menu")
+      ) {
         setOpenActionMemberId(null);
       }
     }
@@ -199,9 +210,19 @@ export function TeamDirectoryPage({
     return map;
   }, [teamReviews]);
 
+  // HR Executives only see Team Leads and employees (no other HR Executives).
+  const hidesHrExecutives = user.demoRole === "hr-executive";
+  const visibleDirectory = useMemo(
+    () =>
+      hidesHrExecutives
+        ? directory.filter((member) => member.role !== "hr-executive")
+        : directory,
+    [directory, hidesHrExecutives],
+  );
+
   const syncedDirectory = useMemo<DirectoryDisplayMember[]>(
     () =>
-      directory.map((member) => {
+      visibleDirectory.map((member) => {
         const resolved = resolveFeedbackForMember(
           member,
           latestReviewByMember.get(member.id),
@@ -215,7 +236,7 @@ export function TeamDirectoryPage({
           },
         };
       }),
-    [directory, latestReviewByMember],
+    [visibleDirectory, latestReviewByMember],
   );
 
   const filteredRows = useMemo(() => {
@@ -433,6 +454,26 @@ export function TeamDirectoryPage({
           <div>
             <h2>Employee Directory</h2>
             <p>10 requests per page · View and manage all resources</p>
+            {isHrMode && (
+              <div className="tl-role-legend" aria-label="Role legend">
+                <span className="tl-role-legend__item">
+                  <span
+                    className="tl-role-dot tl-role-dot--team-lead"
+                    aria-hidden="true"
+                  />
+                  Team Lead
+                </span>
+                {!hidesHrExecutives && (
+                  <span className="tl-role-legend__item">
+                    <span
+                      className="tl-role-dot tl-role-dot--hr-executive"
+                      aria-hidden="true"
+                    />
+                    HR Executive
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="tl-directory-card__controls" ref={filterContainerRef}>
@@ -547,6 +588,9 @@ export function TeamDirectoryPage({
                 {pageRows.map((member) => {
                   const hasMultipleProjects = member.projects.length > 1;
                   const actionOpen = openActionMemberId === member.id;
+                  const roleLabel = isHrMode
+                    ? ROLE_DOT_LABEL[(member.role ?? "employee") as DirectoryRole]
+                    : undefined;
 
                   return (
                     <tr key={member.id}>
@@ -558,7 +602,17 @@ export function TeamDirectoryPage({
                             navigate(`${directoryRoute}/${member.id}`)
                           }
                         >
-                          <strong>{member.name}</strong>
+                          <strong className="tl-emp-name">
+                            {roleLabel && (
+                              <span
+                                className={`tl-role-dot tl-role-dot--${member.role}`}
+                                role="img"
+                                aria-label={roleLabel}
+                                title={roleLabel}
+                              />
+                            )}
+                            {member.name}
+                          </strong>
                           <span>{member.id}</span>
                         </button>
                       </td>
@@ -654,7 +708,8 @@ export function TeamDirectoryPage({
                             aria-label={`Open actions for ${member.name}`}
                             aria-expanded={actionOpen}
                             aria-haspopup="menu"
-                            onClick={() => {
+                            onClick={(event) => {
+                              setActionAnchor(event.currentTarget);
                               setOpenActionMemberId(
                                 actionOpen ? null : member.id,
                               );
@@ -665,6 +720,8 @@ export function TeamDirectoryPage({
                           {actionOpen && (
                             <TeamDirectoryActionMenu
                               member={member}
+                              anchor={actionAnchor}
+                              onDismiss={() => setOpenActionMemberId(null)}
                               onSelectAction={handleActionSelect}
                             />
                           )}

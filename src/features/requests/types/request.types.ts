@@ -4,6 +4,13 @@ export type ApprovalState = "Pending" | "Approved" | "Rejected" | "Not sent";
 
 export type RequestStatus = "Pending" | "Approved" | "Rejected";
 
+/** Who raised the request. Missing value means a regular employee. */
+export type RequesterRole =
+  | "employee"
+  | "team-lead"
+  | "hr-executive"
+  | "hr-manager";
+
 export interface RequestDraft {
   kind: RequestKind;
   title: string;
@@ -48,4 +55,5 @@ export interface EmployeeRequest extends CreateRequestPayload {
   teamLeadApproval: ApprovalState;
   hrApproval: ApprovalState;
   consumedWfhDays?: number;
+  requesterRole?: RequesterRole;
 }

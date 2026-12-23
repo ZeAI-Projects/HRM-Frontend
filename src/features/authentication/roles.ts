@@ -100,9 +100,9 @@ export const DEMO_ROLES: readonly DemoRoleConfig[] = [
     dashboardRoute: ROUTES.HR_MANAGER_DASHBOARD,
     user: {
       id: "ZeAI004",
-      name: "Ananya Rao",
-      initials: "AR",
-      email: "ananya.rao@zeaisoft.com",
+      name: "Gray Williams",
+      initials: "GW",
+      email: "gray.williams@zeaisoft.com",
       role: "HR Manager",
       demoRole: "hr-manager",
     },
@@ -171,6 +171,7 @@ export const HR_ROLE_WORK_INFO: Partial<
   "hr-manager": {
     domain: "Human Resources",
     designation: "HR Manager",
-    reportsTo: getDemoRoleConfig("super-admin").user.name,
+    // The HR Manager's requests are approved by Alex Martin.
+    reportsTo: "Alex Martin",
   },
 };

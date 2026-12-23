@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
   CalendarIcon,
   ChevronDownIcon,
@@ -11,7 +11,7 @@ import {
 } from "@/assets/icons";
 import { DatePickerCalendar } from "@/components/common/DatePickerCalendar";
 import { PageBackButton } from "@/components/common/PageBackButton";
-import { hasHrWorkspace } from "@/features/authentication/roles";
+import { hasHrWorkspace, HR_ROLE_WORK_INFO } from "@/features/authentication/roles";
 import { DEFAULT_EMPLOYEE } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -38,6 +38,7 @@ import {
   PROJECT_OPTIONS,
 } from "@/features/requests/mockData";
 import "@/features/requests/styles/requestModals.css";
+import { wfhAccessService } from "@/features/requests/services/wfhAccessService";
 import "./RequestFormPage.css";
 
 interface RequestFormPageProps {
@@ -111,9 +112,20 @@ const THREE_STAGE_APPROVAL_FLOW = [
 ];
 
 const PERMISSION_APPROVAL_FLOW = THREE_STAGE_APPROVAL_FLOW.slice(0, 2);
+// Team Lead / HR Executive: Requested -> HR Approval
 const TEAM_LEAD_APPROVAL_FLOW = [
   { title: "Requested", detail: "" },
   { title: "HR Approval", detail: "" },
+];
+// HR Executive: Requested -> Approval
+const HR_EXECUTIVE_APPROVAL_FLOW = [
+  { title: "Requested", detail: "" },
+  { title: "Approval", detail: "" },
+];
+// HR Manager: Requested -> Approval
+const HR_MANAGER_APPROVAL_FLOW = [
+  { title: "Requested", detail: "" },
+  { title: "Approval", detail: "Alex Martin" },
 ];
 
 function getListRoute(kind: RequestKind): string {
@@ -136,6 +148,7 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
   const location = useLocation();
   const user = useCurrentUser();
   const isTeamLead = user.demoRole === "team-lead";
+  const isHrManager = user.demoRole === "hr-manager";
   const isSingleHrApprovalRole = isTeamLead || hasHrWorkspace(user.demoRole);
   const requestedEdit =
     (location.state as { request?: EmployeeRequest } | null)?.request ?? null;
@@ -223,7 +236,12 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
     };
   }, [kind, location.key, navigate, requestedEditId]);
 
-  const approvalStages = isSingleHrApprovalRole
+  const isHrRole = hasHrWorkspace(user.demoRole);
+  const approvalStages = isHrManager
+    ? HR_MANAGER_APPROVAL_FLOW
+    : isHrRole
+      ? HR_EXECUTIVE_APPROVAL_FLOW
+      : isSingleHrApprovalRole
     ? TEAM_LEAD_APPROVAL_FLOW
     : kind === "permission"
       ? PERMISSION_APPROVAL_FLOW
@@ -360,6 +378,10 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
       submissionInFlight.current = false;
       setSubmitting(false);
     }
+  }
+
+  if (kind === "wfh" && !wfhAccessService.isEnabled()) {
+    return <Navigate to={ROUTES.WFH} replace />;
   }
 
   return (
@@ -723,7 +745,10 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                   <UserIcon />
                   <input
                     id="request-manager"
-                    value={isTeamLead ? "Gray Williams" : "Maya Chen"}
+                    value={
+                      HR_ROLE_WORK_INFO[user.demoRole ?? "employee"]?.reportsTo ??
+                      (isTeamLead ? "Gray Williams" : "Maya Chen")
+                    }
                     readOnly
                   />
                 </div>
@@ -1129,7 +1154,7 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
             editingRequest
               ? "Your request has been updated successfully."
               : isSingleHrApprovalRole
-                ? `Your ${kind === "wfh" ? "WFH" : kind === "permission" ? "permission" : "leave"} request has been submitted successfully. It will be reviewed by HR.`
+                ? `Your ${kind === "wfh" ? "WFH" : kind === "permission" ? "permission" : "leave"} request has been submitted successfully. It will be ${isHrRole ? "sent for approval" : "reviewed by HR"}.`
                 : kind === "permission"
                   ? "Your permission request has been submitted successfully. It will be reviewed by your Team Lead."
                   : kind === "wfh"
@@ -1139,7 +1164,9 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
           statusLabel={
             editingRequest?.status ??
             (isSingleHrApprovalRole
-              ? "Pending HR approval"
+              ? isHrRole
+                ? "Pending approval"
+                : "Pending HR approval"
               : "Pending Team Lead approval")
           }
           onConfirm={() =>

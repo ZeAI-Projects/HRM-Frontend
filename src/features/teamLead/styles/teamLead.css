@@ -1315,6 +1315,14 @@
   text-align: left;
 }
 
+.tl-action-menu--floating {
+  position: fixed;
+  right: auto;
+  width: 184px;
+  box-sizing: border-box;
+  z-index: 1000;
+}
+
 .tl-action-menu__btn {
   width: 100%;
   border: none;
@@ -1482,4 +1490,48 @@
   .tl-kpi-grid-5 {
     grid-template-columns: 1fr;
   }
+}
+
+/* Role dots (HR Team Directory) */
+.tl-emp-cell-btn {
+  position: relative;
+}
+
+.tl-role-dot {
+  flex: 0 0 auto;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* Hangs in the cell padding so names stay aligned with or without a dot. */
+.tl-emp-name .tl-role-dot {
+  position: absolute;
+  left: -12px;
+  top: 5px;
+}
+
+.tl-role-dot--team-lead {
+  background: var(--color-orange-dot, #f97316);
+}
+
+.tl-role-dot--hr-executive {
+  background: var(--color-purple-dot, #7038df);
+}
+
+.tl-role-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 6px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.tl-role-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
