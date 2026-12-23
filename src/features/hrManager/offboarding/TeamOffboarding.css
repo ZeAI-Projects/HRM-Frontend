@@ -238,10 +238,10 @@
 }
 
 .team-offboarding__table th {
-  padding: 11px 10px;
-  color: var(--color-text-secondary);
-  background: var(--color-header-row);
-  font-size: 10px;
+  padding: 13px 12px;
+  color: var(--color-text-muted);
+  background: var(--color-pill-bg);
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;
   text-align: left;
@@ -287,8 +287,36 @@
   font-weight: 700;
 }
 
-.team-offboarding__table .is-center {
+.team-offboarding__table th.is-center,
+.team-offboarding__table td.is-center {
   text-align: center;
+}
+
+.team-offboarding-delete-btn {
+  display: inline-grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  transition: filter 140ms ease;
+}
+
+.team-offboarding-delete-btn svg {
+  display: block;
+}
+
+.team-offboarding-delete-btn:hover,
+.team-offboarding-delete-btn:focus-visible {
+  filter: brightness(0.95);
+}
+
+.team-offboarding-delete-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 .team-offboarding__empty {
@@ -334,17 +362,17 @@
   background: currentColor;
 }
 
-.team-offboarding-status--pending {
+.team-offboarding-status--notice-period {
   color: var(--color-amber-text);
   background: var(--color-amber-bg);
 }
 
-.team-offboarding-status--approved {
+.team-offboarding-status--offboarded {
   color: var(--color-green-text);
   background: var(--color-green-bg);
 }
 
-.team-offboarding-status--rejected {
+.team-offboarding-status--revoked {
   color: var(--color-red-text);
   background: var(--color-red-bg);
 }
@@ -420,17 +448,17 @@
   text-align: center;
 }
 
-.offboarding-request-preview__status .team-offboarding-preview-status--pending {
+.offboarding-request-preview__status .team-offboarding-preview-status--notice-period {
   color: var(--color-amber-text);
   background: var(--color-amber-bg);
 }
 
-.offboarding-request-preview__status .team-offboarding-preview-status--approved {
+.offboarding-request-preview__status .team-offboarding-preview-status--offboarded {
   color: var(--color-green-text);
   background: var(--color-green-bg);
 }
 
-.offboarding-request-preview__status .team-offboarding-preview-status--rejected {
+.offboarding-request-preview__status .team-offboarding-preview-status--revoked {
   color: var(--color-red-text);
   background: var(--color-red-bg);
 }
@@ -439,45 +467,6 @@
   margin: 0;
   color: var(--color-text-muted);
   font-size: 11px;
-}
-
-.team-offboarding-decision {
-  display: flex;
-  justify-content: flex-end;
-  gap: 14px;
-  padding-bottom: 12px;
-}
-
-.team-offboarding-decision button {
-  min-width: 126px;
-  height: 44px;
-  padding: 0 28px;
-  border: 0;
-  border-radius: 999px;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.team-offboarding-decision button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.team-offboarding-decision button:focus-visible {
-  outline: 3px solid var(--color-primary-300);
-  outline-offset: 2px;
-}
-
-.team-offboarding-decision__reject {
-  color: var(--color-red-text);
-  background: var(--color-red-bg);
-}
-
-.team-offboarding-decision__approve {
-  color: var(--color-green-text);
-  background: var(--color-green-bg);
 }
 
 .team-offboarding-notfound {
@@ -511,9 +500,5 @@
 
   .team-offboarding-filter__grid {
     grid-template-columns: 1fr;
-  }
-
-  .team-offboarding-decision button {
-    flex: 1;
   }
 }

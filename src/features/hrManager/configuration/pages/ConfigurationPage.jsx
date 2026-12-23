@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeftIcon } from "@/assets/icons";
+import { ArrowLeftIcon, CheckIcon, CloseIcon } from "@/assets/icons";
 import { PlusIcon } from "@/features/recruitment/ijp/components/icons";
 import { DownloadTrayIcon, UploadTrayIcon } from "@/features/hrManager/recruitment/onboarding/components/icons";
 import HolidayTable from "../components/HolidayTable";
@@ -24,8 +24,8 @@ import AddHolidayPage from "./AddHolidayPage";
 import AddShiftPage from "./AddShiftPage";
 
 const TABS = [
-  { key: "shift", label: "Shift Configuration" },
   { key: "holiday", label: "Holiday Configuration" },
+  { key: "shift", label: "Shift Configuration" },
 ];
 
 const COPY = {
@@ -42,7 +42,8 @@ const COPY = {
 /** Shift + Holiday configuration (HR Manager). `initialTab` lets two routes share this page. */
 export default function ConfigurationPage({ initialTab = "shift", onBack, onTabChange }) {
   const [tab, setTab] = useState(initialTab);
-  const [view, setView] = useState("list"); // "list" | "add"
+  const [view, setView] = useState("list"); // "list" | "add" | "edit"
+  const [editingRecord, setEditingRecord] = useState(null);
   const [shifts, setShifts] = useState(MOCK_SHIFTS);
   const [holidays, setHolidays] = useState(MOCK_HOLIDAYS);
   const [year, setYear] = useState(DEFAULT_HOLIDAY_YEAR);
@@ -50,31 +51,73 @@ export default function ConfigurationPage({ initialTab = "shift", onBack, onTabC
   const [notice, setNotice] = useState(null); // { tone: "success" | "error", text }
   const fileInput = useRef(null);
 
+  // Auto-dismiss configuration toast after 3 seconds.
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timerId = window.setTimeout(() => setNotice(null), 3000);
+    return () => window.clearTimeout(timerId);
+  }, [notice]);
+
   // The tab follows the route (flyout menu links switch between shift and holiday).
   useEffect(() => {
     setTab(initialTab);
     setView("list");
+    setEditingRecord(null);
     setNotice(null);
   }, [initialTab]);
 
   function changeTab(next) {
     setTab(next);
+    setEditingRecord(null);
     setNotice(null);
     onTabChange?.(next);
   }
 
   function saveHoliday(holiday) {
-    setHolidays((current) => [...current, holiday]);
+    const isExisting = holidays.some((item) => item.id === holiday.id);
+    setHolidays((current) =>
+      isExisting
+        ? current.map((item) => (item.id === holiday.id ? holiday : item))
+        : [...current, holiday],
+    );
     setYear(Number(holiday.date.slice(0, 4)));
     setSearchTerm("");
-    setNotice({ tone: "success", text: `Holiday "${holiday.name}" was added.` });
+    setNotice({
+      tone: "success",
+      text: `Holiday "${holiday.name}" was ${isExisting ? "updated" : "added"}.`,
+    });
+    setEditingRecord(null);
     setView("list");
   }
 
   function saveShift(shift) {
-    setShifts((current) => [...current, shift]);
-    setNotice({ tone: "success", text: `Shift "${shift.name}" was added.` });
+    const isExisting = shifts.some((item) => item.id === shift.id);
+    setShifts((current) =>
+      isExisting
+        ? current.map((item) => (item.id === shift.id ? shift : item))
+        : [...current, shift],
+    );
+    setNotice({
+      tone: "success",
+      text: `Shift "${shift.name}" was ${isExisting ? "updated" : "added"}.`,
+    });
+    setEditingRecord(null);
     setView("list");
+  }
+
+  function toggleShiftStatus(shiftId) {
+    const target = shifts.find((shift) => shift.id === shiftId);
+    if (!target) return;
+    const nextStatus = target.status === "Active" ? "Inactive" : "Active";
+    setShifts((current) =>
+      current.map((shift) =>
+        shift.id === shiftId ? { ...shift, status: nextStatus } : shift,
+      ),
+    );
+    setNotice({
+      tone: "success",
+      text: `Shift "${target.name}" status changed to ${nextStatus}.`,
+    });
   }
 
   function exportCsv() {
@@ -118,11 +161,30 @@ export default function ConfigurationPage({ initialTab = "shift", onBack, onTabC
     });
   }
 
-  if (view === "add") {
+  if (view === "add" || view === "edit") {
+    const initialRecord = view === "edit" ? editingRecord : null;
     return tab === "holiday" ? (
-      <AddHolidayPage holidays={holidays} onBack={() => setView("list")} onSave={saveHoliday} />
+      <AddHolidayPage
+        key={initialRecord?.id ?? "add-holiday"}
+        holidays={holidays}
+        initialHoliday={initialRecord}
+        onBack={() => {
+          setEditingRecord(null);
+          setView("list");
+        }}
+        onSave={saveHoliday}
+      />
     ) : (
-      <AddShiftPage shifts={shifts} onBack={() => setView("list")} onSave={saveShift} />
+      <AddShiftPage
+        key={initialRecord?.id ?? "add-shift"}
+        shifts={shifts}
+        initialShift={initialRecord}
+        onBack={() => {
+          setEditingRecord(null);
+          setView("list");
+        }}
+        onSave={saveShift}
+      />
     );
   }
 
@@ -176,35 +238,61 @@ export default function ConfigurationPage({ initialTab = "shift", onBack, onTabC
             className="config-btn config-btn--primary config-btn--add"
             onClick={() => {
               setNotice(null);
+              setEditingRecord(null);
               setView("add");
             }}
           >
             <PlusIcon aria-hidden="true" /> Add
           </button>
-          <button type="button" className="config-btn config-btn--soft" onClick={() => fileInput.current?.click()}>
-            <UploadTrayIcon aria-hidden="true" /> Upload
-          </button>
-          <button type="button" className="config-btn config-btn--soft" onClick={exportCsv}>
-            <DownloadTrayIcon aria-hidden="true" /> Export
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".csv,text/csv"
-            hidden
-            aria-label={`Upload ${tab === "holiday" ? "holidays" : "shifts"} CSV`}
-            onChange={importCsv}
-          />
+          {tab === "holiday" && (
+            <>
+              <button type="button" className="config-btn config-btn--soft" onClick={() => fileInput.current?.click()}>
+                <UploadTrayIcon aria-hidden="true" /> Upload
+              </button>
+              <button type="button" className="config-btn config-btn--soft" onClick={exportCsv}>
+                <DownloadTrayIcon aria-hidden="true" /> Export
+              </button>
+              <input
+                ref={fileInput}
+                type="file"
+                accept=".csv,text/csv"
+                hidden
+                aria-label="Upload holidays CSV"
+                onChange={importCsv}
+              />
+            </>
+          )}
         </div>
       </div>
 
       {notice && (
-        <p className={`config-notice config-notice--${notice.tone}`} role={notice.tone === "error" ? "alert" : "status"}>
-          <span>{notice.text}</span>
-          <button type="button" aria-label="Dismiss message" onClick={() => setNotice(null)}>
-            ×
+        <div
+          className={`config-toast config-toast--${notice.tone}`}
+          role={notice.tone === "error" ? "alert" : "status"}
+          aria-live={notice.tone === "error" ? "assertive" : "polite"}
+        >
+          <span className="config-toast__icon" aria-hidden="true">
+            {notice.tone === "error" ? (
+              <CloseIcon width={12} height={12} />
+            ) : (
+              <CheckIcon width={12} height={12} />
+            )}
+          </span>
+          <span className="config-toast__content">
+            <span className="config-toast__title">
+              {notice.tone === "error" ? "Error" : "Success"}
+            </span>
+            <span className="config-toast__message">{notice.text}</span>
+          </span>
+          <button
+            type="button"
+            className="config-toast__dismiss"
+            aria-label="Dismiss message"
+            onClick={() => setNotice(null)}
+          >
+            <CloseIcon width={12} height={12} />
           </button>
-        </p>
+        </div>
       )}
 
       <div id="config-panel" role="tabpanel" aria-labelledby={`config-tab-${tab}`}>
@@ -215,9 +303,22 @@ export default function ConfigurationPage({ initialTab = "shift", onBack, onTabC
             onYearChange={setYear}
             searchTerm={searchTerm}
             onSearchChange={setSearchTerm}
+            onSelectHoliday={(holiday) => {
+              setNotice(null);
+              setEditingRecord(holiday);
+              setView("edit");
+            }}
           />
         ) : (
-          <ShiftTable shifts={shifts} />
+          <ShiftTable
+            shifts={shifts}
+            onToggleStatus={toggleShiftStatus}
+            onSelectShift={(shift) => {
+              setNotice(null);
+              setEditingRecord(shift);
+              setView("edit");
+            }}
+          />
         )}
       </div>
     </div>

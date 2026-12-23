@@ -52,7 +52,7 @@ export const TEAM_OFFBOARDING_REQUESTS: TeamOffboardingRequest[] = [
     comments:
       "I am seeking an opportunity to grow in a broader technical role and expand my skill set with more strategic responsibilities.",
     documents: [RESIGNATION_LETTER, SUPPORTING_DOCUMENT],
-    status: "Pending",
+    status: "Notice Period",
   },
   {
     id: "off-002",
@@ -68,7 +68,7 @@ export const TEAM_OFFBOARDING_REQUESTS: TeamOffboardingRequest[] = [
     reason: "Higher Studies",
     comments: "I have been accepted into a master's programme and plan to start full-time studies next year.",
     documents: [RESIGNATION_LETTER],
-    status: "Pending",
+    status: "Notice Period",
   },
   {
     id: "off-003",
@@ -84,7 +84,7 @@ export const TEAM_OFFBOARDING_REQUESTS: TeamOffboardingRequest[] = [
     reason: "Relocation",
     comments: "My family is relocating abroad and I will not be able to continue in this role from there.",
     documents: [RESIGNATION_LETTER],
-    status: "Approved",
+    status: "Offboarded",
   },
   {
     id: "off-004",
@@ -100,7 +100,7 @@ export const TEAM_OFFBOARDING_REQUESTS: TeamOffboardingRequest[] = [
     reason: "Personal Reasons",
     comments: "I need to step away from work for personal reasons and would like to begin my notice period.",
     documents: [RESIGNATION_LETTER],
-    status: "Rejected",
+    status: "Revoked",
   },
   {
     id: "off-005",
@@ -116,7 +116,7 @@ export const TEAM_OFFBOARDING_REQUESTS: TeamOffboardingRequest[] = [
     reason: "Career Growth",
     comments: "I have accepted a senior QA role at another organisation and would like to serve my notice period.",
     documents: [RESIGNATION_LETTER, SUPPORTING_DOCUMENT],
-    status: "Approved",
+    status: "Offboarded",
   },
   {
     id: "off-006",
@@ -132,7 +132,7 @@ export const TEAM_OFFBOARDING_REQUESTS: TeamOffboardingRequest[] = [
     reason: "Other",
     comments: "I would like to pursue an opportunity outside of software development.",
     documents: [RESIGNATION_LETTER],
-    status: "Pending",
+    status: "Notice Period",
   },
   {
     id: "off-007",
@@ -148,7 +148,7 @@ export const TEAM_OFFBOARDING_REQUESTS: TeamOffboardingRequest[] = [
     reason: "Career Growth",
     comments: "I am moving into a leadership position that is not available within the current product team.",
     documents: [RESIGNATION_LETTER],
-    status: "Approved",
+    status: "Offboarded",
   },
   {
     id: "off-008",
@@ -164,7 +164,7 @@ export const TEAM_OFFBOARDING_REQUESTS: TeamOffboardingRequest[] = [
     reason: "Higher Studies",
     comments: "I would like to leave to prepare for competitive entrance examinations.",
     documents: [RESIGNATION_LETTER],
-    status: "Rejected",
+    status: "Revoked",
   },
   {
     id: "off-009",
@@ -180,7 +180,7 @@ export const TEAM_OFFBOARDING_REQUESTS: TeamOffboardingRequest[] = [
     reason: "Relocation",
     comments: "I am relocating to a different city and cannot continue with the current on-site schedule.",
     documents: [RESIGNATION_LETTER, SUPPORTING_DOCUMENT],
-    status: "Pending",
+    status: "Notice Period",
   },
   {
     id: "off-010",
@@ -196,6 +196,6 @@ export const TEAM_OFFBOARDING_REQUESTS: TeamOffboardingRequest[] = [
     reason: "Personal Reasons",
     comments: "I would like to take a career break for family commitments.",
     documents: [RESIGNATION_LETTER],
-    status: "Approved",
+    status: "Offboarded",
   },
 ];

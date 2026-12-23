@@ -1,11 +1,19 @@
 import { useMemo, useState } from "react";
+import { rowActivationProps } from "@/utils/rowActivation";
 import { HOLIDAY_YEARS } from "../services/mockConfigurationData";
 import { formatHolidayDate } from "../utils/configurationUtils";
 import ConfigPagination from "./ConfigPagination";
 
 const PAGE_SIZE = 10;
 
-export default function HolidayTable({ holidays, year, onYearChange, searchTerm, onSearchChange }) {
+export default function HolidayTable({
+  holidays,
+  year,
+  onYearChange,
+  searchTerm,
+  onSearchChange,
+  onSelectHoliday,
+}) {
   const [page, setPage] = useState(1);
 
   const rows = useMemo(() => {
@@ -73,7 +81,16 @@ export default function HolidayTable({ holidays, year, onYearChange, searchTerm,
           </thead>
           <tbody>
             {visible.map((holiday) => (
-              <tr key={holiday.id}>
+              <tr
+                key={holiday.id}
+                className={onSelectHoliday ? "config-row--clickable" : undefined}
+                {...(onSelectHoliday
+                  ? rowActivationProps(
+                      () => onSelectHoliday(holiday),
+                      `View and edit holiday ${holiday.name}`,
+                    )
+                  : {})}
+              >
                 <td>{formatHolidayDate(holiday.date)}</td>
                 <th scope="row">{holiday.name}</th>
                 <td className="is-muted">{holiday.type}</td>

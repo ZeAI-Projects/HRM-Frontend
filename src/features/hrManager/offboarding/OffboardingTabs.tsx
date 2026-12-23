@@ -1,11 +1,11 @@
 import type { KeyboardEvent } from "react";
 import "./OffboardingTabs.css";
 
-export type OffboardingTab = "team" | "my";
+export type OffboardingTab = "my" | "team";
 
 const TABS: Array<{ key: OffboardingTab; label: string }> = [
-  { key: "team", label: "Team Offboarding" },
   { key: "my", label: "My Offboarding" },
+  { key: "team", label: "Team Offboarding" },
 ];
 
 interface OffboardingTabsProps {

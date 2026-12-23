@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { rowActivationProps } from "@/utils/rowActivation";
 import { useSearchParams } from "react-router-dom";
-import { ArrowLeftIcon } from "@/assets/icons";
+import { ArrowLeftIcon, CheckIcon, CloseIcon } from "@/assets/icons";
 import { hasConfigurationAccess } from "@/features/authentication/roles";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { FirstIcon, LastIcon, NextIcon, PrevIcon } from "../../recruitment/ijp/components/icons";
 import { getPaginationItems } from "@/utils/pagination";
+import ConfirmModal from "@/features/hrManager/recruitment/ijp/ConfirmModal";
 import CreatePayslipPage from "@/features/hrManager/payroll/CreatePayslipPage";
 import TeamPayrollPanel from "@/features/hrManager/payroll/TeamPayrollPanel";
+import { RequestSubmissionModal } from "@/features/requests/components/RequestActionModals";
+import "@/features/hrManager/recruitment/ijp/manage.css";
+import "@/features/requests/styles/requestModals.css";
 import PayrollFilterPopover from "../components/PayrollFilterPopover";
 import PayrollSummaryCard from "../components/PayrollSummaryCard";
 import SalarySlipDetailsPage from "../components/SalarySlipDetailsPage";
@@ -57,9 +61,12 @@ export default function FinancePayrollPage({ onBack }) {
   const canManageTeamPayroll = hasConfigurationAccess(user?.demoRole);
   const [activeTab, setActiveTab] = useState("my");
   const [teamRecords, setTeamRecords] = useState(MOCK_TEAM_PAYROLL);
+  const [selectedTeamIds, setSelectedTeamIds] = useState([]);
   const [teamSlip, setTeamSlip] = useState(null);
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState("");
+  const [confirmAction, setConfirmAction] = useState(null); // { type: 'approve'|'delete'|'pay', record?, count? }
+  const [submissionModal, setSubmissionModal] = useState(null); // { title, description, statusLabel }
   const [searchParams, setSearchParams] = useSearchParams();
   const slipId = searchParams.get("slipId");
   const [selectedSlip, setSelectedSlip] = useState(null);
@@ -115,6 +122,12 @@ export default function FinancePayrollPage({ onBack }) {
   }, [totalPages]);
 
   useEffect(() => {
+    if (!notice) return undefined;
+    const timeoutId = window.setTimeout(() => setNotice(""), 3000);
+    return () => window.clearTimeout(timeoutId);
+  }, [notice]);
+
+  useEffect(() => {
     if (!filterOpen) return undefined;
 
     function closeOnOutsideClick(event) {
@@ -166,7 +179,85 @@ export default function FinancePayrollPage({ onBack }) {
   function changeTab(tab) {
     setActiveTab(tab);
     setNotice("");
+    setSelectedTeamIds([]);
     setFilterOpen(false);
+  }
+
+  function toggleTeamSelect(id) {
+    setSelectedTeamIds((current) =>
+      current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id],
+    );
+  }
+
+  function toggleTeamSelectAllVisible(visiblePendingIds, allSelected) {
+    setSelectedTeamIds((current) => {
+      const next = new Set(current);
+      if (allSelected) {
+        visiblePendingIds.forEach((id) => next.delete(id));
+      } else {
+        visiblePendingIds.forEach((id) => next.add(id));
+      }
+      return Array.from(next);
+    });
+  }
+
+  function executeConfirmAction() {
+    if (!confirmAction) return;
+    if (confirmAction.type === "approve" && confirmAction.record) {
+      const rec = confirmAction.record;
+      setTeamRecords((records) =>
+        records.map((item) =>
+          item.id === rec.id ? { ...item, status: "Paid" } : item,
+        ),
+      );
+      setSelectedTeamIds((ids) => ids.filter((id) => id !== rec.id));
+      setTeamSlip(null);
+      setConfirmAction(null);
+      setSubmissionModal({
+        title: "Salary Slip Approved",
+        description: `Salary slip for ${rec.employeeName} (${rec.period}) has been approved and marked as Paid.`,
+        statusLabel: "Paid",
+      });
+      setNotice(`Approved salary slip for ${rec.employeeName}.`);
+      return;
+    }
+
+    if (confirmAction.type === "delete" && confirmAction.record) {
+      const rec = confirmAction.record;
+      setTeamRecords((records) => records.filter((item) => item.id !== rec.id));
+      setSelectedTeamIds((ids) => ids.filter((id) => id !== rec.id));
+      setTeamSlip(null);
+      setConfirmAction(null);
+      setSubmissionModal({
+        title: "Salary Slip Deleted",
+        description: `Salary slip for ${rec.employeeName} (${rec.period}) has been removed.`,
+        statusLabel: "Deleted",
+      });
+      setNotice(`Deleted salary slip for ${rec.employeeName}.`);
+      return;
+    }
+
+    if (confirmAction.type === "pay") {
+      const selectedSet = new Set(selectedTeamIds);
+      const count = selectedTeamIds.length;
+      setTeamRecords((records) =>
+        records.map((item) =>
+          selectedSet.has(item.id) ? { ...item, status: "Paid" } : item,
+        ),
+      );
+      setSelectedTeamIds([]);
+      setConfirmAction(null);
+      setSubmissionModal({
+        title: "Payroll Payment Completed",
+        description: `${count} selected salary ${count === 1 ? "slip has" : "slips have"} been processed and marked as Paid.`,
+        statusLabel: "Paid",
+      });
+      setNotice(
+        `Paid ${count} ${count === 1 ? "salary slip" : "salary slips"} successfully.`,
+      );
+    }
   }
 
   function applySlipEdit(id, changes) {
@@ -232,19 +323,98 @@ export default function FinancePayrollPage({ onBack }) {
   const openTeamRecord = teamSlip
     ? teamRecords.find((record) => record.id === teamSlip.id)
     : null;
+
+  const payrollModals = (
+    <>
+      {confirmAction && (
+        <ConfirmModal
+          title={
+            confirmAction.type === "delete"
+              ? "Delete salary slip?"
+              : confirmAction.type === "pay"
+                ? "Confirm payroll payment?"
+                : "Approve salary slip?"
+          }
+          message={
+            confirmAction.type === "delete"
+              ? `Delete salary slip for ${confirmAction.record.employeeName} (${confirmAction.record.period})? This cannot be undone.`
+              : confirmAction.type === "pay"
+                ? `Process payment and mark ${selectedTeamIds.length} selected salary ${
+                    selectedTeamIds.length === 1 ? "slip" : "slips"
+                  } as Paid?`
+                : `Approve and mark salary slip for ${confirmAction.record.employeeName} (${confirmAction.record.period}) as Paid?`
+          }
+          confirmLabel={
+            confirmAction.type === "delete"
+              ? "Delete"
+              : confirmAction.type === "pay"
+                ? "Pay"
+                : "Approve"
+          }
+          confirmTone={confirmAction.type === "delete" ? "danger" : "primary"}
+          onConfirm={executeConfirmAction}
+          onClose={() => setConfirmAction(null)}
+        />
+      )}
+      {submissionModal && (
+        <RequestSubmissionModal
+          title={submissionModal.title}
+          description={submissionModal.description}
+          statusLabel={submissionModal.statusLabel}
+          onConfirm={() => setSubmissionModal(null)}
+        />
+      )}
+      {notice && (
+        <div className="payroll-toast" role="status" aria-live="polite">
+          <span className="payroll-toast__icon" aria-hidden="true">
+            <CheckIcon width={12} height={12} />
+          </span>
+          <span className="payroll-toast__content">
+            <span className="payroll-toast__title">Success</span>
+            <span className="payroll-toast__message">{notice}</span>
+          </span>
+          <button
+            type="button"
+            className="payroll-toast__dismiss"
+            aria-label="Dismiss notification"
+            onClick={() => setNotice("")}
+          >
+            <CloseIcon width={12} height={12} />
+          </button>
+        </div>
+      )}
+    </>
+  );
+
   if (openTeamRecord && canManageTeamPayroll) {
     return (
-      <SalarySlipDetailsPage
-        key={`${openTeamRecord.id}-${teamSlip.mode}`}
-        mode={teamSlip.mode}
-        slip={{
-          month: openTeamRecord.period,
-          payDate: formatDisplayDate(openTeamRecord.payDate),
-        }}
-        details={recordToSlipDetails(openTeamRecord, COMPANY_NAME)}
-        onBack={() => setTeamSlip(null)}
-        onApply={(changes) => applySlipEdit(openTeamRecord.id, changes)}
-      />
+      <>
+        <SalarySlipDetailsPage
+          key={`${openTeamRecord.id}-${teamSlip.mode}`}
+          mode={teamSlip.mode}
+          isTeamSlip
+          recordStatus={openTeamRecord.status}
+          slip={{
+            month: openTeamRecord.period,
+            payDate: formatDisplayDate(openTeamRecord.payDate),
+          }}
+          details={recordToSlipDetails(openTeamRecord, COMPANY_NAME)}
+          onBack={() =>
+            setTeamSlip((curr) =>
+              curr?.mode === "edit" ? { id: openTeamRecord.id, mode: "view" } : null,
+            )
+          }
+          onApply={(changes) => applySlipEdit(openTeamRecord.id, changes)}
+          onEdit={() => setTeamSlip({ id: openTeamRecord.id, mode: "edit" })}
+          onApprove={() =>
+            setConfirmAction({ type: "approve", record: openTeamRecord })
+          }
+          onDelete={() =>
+            setConfirmAction({ type: "delete", record: openTeamRecord })
+          }
+        />
+        {payrollModals}
+      </>
     );
   }
 
@@ -381,19 +551,6 @@ export default function FinancePayrollPage({ onBack }) {
         </div>
       )}
 
-      {notice && (
-        <p className="payroll-notice" role="status">
-          <span>{notice}</span>
-          <button
-            type="button"
-            aria-label="Dismiss message"
-            onClick={() => setNotice("")}
-          >
-            ×
-          </button>
-        </p>
-      )}
-
       <div
         id="payroll-tabpanel"
         role={canManageTeamPayroll ? "tabpanel" : undefined}
@@ -402,8 +559,14 @@ export default function FinancePayrollPage({ onBack }) {
       {showTeam ? (
         <TeamPayrollPanel
           records={teamRecords}
+          selectedIds={selectedTeamIds}
+          onToggleSelect={toggleTeamSelect}
+          onToggleSelectAllVisible={toggleTeamSelectAllVisible}
+          onClearSelection={() => setSelectedTeamIds([])}
+          onPaySelected={() => setConfirmAction({ type: "pay" })}
           onView={(record) => setTeamSlip({ id: record.id, mode: "view" })}
-          onEdit={(record) => setTeamSlip({ id: record.id, mode: "edit" })}
+          onApprove={(record) => setConfirmAction({ type: "approve", record })}
+          onDelete={(record) => setConfirmAction({ type: "delete", record })}
         />
       ) : (
       <section className="payroll-list" aria-labelledby="payroll-list-title">
@@ -621,6 +784,7 @@ export default function FinancePayrollPage({ onBack }) {
       </section>
       )}
       </div>
+      {payrollModals}
     </div>
   );
 }

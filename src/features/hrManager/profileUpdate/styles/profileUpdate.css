@@ -1,0 +1,151 @@
+.profile-update-page .profile-update-card {
+  margin-top: 26px;
+}
+
+.profile-update-table {
+  min-width: 820px;
+}
+
+.profile-update-table tbody tr.row-clickable {
+  cursor: pointer;
+}
+
+.profile-update-id {
+  color: var(--ijp-head);
+  font-weight: 700;
+}
+
+.profile-update-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 112px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.profile-update-status i {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.profile-update-status--pending {
+  background: #fff1d6;
+  color: #b7791f;
+}
+
+.profile-update-status--approved {
+  background: #e1f6e8;
+  color: #12803c;
+}
+
+.profile-update-status--rejected {
+  background: #fde4e1;
+  color: #b42318;
+}
+
+.profile-update-diffs {
+  display: grid;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.profile-update-diff {
+  padding: 14px 16px;
+  border: 1px solid var(--ijp-border);
+  border-radius: 10px;
+  background: #fcfbff;
+}
+
+.profile-update-diff__field {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ijp-head);
+  margin-bottom: 10px;
+}
+
+.profile-update-diff__values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.profile-update-diff__values div {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid #ece6f8;
+}
+
+.profile-update-diff__values span {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ijp-muted);
+  margin-bottom: 4px;
+}
+
+.profile-update-diff__values strong {
+  font-size: 12.5px;
+  color: var(--ijp-head);
+  word-break: break-word;
+}
+
+.profile-update-diff__requested {
+  background: #f6f2ff !important;
+  border-color: #dcd0f7 !important;
+}
+
+[data-theme="dark"] .profile-update-id {
+  color: #ece6ff;
+}
+
+[data-theme="dark"] .profile-update-status--pending {
+  background: #3b2e10;
+  color: #f6c453;
+}
+
+[data-theme="dark"] .profile-update-status--approved {
+  background: #12301f;
+  color: #5bd68a;
+}
+
+[data-theme="dark"] .profile-update-status--rejected {
+  background: #3a1714;
+  color: #ff8f85;
+}
+
+[data-theme="dark"] .profile-update-diff {
+  background: #231c3a;
+  border-color: #3a3157;
+}
+
+[data-theme="dark"] .profile-update-diff__field,
+[data-theme="dark"] .profile-update-diff__values strong {
+  color: #efeaff;
+}
+
+[data-theme="dark"] .profile-update-diff__values div {
+  background: #1b162e;
+  border-color: #3a3157;
+}
+
+[data-theme="dark"] .profile-update-diff__requested {
+  background: #2b2247 !important;
+  border-color: #54428a !important;
+}
+
+@media (max-width: 640px) {
+  .profile-update-diff__values {
+    grid-template-columns: 1fr;
+  }
+}

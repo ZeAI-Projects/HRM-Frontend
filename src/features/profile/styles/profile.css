@@ -188,6 +188,15 @@
   background: #1aaf68;
 }
 
+.profile-identity__status.is-pending {
+  background: #fff1d6;
+  color: #b7791f;
+}
+
+.profile-identity__status.is-pending i {
+  background: #f59e0b;
+}
+
 .profile-identity__details {
   margin-top: 17px;
   border-top: 1px solid #e2d8f1;
@@ -511,6 +520,37 @@
   font-weight: 700;
   line-height: 1.35;
   overflow-wrap: anywhere;
+}
+
+.profile-detail dd.is-incomplete {
+  color: #b7791f;
+  font-weight: 600;
+}
+
+.profile-incomplete-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px dashed #e6c989;
+  border-radius: 10px;
+  background: #fffaf0;
+}
+
+.profile-incomplete-banner.is-inline {
+  margin-top: 8px;
+  padding: 10px 14px;
+}
+
+.profile-incomplete-banner strong {
+  color: #b7791f;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.profile-incomplete-banner span {
+  color: #77718d;
+  font-size: 11px;
 }
 
 .profile-emergency {
@@ -1450,6 +1490,24 @@
 [data-theme="dark"] .profile-confirmation--request .profile-confirmation__check {
   background: var(--color-green-bg);
   color: var(--color-green-text);
+}
+
+[data-theme="dark"] .profile-identity__status.is-pending {
+  background: #3b2e10;
+  color: #f6c453;
+}
+
+[data-theme="dark"] .profile-detail dd.is-incomplete {
+  color: #f6c453;
+}
+
+[data-theme="dark"] .profile-incomplete-banner {
+  border-color: #6b5320;
+  background: #28200f;
+}
+
+[data-theme="dark"] .profile-incomplete-banner strong {
+  color: #f6c453;
 }
 
 [data-theme="dark"] .profile-pill--purple,

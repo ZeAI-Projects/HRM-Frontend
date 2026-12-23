@@ -46,17 +46,15 @@ interface NavMenuGroup {
 }
 
 const CONFIGURATION_ITEMS = [
-  { label: "Announcements", route: ROUTES.CONFIGURATIONS_ANNOUNCEMENTS },
-  { label: "Finance & Payroll", route: ROUTES.CONFIGURATIONS_FINANCE_PAYROLL },
-  { label: "Policies", route: ROUTES.CONFIGURATIONS_POLICIES },
   {
-    label: "Holidays",
+    label: "Configure Holidays",
     route: ROUTES.CONFIGURATIONS_HOLIDAYS,
     matches: [ROUTES.CONFIGURATIONS_SHIFTS],
   },
   { label: "Profile Requests", route: ROUTES.CONFIGURATIONS_PROFILE_REQUESTS },
   { label: "Activity Monitoring", route: ROUTES.CONFIGURATIONS_ACTIVITY_MONITORING },
   { label: "Manage Fields", route: ROUTES.CONFIGURATIONS_MANAGE_FIELDS },
+  { label: "Profile Update", route: ROUTES.CONFIGURATIONS_PROFILE_UPDATE },
 ];
 
 const NAV_GROUPS: NavMenuGroup[] = [

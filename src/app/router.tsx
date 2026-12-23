@@ -32,6 +32,7 @@ import { HrPerformanceFeedbackPage } from "@/features/hrExecutive/performance/Hr
 import { HrAppraisalsPage } from "@/features/hrExecutive/performance/HrAppraisalsPage";
 import HrTeamTrainingStatusPage from "@/features/hrExecutive/recruitment/training/HrTeamTrainingStatusPage";
 import { OnboardingPage } from "@/features/hrManager/recruitment/onboarding";
+import OnboardingProfilePage from "@/features/hrManager/recruitment/onboarding/pages/OnboardingProfilePage";
 import { ConfigurationPage } from "@/features/hrManager/configuration";
 import { ActivityMonitoringPage } from "@/features/hrManager/activityMonitoring";
 import {
@@ -130,6 +131,7 @@ function TrainingRoute() {
   return (
     <TrainingPage
       onBack={onBack}
+      canPublish={hasConfigurationAccess(demoRole)}
       onViewTeam={
         hasHrWorkspace(demoRole)
           ? (program: { id: string }) => navigate(trainingTeamPath(program.id))
@@ -513,6 +515,14 @@ function AppRoutes() {
             }
           />
           <Route
+            path={ROUTES.RECRUITMENT_ONBOARDING_PROFILE}
+            element={
+              <RequireRole role="hr-manager">
+                <OnboardingProfilePage />
+              </RequireRole>
+            }
+          />
+          <Route
             path={ROUTES.RECRUITMENT_PROBATION}
             element={
               <RequireRole role="hr-manager">
@@ -605,6 +615,14 @@ function AppRoutes() {
             element={
               <RequireRole role="hr-manager">
                 <ManageFieldsRoute />
+              </RequireRole>
+            }
+          />
+          <Route
+            path={ROUTES.CONFIGURATIONS_PROFILE_UPDATE}
+            element={
+              <RequireRole role="hr-manager">
+                <ComingSoonPage title="Profile Update Requests" moduleNumber={7} />
               </RequireRole>
             }
           />

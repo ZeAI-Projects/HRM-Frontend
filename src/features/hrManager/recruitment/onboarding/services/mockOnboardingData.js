@@ -39,7 +39,16 @@ export const MOCK_ONBOARDING_RECORDS = Array.from({ length: 90 }, (_, index) => 
 
 export const ONBOARDING_STATUSES_FILTER = ["Pending", "Onboarded"];
 
-export const MOCK_PROBATION_RECORDS = [
+const PROBATION_SIX_MONTH_SERIES = [
+  [17.2, 17.5, 17.8, 18.0, 18.2, 18.5],
+  [15.6, 15.9, 16.2, 16.4, 16.5, 16.8],
+  [16.0, 16.2, 16.5, 16.7, 17.0, 17.2],
+  [17.6, 17.9, 18.1, 18.3, 18.4, 18.7],
+  [16.4, 16.6, 16.8, 17.0, 17.3, 17.5],
+  [15.2, 15.5, 15.8, 16.0, 16.2, 16.4],
+];
+
+const RAW_PROBATION_RECORDS = [
   {
     id: "probation-002",
     employeeId: "ZeAI002",
@@ -52,7 +61,7 @@ export const MOCK_PROBATION_RECORDS = [
     employeeId: "ZeAI1044",
     employeeName: "Sarah Wilson",
     role: "UI/UX Designer",
-    status: "Pending",
+    status: "Under Probation",
   },
   {
     id: "probation-1046",
@@ -108,7 +117,7 @@ export const MOCK_PROBATION_RECORDS = [
     employeeId: "ZeAI1055",
     employeeName: "Karthik Reddy",
     role: "DevOps Engineer",
-    status: "Pending",
+    status: "Under Probation",
   },
   {
     id: "probation-1057",
@@ -157,7 +166,7 @@ export const MOCK_PROBATION_RECORDS = [
     employeeId: "ZeAI1063",
     employeeName: "Isha Kulkarni",
     role: "Marketing Executive",
-    status: "Pending",
+    status: "Under Probation",
   },
   {
     id: "probation-1064",
@@ -199,7 +208,7 @@ export const MOCK_PROBATION_RECORDS = [
     employeeId: "ZeAI1070",
     employeeName: "Ritu Agarwal",
     role: "Recruiter",
-    status: "Pending",
+    status: "Yet to Start",
   },
   {
     id: "probation-1072",
@@ -210,9 +219,31 @@ export const MOCK_PROBATION_RECORDS = [
   },
 ];
 
+export const MOCK_PROBATION_RECORDS = RAW_PROBATION_RECORDS.map(
+  (record, index) => {
+    if (record.status === "Yet to Start") {
+      return {
+        ...record,
+        pace20Score: null,
+        pace20MonthlyScores: [],
+      };
+    }
+    const monthly =
+      PROBATION_SIX_MONTH_SERIES[index % PROBATION_SIX_MONTH_SERIES.length];
+    const avg =
+      Math.round(
+        (monthly.reduce((sum, score) => sum + score, 0) / monthly.length) * 10,
+      ) / 10;
+    return {
+      ...record,
+      pace20Score: avg,
+      pace20MonthlyScores: monthly,
+    };
+  },
+);
+
 export const PROBATION_STATUSES_FILTER = [
   "Confirmed",
-  "Pending",
   "Under Probation",
   "Yet to Start",
   "Completed",

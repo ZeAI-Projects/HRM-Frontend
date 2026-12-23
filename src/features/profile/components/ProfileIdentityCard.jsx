@@ -72,7 +72,14 @@ export default function ProfileIdentityCard({ identity, compact = false }) {
         <ProfileAvatar />
         <h2>{identity.name}</h2>
         <p className="profile-identity__designation">{identity.designation}</p>
-        <span className="profile-identity__status">
+        <span
+          className={`profile-identity__status${
+            identity.statusTone === "pending" ||
+            identity.status === "Onboarding Pending"
+              ? " is-pending"
+              : ""
+          }`}
+        >
           <i aria-hidden="true" />
           {identity.status}
         </span>
@@ -114,7 +121,7 @@ export default function ProfileIdentityCard({ identity, compact = false }) {
         <h3 id="profile-glance-title">At a glance</h3>
         <div className="profile-glance__grid">
           <span>{identity.domain}</span>
-          <span>{identity.location.split(",")[0]}</span>
+          <span>{identity.location ? identity.location.split(",")[0] : "Yet to be filled"}</span>
           <span>{identity.name}</span>
           <span>{identity.tenure}</span>
         </div>
@@ -135,7 +142,7 @@ export default function ProfileIdentityCard({ identity, compact = false }) {
         >
           <span style={{ width: `${identity.completion}%` }} />
         </div>
-        <p>Your profile is nearly complete.</p>
+        <p>{identity.completionMessage ?? "Your profile is nearly complete."}</p>
       </section>
 
       <section

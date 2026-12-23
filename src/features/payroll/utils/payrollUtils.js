@@ -35,10 +35,10 @@ export function paginatePayrollSlips(slips, page, pageSize) {
 /* Money                                                               */
 /* ------------------------------------------------------------------ */
 
-/** â‚¹72,500.00 - used on the salary slip. */
+/** ₹72,500.00 - used on the salary slip. */
 export function formatCurrency(amount) {
   const value = Number(amount || 0);
-  return `${value < 0 ? "-" : ""}â‚¹${Math.abs(value).toLocaleString("en-IN", {
+  return `${value < 0 ? "-" : ""}\u20B9${Math.abs(value).toLocaleString("en-IN", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
@@ -51,9 +51,10 @@ export function formatInr(amount) {
   })}`;
 }
 
-/** â‚¹72,500 - used on summary cards. */
+/** ₹72,500 - used on summary cards. */
 export function formatRupees(amount) {
-  return `â‚¹${Number(amount || 0).toLocaleString("en-IN", {
+  const value = Number(amount || 0);
+  return `${value < 0 ? "-" : ""}\u20B9${Math.abs(value).toLocaleString("en-IN", {
     maximumFractionDigits: 2,
   })}`;
 }
@@ -237,7 +238,7 @@ export function recordToSlipDetails(record, companyName) {
   };
 }
 
-/** Page buttons with ellipses: 1 2 3 â€¦ 9 10. */
+/** Page buttons with ellipses: 1 2 3 … 9 10. */
 export function getPageNumbers(current, total) {
   if (total <= 7) {
     return Array.from({ length: total }, (_, index) => index + 1);

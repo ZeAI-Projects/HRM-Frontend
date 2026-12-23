@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { rowActivationProps } from "@/utils/rowActivation";
 import { formatShiftDays, formatShiftTime } from "../utils/configurationUtils";
 import ConfigPagination from "./ConfigPagination";
 
 const PAGE_SIZE = 10;
 
-export default function ShiftTable({ shifts }) {
+export default function ShiftTable({ shifts, onToggleStatus, onSelectShift }) {
   const [page, setPage] = useState(1);
   const totalPages = Math.max(1, Math.ceil(shifts.length / PAGE_SIZE));
   const current = Math.min(page, totalPages);
@@ -31,20 +32,49 @@ export default function ShiftTable({ shifts }) {
             </tr>
           </thead>
           <tbody>
-            {visible.map((shift) => (
-              <tr key={shift.id}>
-                <th scope="row">{shift.name}</th>
-                <td>{formatShiftTime(shift.startTime)}</td>
-                <td>{formatShiftTime(shift.endTime)}</td>
-                <td>{formatShiftDays(shift.days)}</td>
-                <td>{shift.domain}</td>
-                <td>
-                  <span className={`config-status config-status--${shift.status.toLowerCase()}`}>
-                    {shift.status}
-                  </span>
-                </td>
-              </tr>
-            ))}
+            {visible.map((shift) => {
+              const isActive = shift.status === "Active";
+              return (
+                <tr
+                  key={shift.id}
+                  className={onSelectShift ? "config-row--clickable" : undefined}
+                  {...(onSelectShift
+                    ? rowActivationProps(
+                        () => onSelectShift(shift),
+                        `View and edit shift ${shift.name}`,
+                      )
+                    : {})}
+                >
+                  <th scope="row">{shift.name}</th>
+                  <td>{formatShiftTime(shift.startTime)}</td>
+                  <td>{formatShiftTime(shift.endTime)}</td>
+                  <td>{formatShiftDays(shift.days)}</td>
+                  <td>{shift.domain}</td>
+                  <td>
+                    <div className="config-toggle-cell">
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={isActive}
+                        aria-label={`Toggle ${shift.name} status (${shift.status})`}
+                        className={`config-toggle${isActive ? " is-active" : ""}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onToggleStatus?.(shift.id);
+                        }}
+                      >
+                        <span className="config-toggle__thumb" aria-hidden="true" />
+                      </button>
+                      <span
+                        className={`config-toggle__label config-toggle__label--${shift.status.toLowerCase()}`}
+                      >
+                        {shift.status}
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
         {visible.length === 0 && <p className="config-empty">No shifts have been configured yet.</p>}

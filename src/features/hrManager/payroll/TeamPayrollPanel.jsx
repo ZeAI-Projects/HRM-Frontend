@@ -2,39 +2,22 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import PayrollPagination from "./PayrollPagination";
 import TeamPayrollFilterPopover from "./TeamPayrollFilterPopover";
 import { filterTeamPayroll, formatInr, recordTotals } from "@/features/payroll/utils/payrollUtils";
+import { rowActivationProps } from "@/utils/rowActivation";
 
 const RECORDS_PER_PAGE = 10;
 const EMPTY_FILTERS = { status: "", attention: "", domain: "" };
 
-function EyeIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.6" />
-    </svg>
-  );
-}
-
-function PencilIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="m15.5 5.5 3 3M5 19l.8-3.6L16.3 4.9a1.6 1.6 0 0 1 2.3 0l.5.5a1.6 1.6 0 0 1 0 2.3L8.6 18.2 5 19Z"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-export default function TeamPayrollPanel({ records, onView, onEdit }) {
+export default function TeamPayrollPanel({
+  records,
+  selectedIds = [],
+  onToggleSelect,
+  onToggleSelectAllVisible,
+  onClearSelection,
+  onPaySelected,
+  onView,
+  onApprove,
+  onDelete,
+}) {
   const [searchTerm, setSearchTerm] = useState("");
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [draftFilters, setDraftFilters] = useState(EMPTY_FILTERS);
@@ -54,6 +37,17 @@ export default function TeamPayrollPanel({ records, onView, onEdit }) {
   );
   const first = filtered.length === 0 ? 0 : (currentPage - 1) * RECORDS_PER_PAGE + 1;
   const last = Math.min(currentPage * RECORDS_PER_PAGE, filtered.length);
+
+  const visiblePendingIds = visible
+    .filter((record) => record.status === "Pending")
+    .map((record) => record.id);
+  const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const allVisiblePendingSelected =
+    visiblePendingIds.length > 0 &&
+    visiblePendingIds.every((id) => selectedIdSet.has(id));
+  const someVisiblePendingSelected = visiblePendingIds.some((id) =>
+    selectedIdSet.has(id),
+  );
 
   useEffect(() => {
     if (!filterOpen) return undefined;
@@ -133,10 +127,50 @@ export default function TeamPayrollPanel({ records, onView, onEdit }) {
         </div>
       </header>
 
+      {selectedIds.length > 0 && (
+        <div className="payroll-bulk-bar" role="region" aria-label="Selected payroll records">
+          <div className="payroll-bulk-bar__info">
+            <strong>{selectedIds.length} selected</strong>
+            <button
+              type="button"
+              className="payroll-bulk-bar__clear"
+              onClick={onClearSelection}
+            >
+              Clear selection
+            </button>
+          </div>
+          <button
+            type="button"
+            className="payroll-btn payroll-btn--primary payroll-bulk-bar__pay"
+            onClick={onPaySelected}
+          >
+            Pay
+          </button>
+        </div>
+      )}
+
       <div className="payroll-table-wrap">
         <table className="payroll-table payroll-table--team">
           <thead>
             <tr>
+              <th scope="col" className="payroll-col-check">
+                <input
+                  type="checkbox"
+                  className="payroll-checkbox"
+                  checked={allVisiblePendingSelected}
+                  disabled={visiblePendingIds.length === 0}
+                  ref={(el) => {
+                    if (el) {
+                      el.indeterminate =
+                        someVisiblePendingSelected && !allVisiblePendingSelected;
+                    }
+                  }}
+                  onChange={() =>
+                    onToggleSelectAllVisible?.(visiblePendingIds, allVisiblePendingSelected)
+                  }
+                  aria-label="Select all pending payroll records"
+                />
+              </th>
               <th scope="col">Employee</th>
               <th scope="col">Domain</th>
               <th scope="col">Payable Days</th>
@@ -151,8 +185,36 @@ export default function TeamPayrollPanel({ records, onView, onEdit }) {
           <tbody>
             {visible.map((record) => {
               const totals = recordTotals(record);
+              const isPending = record.status === "Pending";
+              const isSelected = selectedIdSet.has(record.id);
+              const rowActivation = rowActivationProps(
+                () => onView(record),
+                `View salary slip for ${record.employeeName}`,
+              );
               return (
-                <tr key={record.id}>
+                <tr
+                  key={record.id}
+                  {...rowActivation}
+                  className={[
+                    rowActivation.className,
+                    isSelected ? "is-selected" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                >
+                  <td
+                    className="payroll-col-check"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <input
+                      type="checkbox"
+                      className="payroll-checkbox"
+                      checked={isSelected}
+                      disabled={!isPending}
+                      onChange={() => onToggleSelect?.(record.id)}
+                      aria-label={`Select ${record.employeeName} for payment`}
+                    />
+                  </td>
                   <th scope="row">
                     <span className="payroll-employee">
                       <strong>{record.employeeName}</strong>
@@ -173,23 +235,31 @@ export default function TeamPayrollPanel({ records, onView, onEdit }) {
                     </span>
                   </td>
                   <td>{record.attention}</td>
-                  <td>
+                  <td onClick={(event) => event.stopPropagation()}>
                     <span className="payroll-row-actions">
                       <button
                         type="button"
-                        aria-label={`View ${record.employeeName} salary slip`}
-                        title="View salary slip"
-                        onClick={() => onView(record)}
+                        className="payroll-action-btn payroll-action-btn--approve"
+                        disabled={!isPending}
+                        aria-label={`Approve ${record.employeeName} salary slip`}
+                        title={
+                          isPending ? "Approve salary slip" : "Only pending slips can be approved"
+                        }
+                        onClick={() => onApprove?.(record)}
                       >
-                        <EyeIcon />
+                        Approve
                       </button>
                       <button
                         type="button"
-                        aria-label={`Edit ${record.employeeName} salary slip`}
-                        title="Edit salary slip"
-                        onClick={() => onEdit(record)}
+                        className="payroll-action-btn payroll-action-btn--delete"
+                        disabled={!isPending}
+                        aria-label={`Delete ${record.employeeName} salary slip`}
+                        title={
+                          isPending ? "Delete salary slip" : "Only pending slips can be deleted"
+                        }
+                        onClick={() => onDelete?.(record)}
                       >
-                        <PencilIcon />
+                        Delete
                       </button>
                     </span>
                   </td>

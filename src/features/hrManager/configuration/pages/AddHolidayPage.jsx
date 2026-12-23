@@ -4,8 +4,14 @@ import { ArrowLeftIcon } from "@/assets/icons";
 import { ChevronDownIcon } from "@/features/recruitment/ijp/components/icons";
 import { HOLIDAY_TYPE_OPTIONS } from "../services/mockConfigurationData";
 
-export default function AddHolidayPage({ holidays, onBack, onSave }) {
-  const [form, setForm] = useState({ name: "", date: "", type: "", description: "" });
+export default function AddHolidayPage({ holidays, initialHoliday = null, onBack, onSave }) {
+  const isEdit = Boolean(initialHoliday);
+  const [form, setForm] = useState({
+    name: initialHoliday?.name ?? "",
+    date: initialHoliday?.date ?? "",
+    type: initialHoliday?.type ?? "",
+    description: initialHoliday?.description ?? "",
+  });
   const [submitted, setSubmitted] = useState(false);
 
   const errors = {};
@@ -14,6 +20,7 @@ export default function AddHolidayPage({ holidays, onBack, onSave }) {
   else if (
     holidays.some(
       (holiday) =>
+        holiday.id !== initialHoliday?.id &&
         holiday.date === form.date &&
         holiday.name.trim().toLowerCase() === form.name.trim().toLowerCase(),
     )
@@ -21,6 +28,10 @@ export default function AddHolidayPage({ holidays, onBack, onSave }) {
     errors.name = "This holiday already exists on the selected date.";
   }
   const show = (key) => (submitted ? errors[key] : undefined);
+  const typeOptions =
+    form.type && !HOLIDAY_TYPE_OPTIONS.includes(form.type)
+      ? [form.type, ...HOLIDAY_TYPE_OPTIONS]
+      : HOLIDAY_TYPE_OPTIONS;
 
   const update = (key) => (event) => setForm((c) => ({ ...c, [key]: event.target.value }));
 
@@ -29,7 +40,7 @@ export default function AddHolidayPage({ holidays, onBack, onSave }) {
     setSubmitted(true);
     if (Object.keys(errors).length) return;
     onSave({
-      id: `h-${form.date}-${Date.now()}`,
+      id: initialHoliday?.id ?? `h-${form.date}-${Date.now()}`,
       date: form.date,
       name: form.name.trim(),
       type: form.type || "Other",
@@ -44,8 +55,12 @@ export default function AddHolidayPage({ holidays, onBack, onSave }) {
           <ArrowLeftIcon />
         </button>
         <div>
-          <h1>Add Holiday</h1>
-          <p>Add a holiday to the organisation&apos;s holiday calendar.</p>
+          <h1>{isEdit ? "Edit Holiday" : "Add Holiday"}</h1>
+          <p>
+            {isEdit
+              ? "View and update details for this organisation holiday."
+              : "Add a holiday to the organisation's holiday calendar."}
+          </p>
         </div>
       </header>
 
@@ -91,7 +106,7 @@ export default function AddHolidayPage({ holidays, onBack, onSave }) {
             <span className="config-select">
               <select id="holiday-type" value={form.type} onChange={update("type")}>
                 <option value="">Select holiday type</option>
-                {HOLIDAY_TYPE_OPTIONS.map((option) => (
+                {typeOptions.map((option) => (
                   <option key={option} value={option}>
                     {option}
                   </option>
@@ -120,7 +135,7 @@ export default function AddHolidayPage({ holidays, onBack, onSave }) {
             Cancel
           </button>
           <button type="submit" className="config-btn config-btn--primary">
-            Save Holiday
+            {isEdit ? "Save Changes" : "Save Holiday"}
           </button>
         </div>
       </form>

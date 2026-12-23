@@ -27,6 +27,7 @@ export const ROUTES = {
   RECRUITMENT_TRAINING: "/recruitment/training",
   RECRUITMENT_TRAINING_TEAM: "/recruitment/training/:programId/team",
   RECRUITMENT_ONBOARDING: "/recruitment/onboarding",
+  RECRUITMENT_ONBOARDING_PROFILE: "/recruitment/onboarding/:memberId",
   RECRUITMENT_PROBATION: "/recruitment/probation",
   ANNOUNCEMENTS: "/announcements",
   ANNOUNCEMENTS_DETAIL: "/announcements/:announcementId",
@@ -43,6 +44,7 @@ export const ROUTES = {
   CONFIGURATIONS_PROFILE_REQUEST_DETAIL: "/configurations/profile-requests/:requestId",
   CONFIGURATIONS_ACTIVITY_MONITORING: "/configurations/activity-monitoring",
   CONFIGURATIONS_MANAGE_FIELDS: "/configurations/manage-fields",
+  CONFIGURATIONS_PROFILE_UPDATE: "/configurations/profile-update",
   OFFBOARDING: "/offboarding",
   OFFBOARDING_TEAM_REQUEST: "/offboarding/team/:requestId",
   PROFILE: "/profile",
@@ -55,3 +57,6 @@ export const trainingTeamPath = (programId: string) =>
 
 export const teamOffboardingRequestPath = (requestId: string) =>
   `/offboarding/team/${encodeURIComponent(requestId)}`;
+
+export const onboardingProfilePath = (memberId: string) =>
+  `/recruitment/onboarding/${encodeURIComponent(memberId)}`;

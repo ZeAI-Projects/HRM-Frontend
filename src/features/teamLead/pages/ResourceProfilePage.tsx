@@ -9,6 +9,7 @@ import {
   ProfileSectionCard,
 } from "@/features/profile";
 import { fetchTlDirectory } from "@/features/teamLead/teamLeadSlice";
+import type { TeamMemberRecord } from "@/features/teamLead/types/teamLead.types";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import "@/features/profile/styles/profile.css";
@@ -16,8 +17,10 @@ import "@/features/teamLead/styles/teamLead.css";
 
 export function ResourceProfilePage({
   directoryRoute = ROUTES.TEAM_LEAD_DIRECTORY,
+  extraMembers = [],
 }: {
   directoryRoute?: string;
+  extraMembers?: TeamMemberRecord[];
 } = {}) {
   const { memberId = "" } = useParams<{ memberId: string }>();
   const dispatch = useAppDispatch();
@@ -31,9 +34,13 @@ export function ResourceProfilePage({
     }
   }, [directory.length, dispatch]);
 
-  const member = directory.find(
-    (item) => item.id.toLowerCase() === memberId.toLowerCase(),
-  );
+  const member =
+    directory.find(
+      (item) => item.id.toLowerCase() === memberId.toLowerCase(),
+    ) ??
+    extraMembers.find(
+      (item) => item.id.toLowerCase() === memberId.toLowerCase(),
+    );
 
   if (directoryLoading && !member) {
     return (

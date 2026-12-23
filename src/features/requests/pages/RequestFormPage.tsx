@@ -242,10 +242,10 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
     : isHrRole
       ? HR_EXECUTIVE_APPROVAL_FLOW
       : isSingleHrApprovalRole
-    ? TEAM_LEAD_APPROVAL_FLOW
-    : kind === "permission"
-      ? PERMISSION_APPROVAL_FLOW
-      : THREE_STAGE_APPROVAL_FLOW;
+        ? TEAM_LEAD_APPROVAL_FLOW
+        : kind === "permission"
+          ? PERMISSION_APPROVAL_FLOW
+          : THREE_STAGE_APPROVAL_FLOW;
   const isDirty = Boolean(
     draft.title ||
     draft.description ||
@@ -275,12 +275,12 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
       ...current,
       startDate: nextDate,
       ...(kind === "permission" ||
-      (kind === "leave" && current.leaveDuration === "half")
+        (kind === "leave" && current.leaveDuration === "half")
         ? { endDate: nextDate }
         : kind === "wfh" &&
-            current.endDate &&
-            nextDate &&
-            current.endDate < nextDate
+          current.endDate &&
+          nextDate &&
+          current.endDate < nextDate
           ? { endDate: "" }
           : kind === "leave" && current.endDate < nextDate
             ? { endDate: nextDate }
@@ -298,9 +298,9 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
       ...current,
       endDate: nextEndDate,
       ...(kind === "wfh" &&
-      current.startDate &&
-      nextEndDate &&
-      nextEndDate < current.startDate
+        current.startDate &&
+        nextEndDate &&
+        nextEndDate < current.startDate
         ? { startDate: "" }
         : {}),
     }));
@@ -352,10 +352,10 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
         : {}),
       ...(kind === "permission"
         ? {
-            hours: Number(draft.hours),
-            startTime: draft.startTime,
-            endTime: draft.endTime,
-          }
+          hours: Number(draft.hours),
+          startTime: draft.startTime,
+          endTime: draft.endTime,
+        }
         : {}),
     };
 
@@ -386,13 +386,12 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
 
   return (
     <div
-      className={`request-form-page ${
-        kind === "leave"
+      className={`request-form-page ${kind === "leave"
           ? "request-form-page--leave"
           : kind === "permission"
             ? "request-form-page--permission"
             : "request-form-page--wfh"
-      }`}
+        }`}
     >
       <header className="request-form-heading">
         <PageBackButton
@@ -410,13 +409,12 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
       </header>
 
       <section
-        className={`request-form-card card ${
-          kind === "leave"
+        className={`request-form-card card ${kind === "leave"
             ? "request-form-card--leave"
             : kind === "permission"
               ? "request-form-card--permission"
               : ""
-        }`}
+          }`}
       >
         <div className="request-form-card__header">
           <h2>{details.section}</h2>
@@ -429,13 +427,12 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
 
         <form onSubmit={handleReview} noValidate>
           <div
-            className={`request-form-layout ${
-              kind === "leave"
+            className={`request-form-layout ${kind === "leave"
                 ? "request-form-layout--leave"
                 : kind === "permission"
                   ? "request-form-layout--permission"
                   : ""
-            }`}
+              }`}
           >
             <div className="request-form-fields">
               <div className="request-form-field request-form-field--readonly">
@@ -921,9 +918,8 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
             </div>
 
             <aside
-              className={`request-form-aside ${
-                kind === "wfh" ? "request-form-aside--wfh" : ""
-              }`}
+              className={`request-form-aside ${kind === "wfh" ? "request-form-aside--wfh" : ""
+                }`}
             >
               {kind === "leave" && (
                 <section className="request-aside-card leave-balance-panel">
@@ -1038,11 +1034,10 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                 </section>
               )}
               <section
-                className={`request-aside-card request-approval-flow ${
-                  approvalStages.length === 2
+                className={`request-aside-card request-approval-flow ${approvalStages.length === 2
                     ? "request-approval-flow--two-stage"
                     : "request-approval-flow--three-stage"
-                }`}
+                  }`}
               >
                 <h3>Approval Flow</h3>
                 <p>Your request follows this approval sequence.</p>
@@ -1060,9 +1055,8 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
                 </small>
               </section>
               <div
-                className={`request-reminder ${
-                  kind === "wfh" ? "request-reminder--wfh" : ""
-                }`}
+                className={`request-reminder ${kind === "wfh" ? "request-reminder--wfh" : ""
+                  }`}
                 role="note"
               >
                 {kind === "wfh" ? (
@@ -1174,10 +1168,10 @@ export function RequestFormPage({ kind }: RequestFormPageProps) {
               getListRoute(kind),
               isSingleHrApprovalRole
                 ? {
-                    state: {
-                      requestView: "my",
-                    },
-                  }
+                  state: {
+                    requestView: "my",
+                  },
+                }
                 : undefined,
             )
           }

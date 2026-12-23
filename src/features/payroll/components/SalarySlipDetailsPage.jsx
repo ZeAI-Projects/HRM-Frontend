@@ -19,8 +19,13 @@ export default function SalarySlipDetailsPage({
   slip,
   details: providedDetails,
   mode = "view",
+  isTeamSlip = false,
+  recordStatus = "Pending",
   onBack,
   onApply,
+  onEdit,
+  onApprove,
+  onDelete,
 }) {
   const user = useCurrentUser();
   const isTeamLead = user.demoRole === "team-lead";
@@ -149,34 +154,49 @@ export default function SalarySlipDetailsPage({
           <ArrowLeftIcon />
         </button>
         <div>
-          <h1>Salary Slip</h1>
+          <h1>{isEditing ? "Edit Salary Slip" : "Salary Slip"}</h1>
           {slip.paymentDateLong && <p>Payment date {slip.paymentDateLong}</p>}
         </div>
-        {!isEditing && (
-          <button
-            type="button"
-            className="payroll-slip-page__download"
-            aria-label="Send salary slip to my email"
-            title="Send salary slip to my email"
-            onClick={() => setMailSent(true)}
-          >
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M12 4v10m0 0-4-4m4 4 4-4"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M5 16v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
+        {isTeamSlip && !isEditing ? (
+          <div className="payroll-slip-page__top-actions">
+            {onEdit && (
+              <button
+                type="button"
+                className="payroll-btn payroll-btn--secondary"
+                disabled={recordStatus !== "Pending"}
+                onClick={onEdit}
+              >
+                Edit
+              </button>
+            )}
+          </div>
+        ) : (
+          !isEditing && (
+            <button
+              type="button"
+              className="payroll-slip-page__download"
+              aria-label="Send salary slip to my email"
+              title="Send salary slip to my email"
+              onClick={() => setMailSent(true)}
+            >
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M12 4v10m0 0-4-4m4 4 4-4"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M5 16v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          )
         )}
       </header>
 
@@ -339,7 +359,7 @@ export default function SalarySlipDetailsPage({
           </p>
         </div>
       </article>
-      {isEditing && (
+      {isEditing ? (
         <div className="payroll-form-actions">
           <button
             type="button"
@@ -356,6 +376,31 @@ export default function SalarySlipDetailsPage({
             Apply
           </button>
         </div>
+      ) : (
+        isTeamSlip && (
+          <div className="payroll-form-actions">
+            {onDelete && (
+              <button
+                type="button"
+                className="payroll-btn payroll-btn--danger"
+                disabled={recordStatus !== "Pending"}
+                onClick={onDelete}
+              >
+                Delete
+              </button>
+            )}
+            {onApprove && (
+              <button
+                type="button"
+                className="payroll-btn payroll-btn--primary"
+                disabled={recordStatus !== "Pending"}
+                onClick={onApprove}
+              >
+                Approve
+              </button>
+            )}
+          </div>
+        )
       )}
       {mailSent && (
         <div className="payroll-toast" role="status" aria-live="polite">

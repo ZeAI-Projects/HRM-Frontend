@@ -11,14 +11,15 @@ function ClockIcon() {
   );
 }
 
-export default function AddShiftPage({ shifts, onBack, onSave }) {
+export default function AddShiftPage({ shifts, initialShift = null, onBack, onSave }) {
+  const isEdit = Boolean(initialShift);
   const [form, setForm] = useState({
-    name: "",
-    code: "",
-    startTime: "",
-    endTime: "",
-    days: [],
-    description: "",
+    name: initialShift?.name ?? "",
+    code: initialShift?.code ?? "",
+    startTime: initialShift?.startTime ?? "",
+    endTime: initialShift?.endTime ?? "",
+    days: initialShift?.days ?? [],
+    description: initialShift?.description ?? "",
   });
   const [submitted, setSubmitted] = useState(false);
 
@@ -26,10 +27,23 @@ export default function AddShiftPage({ shifts, onBack, onSave }) {
   const name = form.name.trim();
   const code = form.code.trim();
   if (!name) errors.name = "Enter the shift name.";
-  else if (shifts.some((shift) => shift.name.toLowerCase() === name.toLowerCase())) {
+  else if (
+    shifts.some(
+      (shift) =>
+        shift.id !== initialShift?.id &&
+        shift.name.toLowerCase() === name.toLowerCase(),
+    )
+  ) {
     errors.name = "A shift with this name already exists.";
   }
-  if (code && shifts.some((shift) => shift.code.toLowerCase() === code.toLowerCase())) {
+  if (
+    code &&
+    shifts.some(
+      (shift) =>
+        shift.id !== initialShift?.id &&
+        shift.code.toLowerCase() === code.toLowerCase(),
+    )
+  ) {
     errors.code = "This shift code is already in use.";
   }
   if (!form.startTime) errors.startTime = "Select the start time.";
@@ -56,14 +70,14 @@ export default function AddShiftPage({ shifts, onBack, onSave }) {
     setSubmitted(true);
     if (Object.keys(errors).length) return;
     onSave({
-      id: `shift-${Date.now()}`,
+      id: initialShift?.id ?? `shift-${Date.now()}`,
       name,
       code,
       startTime: form.startTime,
       endTime: form.endTime,
       days: WEEK_DAYS.filter((day) => form.days.includes(day)),
-      domain: "All domains",
-      status: "Active",
+      domain: initialShift?.domain ?? "All domains",
+      status: initialShift?.status ?? "Active",
       description: form.description.trim(),
     });
   }
@@ -75,8 +89,8 @@ export default function AddShiftPage({ shifts, onBack, onSave }) {
           <ArrowLeftIcon />
         </button>
         <div>
-          <h1>Add Shift</h1>
-          <p>Configure a new employee work shift.</p>
+          <h1>{isEdit ? "Edit Shift" : "Add Shift"}</h1>
+          <p>{isEdit ? "View and update details for this employee work shift." : "Configure a new employee work shift."}</p>
         </div>
       </header>
 
@@ -182,7 +196,7 @@ export default function AddShiftPage({ shifts, onBack, onSave }) {
             Cancel
           </button>
           <button type="submit" className="config-btn config-btn--primary">
-            Save Shift
+            {isEdit ? "Save Changes" : "Save Shift"}
           </button>
         </div>
       </form>

@@ -6,6 +6,9 @@ const FEEDBACK_ENABLED_TASK_COUNT = 1;
 export default function TrainingDetailsModal({
   program,
   completed,
+  hideProgress = false,
+  headerActions,
+  primaryLabel,
   onClose,
   onStart,
   onStartTask,
@@ -23,6 +26,7 @@ export default function TrainingDetailsModal({
       className="training-modal training-details-modal"
       title={program.title}
       subtitle="Training programme · Programme details"
+      headerActions={headerActions}
       onClose={onClose}
       width={920}
       footer={
@@ -39,7 +43,7 @@ export default function TrainingDetailsModal({
             className="ijp-btn ijp-btn--primary"
             onClick={onStart}
           >
-            {isComplete ? "Review Programme" : "Next Task"}
+            {primaryLabel ?? (isComplete ? "Review Programme" : "Next Task")}
           </button>
         </>
       }
@@ -55,11 +59,13 @@ export default function TrainingDetailsModal({
             {program.selfPaced ? "Self-paced" : "Instructor-led"}
           </span>
         </div>
-        <span
-          className={`training-summary__status training-summary__status--${programmeStatus.toLowerCase().replace(/\s+/g, "-")}`}
-        >
-          {programmeStatus}
-        </span>
+        {!hideProgress && (
+          <span
+            className={`training-summary__status training-summary__status--${programmeStatus.toLowerCase().replace(/\s+/g, "-")}`}
+          >
+            {programmeStatus}
+          </span>
+        )}
       </div>
       <section className="ijp-section">
         <h3>About this programme</h3>
@@ -119,7 +125,7 @@ export default function TrainingDetailsModal({
                 <span className="training-module-list__num">
                   {String(index + 1).padStart(2, "0")}
                 </span>
-                {isCompleted ? (
+                {!hideProgress && isCompleted ? (
                   <button
                     type="button"
                     className="training-module-list__title"
@@ -131,24 +137,28 @@ export default function TrainingDetailsModal({
                 ) : (
                   <strong>{task.title}</strong>
                 )}
-                <em
-                  className={`training-task-status training-task-status--${status.toLowerCase().replace(/\s+/g, "-")}`}
-                >
-                  {status}
-                </em>
-                <button
-                  type="button"
-                  className="training-feedback-button"
-                  onClick={() => onViewFeedback(index)}
-                  disabled={!canViewFeedback}
-                  aria-label={
-                    canViewFeedback
-                      ? `View feedback for ${task.title}`
-                      : `Feedback is not available for ${task.title}`
-                  }
-                >
-                  View Feedback
-                </button>
+                {!hideProgress && (
+                  <>
+                    <em
+                      className={`training-task-status training-task-status--${status.toLowerCase().replace(/\s+/g, "-")}`}
+                    >
+                      {status}
+                    </em>
+                    <button
+                      type="button"
+                      className="training-feedback-button"
+                      onClick={() => onViewFeedback(index)}
+                      disabled={!canViewFeedback}
+                      aria-label={
+                        canViewFeedback
+                          ? `View feedback for ${task.title}`
+                          : `Feedback is not available for ${task.title}`
+                      }
+                    >
+                      View Feedback
+                    </button>
+                  </>
+                )}
               </li>
             );
           })}

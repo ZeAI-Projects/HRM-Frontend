@@ -1,18 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { CheckIcon } from "@/assets/icons";
 import { PageBackButton } from "@/components/common/PageBackButton";
-import { StatusBanner } from "@/components/common/StatusBanner";
 import { ROUTES } from "@/constants/routes";
 import {
   OffboardingTabs,
   type OffboardingTab,
 } from "@/features/hrManager/offboarding/OffboardingTabs";
 import { offboardingService } from "@/features/offboarding/services/offboardingService";
-import type {
-  TeamOffboardingDecision,
-  TeamOffboardingRequest,
-} from "@/features/offboarding/types/offboarding.types";
+import type { TeamOffboardingRequest } from "@/features/offboarding/types/offboarding.types";
 import {
   formatLongDate,
   getInitials,
@@ -20,7 +16,7 @@ import {
 import "@/features/offboarding/pages/OffboardingRequestPage.css";
 import "./TeamOffboarding.css";
 
-/** HR Manager: review one team member's offboarding request and approve or reject it. */
+/** HR Manager: view one team member's offboarding request details. */
 export function TeamOffboardingRequestPage() {
   const navigate = useNavigate();
   const { requestId = "" } = useParams();
@@ -28,10 +24,6 @@ export function TeamOffboardingRequestPage() {
   const [request, setRequest] = useState<TeamOffboardingRequest | null | undefined>(
     undefined,
   );
-  const [responding, setResponding] = useState<TeamOffboardingDecision | null>(null);
-  const [responded, setResponded] = useState<TeamOffboardingDecision | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const gotItRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -43,16 +35,6 @@ export function TeamOffboardingRequestPage() {
     };
   }, [requestId]);
 
-  useEffect(() => {
-    if (!responded) return undefined;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    gotItRef.current?.focus();
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [responded]);
-
   function goToList() {
     navigate(ROUTES.OFFBOARDING, { state: { tab: "team" } });
   }
@@ -61,28 +43,8 @@ export function TeamOffboardingRequestPage() {
     navigate(ROUTES.OFFBOARDING, { state: { tab } });
   }
 
-  async function respond(decision: TeamOffboardingDecision) {
-    if (!request || responding) return;
-    setResponding(decision);
-    setError(null);
-    try {
-      const updated = await offboardingService.respondToTeamRequest(request.id, decision);
-      setRequest(updated);
-      setResponded(decision);
-    } catch (caught) {
-      setError(
-        caught instanceof Error
-          ? caught.message
-          : "Could not record your response. Please try again.",
-      );
-    } finally {
-      setResponding(null);
-    }
-  }
-
-  const isPending = request?.status === "Pending";
-  const statusLabel =
-    request?.status === "Pending" ? "Pending HR Review" : request?.status;
+  const statusModifier = request?.status.toLowerCase().replace(/\s+/g, "-") ?? "";
+  const statusLabel = request?.status ?? "";
 
   return (
     <div className="offboarding-request-page">
@@ -141,7 +103,6 @@ export function TeamOffboardingRequestPage() {
 
           <div className="offboarding-review-content">
             <section className="offboarding-review-details card">
-              {error && <StatusBanner tone="error" message={error} />}
               <div className="offboarding-request-form__heading">
                 <h2>View Off-boarding Request</h2>
                 <p>View the resignation details submitted by the employee.</p>
@@ -195,7 +156,7 @@ export function TeamOffboardingRequestPage() {
               <div className="offboarding-request-preview__status">
                 <span>Submission status</span>
                 <strong
-                  className={`team-offboarding-preview-status team-offboarding-preview-status--${request.status.toLowerCase()}`}
+                  className={`team-offboarding-preview-status team-offboarding-preview-status--${statusModifier}`}
                 >
                   {statusLabel}
                 </strong>
@@ -213,60 +174,7 @@ export function TeamOffboardingRequestPage() {
               </section>
             </aside>
           </div>
-
-          <div className="team-offboarding-decision">
-            <button
-              type="button"
-              className="team-offboarding-decision__reject"
-              disabled={!isPending || responding !== null}
-              onClick={() => respond("Rejected")}
-            >
-              {responding === "Rejected" ? "Rejecting…" : "Reject"}
-            </button>
-            <button
-              type="button"
-              className="team-offboarding-decision__approve"
-              disabled={!isPending || responding !== null}
-              onClick={() => respond("Approved")}
-            >
-              {responding === "Approved" ? "Approving…" : "Approve"}
-            </button>
-          </div>
         </>
-      )}
-
-      {responded && (
-        <div className="offboarding-confirmation-overlay">
-          <section
-            className="offboarding-confirmation-dialog offboarding-confirmation-dialog--success"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="team-offboarding-response-title"
-            aria-describedby="team-offboarding-response-description"
-          >
-            <span className="offboarding-confirmation-dialog__icon" aria-hidden="true">
-              <CheckIcon />
-            </span>
-            <h2 id="team-offboarding-response-title">Offboarding response</h2>
-            <p id="team-offboarding-response-description">
-              Your response has been sent successfully.
-              <br />
-              The request is now marked as {responded.toLowerCase()} and the employee will be notified.
-            </p>
-            <div className="offboarding-confirmation-dialog__actions">
-              <button
-                ref={gotItRef}
-                type="button"
-                onClick={() => {
-                  setResponded(null);
-                  goToList();
-                }}
-              >
-                Got it
-              </button>
-            </div>
-          </section>
-        </div>
       )}
     </div>
   );

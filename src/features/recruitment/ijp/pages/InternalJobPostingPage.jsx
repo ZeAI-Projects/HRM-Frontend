@@ -102,7 +102,6 @@ export default function InternalJobPostingPage({
       {activeTab === 'postings' ? (
         <JobPostingsTab
           key="postings"
-          manage={canPublish ? { onEdit: (posting) => setView({ type: 'edit', posting }), onDelete: (posting) => setRemoval({ posting, busy: false, error: '' }) } : undefined}
           list={postings}
           onView={(job) => setModal({ type: 'details', job })}
           onApply={(job) => setModal({ type: 'apply', job })}
@@ -125,7 +124,27 @@ export default function InternalJobPostingPage({
       )}
 
       {modal?.type === 'details' && (
-        <JobDetailsModal job={modal.job} onClose={close} onApply={(job) => setModal({ type: 'apply', job })} />
+        <JobDetailsModal
+          job={modal.job}
+          onClose={close}
+          onApply={(job) => setModal({ type: 'apply', job })}
+          onEdit={
+            canPublish
+              ? (posting) => {
+                  setModal(null);
+                  setView({ type: 'edit', posting });
+                }
+              : undefined
+          }
+          onDelete={
+            canPublish
+              ? (posting) => {
+                  setModal(null);
+                  setRemoval({ posting, busy: false, error: '' });
+                }
+              : undefined
+          }
+        />
       )}
       {modal?.type === 'apply' && (
         <ApplyModal job={modal.job} onClose={close} onSuccess={({ job, email }) => { setModal({ type: 'success', job, email }); postings.reload(); applications.reload(); }} />

@@ -229,16 +229,6 @@ describe("offboarding request page", () => {
     expect(container.textContent).toContain("Offboarding Revoked");
 
     clickButton("Got it");
-    expect(container.textContent).toContain("Revoked");
-    expect(
-      container.querySelector<HTMLButtonElement>(".offboarding-review-revoke")
-        ?.disabled,
-    ).toBe(true);
-
-    const backButton =
-      container.querySelector<HTMLButtonElement>(".page-back-button");
-    if (!backButton) throw new Error("Missing screen back button.");
-    act(() => backButton.click());
     expect(container.textContent).toContain("Initiate Off-boarding Request");
     expect(
       container.querySelector<HTMLInputElement>(".offboarding-date-input input")
@@ -278,6 +268,22 @@ describe("offboarding request page", () => {
     expect(container.textContent).not.toContain(
       "Offboarding request submitted",
     );
+  });
+
+  it("automatically fills proposed last working day to 2 months after resignation date", () => {
+    renderPage();
+    setControlValue(".offboarding-date-input input", "2026-12-15", 0);
+    expect(
+      container.querySelectorAll<HTMLInputElement>(".offboarding-date-input input")[1]
+        ?.value,
+    ).toBe("2027-02-15");
+
+    // Handles month-end clamping cleanly (Dec 31 + 2 months -> Feb 28).
+    setControlValue(".offboarding-date-input input", "2026-12-31", 0);
+    expect(
+      container.querySelectorAll<HTMLInputElement>(".offboarding-date-input input")[1]
+        ?.value,
+    ).toBe("2027-02-28");
   });
 
   it("keeps the request pending when revocation fails", async () => {

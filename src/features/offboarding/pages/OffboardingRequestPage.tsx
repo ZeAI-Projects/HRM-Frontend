@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { CalendarIcon, CheckIcon, PlusIcon } from "@/assets/icons";
@@ -32,6 +32,24 @@ function formatLongDate(value: string): string {
     month: "long",
     year: "numeric",
   });
+}
+
+function addTwoMonths(isoDate: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return "";
+  const [yearStr, monthStr, dayStr] = isoDate.split("-");
+  const year = Number(yearStr);
+  const monthIndex = Number(monthStr) - 1;
+  const day = Number(dayStr);
+  const targetMonthStart = new Date(year, monthIndex + 2, 1);
+  const daysInTargetMonth = new Date(
+    targetMonthStart.getFullYear(),
+    targetMonthStart.getMonth() + 1,
+    0,
+  ).getDate();
+  const clampedDay = Math.min(day, daysInTargetMonth);
+  const mm = String(targetMonthStart.getMonth() + 1).padStart(2, "0");
+  const dd = String(clampedDay).padStart(2, "0");
+  return `${targetMonthStart.getFullYear()}-${mm}-${dd}`;
 }
 
 type OffboardingPageMode = "form" | "preview";
@@ -127,6 +145,17 @@ export function OffboardingRequestPage({ tabs }: { tabs?: ReactNode } = {}) {
     JSON.stringify(values) !== JSON.stringify(OFFBOARDING_FORM_DEFAULTS) ||
     JSON.stringify(documents) !== JSON.stringify(OFFBOARDING_DOCUMENTS);
 
+  const handleRevokedDismiss = useCallback(() => {
+    setDialog(null);
+    setOpenDateCalendar(null);
+    setValues({ ...OFFBOARDING_FORM_DEFAULTS });
+    setDocuments([...OFFBOARDING_DOCUMENTS]);
+    setRequest(null);
+    setSubmissionError(null);
+    setFieldErrors({});
+    setPageMode("form");
+  }, []);
+
   useEffect(() => {
     if (!dialog) return;
 
@@ -142,7 +171,13 @@ export function OffboardingRequestPage({ tabs }: { tabs?: ReactNode } = {}) {
       submitButtonRef.current
     )?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDialog(null);
+      if (event.key === "Escape") {
+        if (dialog === "revoked") {
+          handleRevokedDismiss();
+        } else {
+          setDialog(null);
+        }
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
 
@@ -151,12 +186,33 @@ export function OffboardingRequestPage({ tabs }: { tabs?: ReactNode } = {}) {
       window.removeEventListener("keydown", handleKeyDown);
       returnFocus?.focus();
     };
-  }, [dialog]);
+  }, [dialog, handleRevokedDismiss]);
 
   function updateValue<K extends keyof OffboardingFormValues>(
     key: K,
     value: OffboardingFormValues[K],
   ) {
+    if (key === "resignationDate") {
+      const nextLastWorkingDay = addTwoMonths(String(value));
+      setValues((current) => ({
+        ...current,
+        resignationDate: String(value),
+        proposedLastWorkingDay: nextLastWorkingDay,
+      }));
+      setFieldErrors((current) => {
+        if (!current.resignationDate && !current.proposedLastWorkingDay) {
+          return current;
+        }
+        const next = { ...current };
+        delete next.resignationDate;
+        if (nextLastWorkingDay) {
+          delete next.proposedLastWorkingDay;
+        }
+        return next;
+      });
+      return;
+    }
+
     setValues((current) => ({ ...current, [key]: value }));
     setFieldErrors((current) => {
       if (!current[key as keyof OffboardingFieldErrors]) return current;
@@ -723,7 +779,11 @@ export function OffboardingRequestPage({ tabs }: { tabs?: ReactNode } = {}) {
           className="offboarding-confirmation-overlay"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
-              setDialog(null);
+              if (dialog === "revoked") {
+                handleRevokedDismiss();
+              } else {
+                setDialog(null);
+              }
             }
           }}
         >
@@ -835,7 +895,11 @@ export function OffboardingRequestPage({ tabs }: { tabs?: ReactNode } = {}) {
                 <button
                   ref={successButtonRef}
                   type="button"
-                  onClick={showRequestPreview}
+                  onClick={
+                    dialog === "revoked"
+                      ? handleRevokedDismiss
+                      : showRequestPreview
+                  }
                 >
                   Got it
                 </button>

@@ -179,39 +179,88 @@
   background: #e6dcfb;
 }
 
-.config-notice {
+.config-toast {
+  position: fixed;
+  z-index: 2000;
+  top: 20px;
+  right: 20px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-  padding: 10px 14px;
-  border: 1px solid;
-  border-radius: 10px;
-  font-size: 12px;
-  font-weight: 600;
+  gap: 9px;
+  width: min(320px, calc(100vw - 32px));
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border-soft, #e6dff7);
+  border-left: 4px solid var(--color-green-dot, #16a34a);
+  border-radius: 9px;
+  background: var(--config-surface);
+  box-shadow: var(--shadow-popover, 0 12px 32px rgb(30 10 80 / 16%));
 }
 
-.config-notice--success {
-  border-color: #b9e6cc;
-  background: #e8f8ef;
-  color: #187a4a;
+.config-toast--error {
+  border-left-color: #d92d20;
 }
 
-.config-notice--error {
-  border-color: #f0c2c2;
-  background: #fdeeee;
-  color: #a62d2d;
+.config-toast__icon {
+  display: grid;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-green-dot, #16a34a);
+  color: #fff;
 }
 
-.config-page .config-notice button {
-  padding: 0 4px;
+.config-toast--error .config-toast__icon {
+  background: #d92d20;
+}
+
+.config-toast__content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.config-toast__title {
+  color: var(--config-heading);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.config-toast__message {
+  color: var(--config-muted);
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+
+.config-page .config-toast__dismiss {
+  display: grid;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  place-items: center;
   border: 0;
+  border-radius: 4px;
   background: transparent;
-  color: inherit;
-  font-size: 18px;
-  line-height: 1;
+  color: var(--config-muted);
   cursor: pointer;
+}
+
+.config-page .config-toast__dismiss:hover {
+  background: var(--config-lavender);
+  color: var(--config-text);
+}
+
+@media (max-width: 480px) {
+  .config-toast {
+    top: 12px;
+    right: 12px;
+  }
 }
 
 /* ---------- list card ---------- */
@@ -341,6 +390,75 @@
 
 .config-table tbody tr {
   border-bottom: 1px solid #f1edf7;
+}
+
+.config-table tbody tr.config-row--clickable {
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.config-table tbody tr.config-row--clickable:hover {
+  background: #f3ecff;
+}
+
+.config-table tbody tr.config-row--clickable:focus-visible {
+  outline: 2px solid var(--config-primary);
+  outline-offset: -2px;
+}
+
+.config-toggle-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.config-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 38px;
+  height: 22px;
+  padding: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: #d3cde3;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.config-toggle.is-active {
+  background: #26996a;
+}
+
+.config-toggle:focus-visible {
+  outline: 2px solid var(--config-primary);
+  outline-offset: 2px;
+}
+
+.config-toggle__thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(16 24 40 / 22%);
+  transition: transform 160ms ease;
+}
+
+.config-toggle.is-active .config-toggle__thumb {
+  transform: translateX(16px);
+}
+
+.config-toggle__label {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.config-toggle__label--active {
+  color: #187a4a;
+}
+
+.config-toggle__label--inactive {
+  color: var(--config-muted);
 }
 
 .config-table tbody th {
@@ -707,15 +825,27 @@
   border-color: var(--color-divider);
 }
 
-[data-theme="dark"] .config-status--active,
-[data-theme="dark"] .config-notice--success {
-  border-color: transparent;
-  background: var(--color-green-bg);
+[data-theme="dark"] .config-table tbody tr.config-row--clickable:hover {
+  background: var(--color-pill-bg);
+}
+
+[data-theme="dark"] .config-toggle {
+  background: var(--color-border);
+}
+
+[data-theme="dark"] .config-toggle.is-active {
+  background: #26996a;
+}
+
+[data-theme="dark"] .config-toggle__label--active {
   color: var(--color-green-text);
 }
 
-[data-theme="dark"] .config-notice--error {
-  border-color: transparent;
-  background: var(--color-red-bg, #3a1f24);
-  color: var(--color-red-text, #ff9b9b);
+[data-theme="dark"] .config-toast {
+  border-color: var(--color-border);
+  border-left-color: var(--color-green-dot, #16a34a);
+}
+
+[data-theme="dark"] .config-toast--error {
+  border-left-color: #d92d20;
 }

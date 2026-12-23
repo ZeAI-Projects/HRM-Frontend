@@ -8,11 +8,12 @@ export default function ReferralSuccessModal({ referral, onClose }) {
           <span aria-hidden="true">✓</span>
         </div>
         <h2>Referral submitted</h2>
-        <p>Your candidate referral has been submitted to the hiring team.</p>
+        <p>Your candidate referral was sent to the hiring team.</p>
         <div className="ijp-success__mail">
           <strong>CONFIRMATION EMAIL SENT</strong>
           <span>
-            A confirmation email was sent for referral {referral.referralId}.
+            A confirmation was sent to{" "}
+            {referral.candidateEmail || referral.referralId}.
           </span>
         </div>
         <button

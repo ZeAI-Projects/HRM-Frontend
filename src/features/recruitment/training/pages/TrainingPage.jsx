@@ -2,12 +2,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { DateFilterInput } from "@/components/common/DateFilterInput";
 import { SortableTableHeader } from "@/components/common/SortableTableHeader";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { rowActivationProps } from "@/utils/rowActivation";
 import {
   ArrowLeftIcon,
   CloseIcon,
   FilterIcon,
+  PlusIcon,
   SearchIcon,
 } from "../../ijp/components/icons";
+import ConfirmModal from "@/features/hrManager/recruitment/ijp/ConfirmModal";
+import CreateProgramPage from "@/features/hrManager/recruitment/training/CreateProgramPage";
+import "@/features/hrManager/recruitment/ijp/manage.css";
 import TrainingCompletionModal from "../components/TrainingCompletionModal";
 import TrainingDetailsModal from "../components/TrainingDetailsModal";
 import TrainingFeedbackModal from "../components/TrainingFeedbackModal";
@@ -40,9 +45,12 @@ const INITIAL_TASK_SUBMISSIONS = {
 const TEAM_TASKS_PER_PAGE = 10;
 const EMPTY_TEAM_FILTERS = { startDate: "", endDate: "", status: "" };
 
-export default function TrainingPage({ onBack, onViewTeam }) {
+export default function TrainingPage({ onBack, onViewTeam, canPublish = false }) {
   const user = useCurrentUser();
   const isTeamLead = user.demoRole === "team-lead";
+  const [programs, setPrograms] = useState(MOCK_TRAINING_PROGRAMS);
+  const [programForm, setProgramForm] = useState(null); // null | { mode: 'create' } | { mode: 'edit', program }
+  const [removal, setRemoval] = useState(null); // null | { program }
   const [dialog, setDialog] = useState(null);
   const [page, setPage] = useState(1);
   const [selectedTeamProgram, setSelectedTeamProgram] = useState(null);
@@ -186,9 +194,9 @@ export default function TrainingPage({ onBack, onViewTeam }) {
   }
   const totalPages = Math.max(
     1,
-    Math.ceil(MOCK_TRAINING_PROGRAMS.length / PROGRAMS_PER_PAGE),
+    Math.ceil(programs.length / PROGRAMS_PER_PAGE),
   );
-  const visiblePrograms = MOCK_TRAINING_PROGRAMS.slice(
+  const visiblePrograms = programs.slice(
     (page - 1) * PROGRAMS_PER_PAGE,
     page * PROGRAMS_PER_PAGE,
   );
@@ -571,6 +579,43 @@ export default function TrainingPage({ onBack, onViewTeam }) {
     );
   }
 
+  if (canPublish && programForm) {
+    return (
+      <CreateProgramPage
+        mode={programForm.mode}
+        initialProgram={programForm.program ?? null}
+        onBack={() => setProgramForm(null)}
+        onCreated={(savedProgram) => {
+          if (programForm.mode === "edit") {
+            const idx = MOCK_TRAINING_PROGRAMS.findIndex(
+              (item) => item.id === savedProgram.id,
+            );
+            if (idx >= 0) MOCK_TRAINING_PROGRAMS[idx] = savedProgram;
+            setPrograms((prev) =>
+              prev.map((item) =>
+                item.id === savedProgram.id ? savedProgram : item,
+              ),
+            );
+          } else {
+            MOCK_TRAINING_PROGRAMS.unshift(savedProgram);
+            setPrograms((prev) => [savedProgram, ...prev]);
+            setPage(1);
+          }
+          setProgramForm(null);
+        }}
+      />
+    );
+  }
+
+  function confirmDeleteProgram() {
+    if (!removal?.program) return;
+    const targetId = removal.program.id;
+    const idx = MOCK_TRAINING_PROGRAMS.findIndex((item) => item.id === targetId);
+    if (idx >= 0) MOCK_TRAINING_PROGRAMS.splice(idx, 1);
+    setPrograms((prev) => prev.filter((item) => item.id !== targetId));
+    setRemoval(null);
+  }
+
   return (
     <div className="ijp training-page">
       <header className="ijp-header">
@@ -589,6 +634,15 @@ export default function TrainingPage({ onBack, onViewTeam }) {
             career.
           </p>
         </div>
+        {canPublish && (
+          <button
+            type="button"
+            className="ijp-btn ijp-btn--primary ijpm-create-btn"
+            onClick={() => setProgramForm({ mode: "create" })}
+          >
+            <PlusIcon width={18} height={18} /> Create Program
+          </button>
+        )}
       </header>
 
       <section
@@ -603,9 +657,22 @@ export default function TrainingPage({ onBack, onViewTeam }) {
         <div className="training-program-grid">
           {visiblePrograms.map((program, index) => {
             const programNumber = (page - 1) * PROGRAMS_PER_PAGE + index + 1;
+            const openProgramDetails = () =>
+              canPublish
+                ? setDialog({ type: "details", program })
+                : onViewTeam
+                  ? onViewTeam(program)
+                  : isTeamLead
+                    ? openTeamProgram(program)
+                    : setDialog({ type: "details", program });
+            const cardActivation = rowActivationProps(
+              openProgramDetails,
+              `View details for ${program.title}`,
+            );
             return (
               <article
-                className={`training-program training-program--${index % 4}`}
+                {...cardActivation}
+                className={`training-program training-program--${index % 4} ${cardActivation.className}`}
                 key={program.id}
               >
                 <div className="training-program__heading">
@@ -630,13 +697,7 @@ export default function TrainingPage({ onBack, onViewTeam }) {
                     type="button"
                     className="ijp-btn ijp-btn--soft"
                     aria-label={`View details for ${program.title}`}
-                    onClick={() =>
-                      onViewTeam
-                        ? onViewTeam(program)
-                        : isTeamLead
-                          ? openTeamProgram(program)
-                          : setDialog({ type: "details", program })
-                    }
+                    onClick={openProgramDetails}
                   >
                     View More
                   </button>
@@ -648,7 +709,7 @@ export default function TrainingPage({ onBack, onViewTeam }) {
         <Pagination
           page={page}
           totalPages={totalPages}
-          total={MOCK_TRAINING_PROGRAMS.length}
+          total={programs.length}
           pageSize={PROGRAMS_PER_PAGE}
           label="programmes"
           onChange={setPage}
@@ -659,11 +720,57 @@ export default function TrainingPage({ onBack, onViewTeam }) {
         <TrainingDetailsModal
           program={dialog.program}
           completed={completedTasks[dialog.program.id] ?? 0}
+          hideProgress={canPublish}
+          headerActions={
+            canPublish && (
+              <>
+                <button
+                  type="button"
+                  className="ijp-btn ijp-btn--sm ijp-modal__head-btn--danger"
+                  onClick={() => {
+                    const program = dialog.program;
+                    setDialog(null);
+                    setRemoval({ program });
+                  }}
+                >
+                  Delete
+                </button>
+                <button
+                  type="button"
+                  className="ijp-btn ijp-btn--sm ijp-btn--soft"
+                  onClick={() => {
+                    const program = dialog.program;
+                    setDialog(null);
+                    setProgramForm({ mode: "edit", program });
+                  }}
+                >
+                  Edit
+                </button>
+              </>
+            )
+          }
+          primaryLabel={canPublish && onViewTeam ? "Team Status" : undefined}
           onClose={() => setDialog(null)}
-          onStart={() => startProgram(dialog.program)}
+          onStart={() => {
+            if (canPublish && onViewTeam) {
+              const program = dialog.program;
+              setDialog(null);
+              onViewTeam(program);
+              return;
+            }
+            startProgram(dialog.program);
+          }}
           onStartTask={(index) => startTask(dialog.program, index)}
           onViewSubmission={(index) => viewTaskSubmission(dialog.program, index)}
           onViewFeedback={(index) => viewTaskFeedback(dialog.program, index)}
+        />
+      )}
+      {removal && (
+        <ConfirmModal
+          title="Delete training programme?"
+          message={`“${removal.program.title}” will be removed from the Intern Training catalogue. This cannot be undone.`}
+          onConfirm={confirmDeleteProgram}
+          onClose={() => setRemoval(null)}
         />
       )}
       {dialog?.type === "task" && (

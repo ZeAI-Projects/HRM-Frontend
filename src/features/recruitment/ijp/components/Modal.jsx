@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import { CloseIcon } from './icons';
 
 /** Accessible modal shell: Esc / backdrop close, scroll lock, focus on open. */
-export default function Modal({ title, subtitle, onClose, children, footer, width = 880, hideHeader = false, closeOnBackdrop = true, className = "", overlayClassName = "" }) {
+export default function Modal({ title, subtitle, headerActions, onClose, children, footer, width = 880, hideHeader = false, closeOnBackdrop = true, className = "", overlayClassName = "" }) {
   const ref = useRef(null);
   const titleId = useId();
 
@@ -27,9 +27,12 @@ export default function Modal({ title, subtitle, onClose, children, footer, widt
               <h2 id={titleId} className="ijp-modal__title">{title}</h2>
               {subtitle && <p className="ijp-modal__subtitle">{subtitle}</p>}
             </div>
-            <button type="button" className="ijp-icon-btn ijp-icon-btn--round" onClick={onClose} aria-label="Close">
-              <CloseIcon />
-            </button>
+            <div className="ijp-modal__head-actions">
+              {headerActions}
+              <button type="button" className="ijp-icon-btn ijp-icon-btn--round" onClick={onClose} aria-label="Close">
+                <CloseIcon />
+              </button>
+            </div>
           </header>
         )}
         <div className="ijp-modal__body">{children}</div>

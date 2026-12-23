@@ -19,7 +19,7 @@ export function OffboardingPage() {
   const location = useLocation();
   const requestedTab = (location.state as { tab?: OffboardingTab } | null)?.tab;
   const [tab, setTab] = useState<OffboardingTab>(
-    requestedTab === "my" ? "my" : "team",
+    requestedTab === "team" ? "team" : "my",
   );
 
   if (!hasConfigurationAccess(user.demoRole)) {

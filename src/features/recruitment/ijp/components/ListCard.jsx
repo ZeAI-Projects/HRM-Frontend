@@ -15,7 +15,7 @@ export default function ListCard({ title, subtitle, list, columns, renderActions
   const [filterOpen, setFilterOpen] = useState(false);
   // filter options are fetched lazily, on first open
   const [optionsWanted, setOptionsWanted] = useState(false);
-  const opts = useAsync(fetchFilterOptions, 'filter-options', optionsWanted);
+  const opts = useAsync(fetchOptions, optionsKey, optionsWanted);
   const activeFilters = Object.values(list.filters).filter(Boolean).length;
 
   return (

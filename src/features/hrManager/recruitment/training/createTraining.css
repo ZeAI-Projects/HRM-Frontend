@@ -1,0 +1,71 @@
+.ijpt-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ijpt-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ijpt-group__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ijpt-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ijpt-row > input {
+  flex: 1;
+}
+
+.ijpt-material-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.ijpt-task-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1.3px solid var(--ijp-border);
+  border-radius: 14px;
+  background: var(--ijp-bg);
+}
+
+.ijpt-task-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ijp-head);
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .ijpt-material-row {
+    grid-template-columns: 1fr auto;
+  }
+  .ijpt-material-row > select {
+    grid-column: 1 / -1;
+  }
+}
+
+[data-theme="dark"] .ijpt-task-card {
+  background: #251e3d;
+  border-color: #3a3157;
+}
+
+[data-theme="dark"] .ijpt-task-card__head {
+  color: #efeaff;
+}

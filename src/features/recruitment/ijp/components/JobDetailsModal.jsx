@@ -12,6 +12,8 @@ export default function JobDetailsModal({
   job,
   onClose,
   onApply,
+  onEdit,
+  onDelete,
   actionLabel = 'Apply Now',
   preloaded = false,
   note = DEFAULT_NOTE,
@@ -27,6 +29,30 @@ export default function JobDetailsModal({
       title={job.title}
       subtitle="Internal Job Posting · Role details"
       onClose={onClose}
+      headerActions={
+        (onDelete || onEdit) && (
+          <>
+            {onDelete && (
+              <button
+                type="button"
+                className="ijp-btn ijp-btn--sm ijp-modal__head-btn--danger"
+                onClick={() => onDelete(d)}
+              >
+                Delete
+              </button>
+            )}
+            {onEdit && (
+              <button
+                type="button"
+                className="ijp-btn ijp-btn--sm ijp-btn--soft"
+                onClick={() => onEdit(d)}
+              >
+                Edit
+              </button>
+            )}
+          </>
+        )
+      }
       footer={
         <>
           <button type="button" className="ijp-btn ijp-btn--soft" onClick={onClose}>Back</button>

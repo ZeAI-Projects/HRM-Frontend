@@ -39,16 +39,40 @@ function SectionIcon({ sectionId }) {
   );
 }
 
+function isMissingProfileValue(value) {
+  return (
+    !value ||
+    value === "Yet to be filled" ||
+    value === "Incomplete · Yet to be filled"
+  );
+}
+
 function Detail({ label, value, wide = false }) {
+  const missing = isMissingProfileValue(value);
   return (
     <div className={`profile-detail ${wide ? "is-wide" : ""}`}>
       <dt>{label}</dt>
-      <dd>{value}</dd>
+      <dd className={missing ? "is-incomplete" : undefined}>
+        {missing ? value || "Incomplete · Yet to be filled" : value}
+      </dd>
+    </div>
+  );
+}
+
+function IncompleteBanner({ description, inline = false }) {
+  return (
+    <div
+      className={`profile-incomplete-banner${inline ? " is-inline" : ""}`}
+      role="status"
+    >
+      <strong>Incomplete · Yet to be filled</strong>
+      <span>{description}</span>
     </div>
   );
 }
 
 function PersonalContent({ values }) {
+  const emergencyContacts = values.emergencyContacts ?? [];
   return (
     <>
       <dl className="profile-personal-grid">
@@ -59,7 +83,11 @@ function PersonalContent({ values }) {
         <Detail label="Mobile Number" value={values.phone} />
         <Detail
           label="Date of Birth"
-          value={formatProfileDate(values.dateOfBirth)}
+          value={
+            isMissingProfileValue(values.dateOfBirth)
+              ? values.dateOfBirth
+              : formatProfileDate(values.dateOfBirth)
+          }
         />
         <Detail label="Gender" value={values.gender} />
         <Detail label="Blood Group" value={values.bloodGroup} />
@@ -77,124 +105,172 @@ function PersonalContent({ values }) {
       </dl>
       <div className="profile-emergency">
         <h3>Emergency Contact</h3>
-        <div className="profile-emergency__list">
-          {values.emergencyContacts.map((contact) => (
-            <div className="profile-emergency__row" key={contact.email}>
-              <strong>{contact.name}</strong>
-              <span>{contact.relationship}</span>
-              <strong>{contact.phone}</strong>
-              <span>{contact.email}</span>
-            </div>
-          ))}
-        </div>
+        {emergencyContacts.length > 0 ? (
+          <div className="profile-emergency__list">
+            {emergencyContacts.map((contact) => (
+              <div className="profile-emergency__row" key={contact.email}>
+                <strong>{contact.name}</strong>
+                <span>{contact.relationship}</span>
+                <strong>{contact.phone}</strong>
+                <span>{contact.email}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <IncompleteBanner
+            inline
+            description="Emergency contact details have not been provided yet."
+          />
+        )}
       </div>
     </>
   );
 }
 
 function EducationContent({ values }) {
+  const records = values.records ?? [];
+  const skillsByCategory = values.skillsByCategory ?? [];
+  const certificationRecords = values.certificationRecords ?? [];
+
+  if (
+    records.length === 0 &&
+    skillsByCategory.length === 0 &&
+    certificationRecords.length === 0
+  ) {
+    return (
+      <IncompleteBanner description="Education history, skills, and certification details are yet to be filled." />
+    );
+  }
+
   return (
     <div className="profile-education">
       <h3>Education</h3>
-      <div className="profile-education__records">
-        {values.records.map((record) => (
-          <article
-            className="profile-education__record"
-            key={record.qualification}
-          >
-            <span className="profile-education__record-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
-                <path d="M4 20h16M6 18V6h12v12M9 9h6M9 12h6" />
-              </svg>
-            </span>
-            <div>
-              <strong>{record.qualification}</strong>
-              <p>
-                {record.institution} · {record.specialization}
-              </p>
-              <span>
-                {record.year} · {record.status}
+      {records.length > 0 ? (
+        <div className="profile-education__records">
+          {records.map((record) => (
+            <article
+              className="profile-education__record"
+              key={record.qualification}
+            >
+              <span className="profile-education__record-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M4 20h16M6 18V6h12v12M9 9h6M9 12h6" />
+                </svg>
               </span>
-            </div>
-            <span className="profile-pill profile-pill--green">
-              {record.status}
-            </span>
-          </article>
-        ))}
-      </div>
+              <div>
+                <strong>{record.qualification}</strong>
+                <p>
+                  {record.institution} · {record.specialization}
+                </p>
+                <span>
+                  {record.year} · {record.status}
+                </span>
+              </div>
+              <span className="profile-pill profile-pill--green">
+                {record.status}
+              </span>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <IncompleteBanner
+          inline
+          description="Academic qualification records are yet to be filled."
+        />
+      )}
 
       <div className="profile-subsection">
         <h3>Skills</h3>
-        <div className="profile-skills">
-          {values.skillsByCategory.map((group) => (
-            <div className="profile-skills__row" key={group.category}>
-              <strong>{group.category}</strong>
-              <div>
-                {group.skills.map((skill) => (
-                  <span
-                    className="profile-pill profile-pill--purple"
-                    key={skill}
-                  >
-                    {skill}
-                  </span>
-                ))}
+        {skillsByCategory.length > 0 ? (
+          <div className="profile-skills">
+            {skillsByCategory.map((group) => (
+              <div className="profile-skills__row" key={group.category}>
+                <strong>{group.category}</strong>
+                <div>
+                  {group.skills.map((skill) => (
+                    <span
+                      className="profile-pill profile-pill--purple"
+                      key={skill}
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <IncompleteBanner
+            inline
+            description="Skills information is yet to be filled."
+          />
+        )}
       </div>
 
       <div className="profile-subsection">
         <h3>Certifications</h3>
-        <div className="profile-certifications">
-          {values.certificationRecords.map((certification) => (
-            <article className="profile-certification" key={certification.name}>
-              <span className="profile-certification__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none">
-                  <path d="M7 3h10v13H7zM9 16v5l3-2 3 2v-5M10 7h4M10 10h4" />
-                </svg>
-              </span>
-              <div>
-                <strong>{certification.name}</strong>
-                <p>
-                  {certification.issuer} · Issued {certification.issued} ·{" "}
-                  {certification.expires}
-                </p>
-              </div>
-              <button type="button" className="profile-text-button">
-                View certificate
-              </button>
-            </article>
-          ))}
-        </div>
+        {certificationRecords.length > 0 ? (
+          <div className="profile-certifications">
+            {certificationRecords.map((certification) => (
+              <article className="profile-certification" key={certification.name}>
+                <span className="profile-certification__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M7 3h10v13H7zM9 16v5l3-2 3 2v-5M10 7h4M10 10h4" />
+                  </svg>
+                </span>
+                <div>
+                  <strong>{certification.name}</strong>
+                  <p>
+                    {certification.issuer} · Issued {certification.issued} ·{" "}
+                    {certification.expires}
+                  </p>
+                </div>
+                <button type="button" className="profile-text-button">
+                  View certificate
+                </button>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <IncompleteBanner
+            inline
+            description="Certifications are yet to be filled."
+          />
+        )}
       </div>
     </div>
   );
 }
 
 function ProfessionalContent({ values }) {
+  const experience = values.experience ?? [];
+  if (experience.length === 0) {
+    return (
+      <IncompleteBanner description="Previous employment and work experience details are yet to be filled." />
+    );
+  }
   return (
     <>
       <div className="profile-experience-list">
-        {values.experience.map((experience) => (
-          <article className="profile-experience" key={experience.company}>
+        {experience.map((item) => (
+          <article className="profile-experience" key={item.company}>
             <span className="profile-experience__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
                 <path d="M3 8h18v13H3zM8 8V5h8v3M3 12h18M10 12v2h4v-2" />
               </svg>
             </span>
             <div className="profile-experience__main">
-              <strong>{experience.company}</strong>
+              <strong>{item.company}</strong>
               <p>
-                {experience.title} · {experience.employmentType}
+                {item.title} · {item.employmentType}
               </p>
-              <span>{experience.description}</span>
+              <span>{item.description}</span>
             </div>
             <div className="profile-experience__period">
               <span>Employment Period</span>
-              <strong>{experience.period}</strong>
+              <strong>{item.period}</strong>
               <small>
-                <b>{experience.duration}</b>
+                <b>{item.duration}</b>
                 Total experience
               </small>
             </div>
@@ -209,9 +285,15 @@ function ProfessionalContent({ values }) {
 }
 
 function DocumentsContent({ values }) {
+  const items = values.items ?? [];
+  if (items.length === 0) {
+    return (
+      <IncompleteBanner description="Identity, tax, and onboarding verification documents are yet to be uploaded." />
+    );
+  }
   return (
     <div className="profile-documents">
-      {values.items.map((document) => (
+      {items.map((document) => (
         <article className="profile-document" key={document.name}>
           <span
             className={`profile-document__icon profile-document__icon--${document.color}`}

@@ -64,6 +64,7 @@ export default function ReferralFormModal({
             <input
               className="ijp-input"
               name="candidateName"
+              placeholder="Alex"
               required
               autoComplete="name"
             />
@@ -76,6 +77,7 @@ export default function ReferralFormModal({
               className="ijp-input"
               name="candidateEmail"
               type="email"
+              placeholder="alex@email.com"
               required
               autoComplete="email"
             />
@@ -88,6 +90,7 @@ export default function ReferralFormModal({
               className="ijp-input"
               name="phone"
               type="tel"
+              placeholder="+91 00000 00000"
               required
               autoComplete="tel"
             />
@@ -120,7 +123,7 @@ export default function ReferralFormModal({
               name="recommendationReason"
               rows={3}
               maxLength={1000}
-              placeholder="Share the candidate's relevant experience and strengths."
+              placeholder="Share relevant experience, skills, or context for the hiring team."
               required
             />
           </label>

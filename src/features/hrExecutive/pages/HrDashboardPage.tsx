@@ -13,7 +13,8 @@ import {
   setHoursRange,
   setSummaryRange,
 } from "@/features/dashboard/dashboardSlice";
-import { EmployeeSelectionPopover } from "@/features/teamLead/components/EmployeeSelectionPopover";
+import { HrEmployeeSelectionPopover } from "@/features/hrExecutive/components/HrEmployeeSelectionPopover";
+import { buildHrEmployeeGroups } from "@/features/hrExecutive/data/hrDashboardGroups";
 import { TeamAttendanceChart } from "@/features/teamLead/components/TeamAttendanceChart";
 import { TeamAvailabilityCard } from "@/features/teamLead/components/TeamAvailabilityCard";
 import { TeamKpiRow } from "@/features/teamLead/components/TeamKpiRow";
@@ -60,15 +61,29 @@ export function HrDashboardPage() {
     void dispatch(fetchTlDirectory());
   }, [dispatch]);
 
+  useEffect(() => {
+    setSelectedMemberIds(null);
+  }, [user.demoRole]);
+
+  const employeeGroups = useMemo(
+    () => buildHrEmployeeGroups(directory, user.demoRole),
+    [directory, user.demoRole],
+  );
+
+  const allAvailableMembers = useMemo(
+    () => employeeGroups.flatMap((group) => group.members),
+    [employeeGroups],
+  );
+
   const activeSelectionIds = useMemo(
-    () => selectedMemberIds ?? directory.map((member) => member.id),
-    [directory, selectedMemberIds],
+    () => selectedMemberIds ?? allAvailableMembers.map((member) => member.id),
+    [allAvailableMembers, selectedMemberIds],
   );
 
   const scopedMembers = useMemo(() => {
     const idSet = new Set(activeSelectionIds);
-    return directory.filter((member) => idSet.has(member.id));
-  }, [activeSelectionIds, directory]);
+    return allAvailableMembers.filter((member) => idSet.has(member.id));
+  }, [activeSelectionIds, allAvailableMembers]);
 
   const teamMetrics = useMemo(() => {
     const total = scopedMembers.length;
@@ -102,7 +117,9 @@ export function HrDashboardPage() {
   }, [personalState.snapshot, user]);
 
   const scaleRatio =
-    directory.length > 0 ? scopedMembers.length / directory.length : 1;
+    allAvailableMembers.length > 0
+      ? scopedMembers.length / allAvailableMembers.length
+      : 1;
 
   return (
     <div className="dashboard-page tl-dashboard-page">
@@ -133,9 +150,10 @@ export function HrDashboardPage() {
         </div>
 
         {activeTab === "team" && (
-          <EmployeeSelectionPopover
-            members={directory}
+          <HrEmployeeSelectionPopover
+            groups={employeeGroups}
             selectedIds={activeSelectionIds}
+            isHrManager={user.demoRole === "hr-manager"}
             onApply={(ids) => setSelectedMemberIds(ids)}
           />
         )}

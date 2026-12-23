@@ -24,10 +24,7 @@ export interface RevokeOffboardingResponse {
 
 /* ---------- HR Manager: team offboarding ---------- */
 
-export type TeamOffboardingStatus = "Pending" | "Approved" | "Rejected";
-
-/** The decision an HR Manager can record on a pending request. */
-export type TeamOffboardingDecision = Exclude<TeamOffboardingStatus, "Pending">;
+export type TeamOffboardingStatus = "Offboarded" | "Notice Period" | "Revoked";
 
 export interface TeamOffboardingRequest {
   id: string;

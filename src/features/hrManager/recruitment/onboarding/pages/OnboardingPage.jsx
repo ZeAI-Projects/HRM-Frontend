@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { CheckIcon } from "@/assets/icons";
 import DateInput from "@/components/common/DateInput";
+import { onboardingProfilePath } from "@/constants/routes";
+import { rowActivationProps } from "@/utils/rowActivation";
 import {
   ArrowLeftIcon,
   CloseIcon,
@@ -9,16 +13,20 @@ import {
   SortIcon,
   UploadIcon,
 } from "@/features/recruitment/ijp/components/icons";
+import ConfirmModal from "@/features/hrManager/recruitment/ijp/ConfirmModal";
 import Modal from "@/features/recruitment/ijp/components/Modal";
 import Pagination from "@/features/recruitment/ijp/components/Pagination";
 import {
-  MOCK_PROBATION_RECORDS,
-  MOCK_ONBOARDING_RECORDS,
   ONBOARDING_STATUSES_FILTER,
   PROBATION_STATUSES_FILTER,
 } from "../services/mockOnboardingData";
+import {
+  getOnboardingRecords,
+  setOnboardingRecords,
+} from "../services/onboardingRecordsStore";
 import "@/features/recruitment/ijp/styles/ijp.css";
 import "@/features/hrExecutive/recruitment/hr.css";
+import "@/features/hrManager/recruitment/ijp/manage.css";
 import "../styles/onboarding.css";
 
 const PAGE_SIZE = 10;
@@ -37,14 +45,12 @@ const INITIAL_ONBOARDING_FORM = {
   employeeName: "",
   role: "",
   joiningDate: "",
-  onboardingStatus: "Pending",
 };
 
 const INITIAL_PROBATION_FORM = {
   employeeId: "",
   employeeName: "",
   role: "",
-  status: "Pending",
 };
 
 const ONBOARDING_COLUMNS = [
@@ -58,6 +64,7 @@ const PROBATION_COLUMNS = [
   { key: "employeeId", label: "Employee ID" },
   { key: "employeeName", label: "Employee Name" },
   { key: "role", label: "Domain / Role" },
+  { key: "pace20Score", label: "PACE-20 Score (6 Months)" },
 ];
 
 function parseCsvRow(line) {
@@ -168,54 +175,30 @@ function statusClass(status) {
   return "onboarding-status onboarding-status--pending";
 }
 
-function exportCsv(records, isProbation) {
-  const rows = isProbation
-    ? [
-        ["Employee ID", "Employee Name", "Domain / Role", "Status"],
-        ...records.map((record) => [
-          record.employeeId,
-          record.employeeName,
-          record.role,
-          record.status,
-        ]),
-      ]
-    : [
-        ["Employee ID", "Employee Name", "Role", "Joining Date", "Onboarding Status"],
-        ...records.map((record) => [
-          record.employeeId,
-          record.employeeName,
-          record.role,
-          record.joiningDate,
-          record.onboardingStatus,
-        ]),
-      ];
-  const csv = rows
-    .map((row) =>
-      row
-        .map((value) => `"${String(value ?? "").replaceAll('"', '""')}"`)
-        .join(","),
-    )
-    .join("\r\n");
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = isProbation
-    ? "probation-records.csv"
-    : "onboarding-process.csv";
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
 export default function OnboardingPage({ onBack, mode = "onboarding" }) {
+  const navigate = useNavigate();
   const isProbation = mode === "probation";
   const statusKey = isProbation ? "status" : "onboardingStatus";
   const statuses = isProbation
     ? PROBATION_STATUSES_FILTER
     : ONBOARDING_STATUSES_FILTER;
   const columns = isProbation ? PROBATION_COLUMNS : ONBOARDING_COLUMNS;
-  const [records, setRecords] = useState(() =>
-    isProbation ? MOCK_PROBATION_RECORDS : MOCK_ONBOARDING_RECORDS,
+  const [records, setRecordsState] = useState(() =>
+    getOnboardingRecords(isProbation ? "probation" : "onboarding"),
   );
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkStatus, setBulkStatus] = useState(
+    isProbation ? PROBATION_STATUSES_FILTER[0] : "Onboarded",
+  );
+  const [confirmStatusUpdate, setConfirmStatusUpdate] = useState(false);
+
+  function updateRecords(updater) {
+    setRecordsState((current) => {
+      const next = typeof updater === "function" ? updater(current) : updater;
+      setOnboardingRecords(isProbation ? "probation" : "onboarding", next);
+      return next;
+    });
+  }
   const [query, setQuery] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
@@ -229,6 +212,12 @@ export default function OnboardingPage({ onBack, mode = "onboarding" }) {
   const [error, setError] = useState("");
   const uploadRef = useRef(null);
   const filterRef = useRef(null);
+  useEffect(() => {
+    if (!message) return undefined;
+    const timeoutId = window.setTimeout(() => setMessage(""), 3000);
+    return () => window.clearTimeout(timeoutId);
+  }, [message]);
+
   useEffect(() => {
     if (!filterOpen) return undefined;
 
@@ -271,6 +260,12 @@ export default function OnboardingPage({ onBack, mode = "onboarding" }) {
 
     if (sort.key) {
       filtered.sort((left, right) => {
+        if (sort.key === "pace20Score") {
+          const a = left.pace20Score ?? -1;
+          const b = right.pace20Score ?? -1;
+          const result = a - b;
+          return sort.direction === "asc" ? result : -result;
+        }
         const result = String(left[sort.key] ?? "").localeCompare(
           String(right[sort.key] ?? ""),
           undefined,
@@ -288,6 +283,53 @@ export default function OnboardingPage({ onBack, mode = "onboarding" }) {
     page * PAGE_SIZE,
   );
   const activeFilters = Object.values(filters).filter(Boolean).length;
+  const visibleIds = visibleRecords.map((record) => record.id);
+  const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const allVisibleSelected =
+    visibleIds.length > 0 && visibleIds.every((id) => selectedIdSet.has(id));
+  const someVisibleSelected = visibleIds.some((id) => selectedIdSet.has(id));
+
+  function toggleSelectRecord(id) {
+    setSelectedIds((current) =>
+      current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id],
+    );
+  }
+
+  function toggleSelectAllVisible() {
+    setSelectedIds((current) => {
+      const currentSet = new Set(current);
+      if (allVisibleSelected) {
+        return current.filter((id) => !visibleIds.includes(id));
+      }
+      visibleIds.forEach((id) => currentSet.add(id));
+      return Array.from(currentSet);
+    });
+  }
+
+  function applyBulkStatusUpdate() {
+    if (selectedIds.length === 0) return;
+    const count = selectedIds.length;
+    updateRecords((current) =>
+      current.map((record) =>
+        selectedIdSet.has(record.id)
+          ? { ...record, [statusKey]: bulkStatus }
+          : record,
+      ),
+    );
+    setSelectedIds([]);
+    setConfirmStatusUpdate(false);
+    setError("");
+    const itemLabel = isProbation
+      ? count === 1
+        ? "probation record"
+        : "probation records"
+      : count === 1
+        ? "employee record"
+        : "employee records";
+    setMessage(`Updated ${count} ${itemLabel} to ${bulkStatus}.`);
+  }
 
   function handleSort(key) {
     setSort((current) => ({
@@ -307,13 +349,13 @@ export default function OnboardingPage({ onBack, mode = "onboarding" }) {
       employeeName: form.employeeName.trim(),
       role: form.role.trim(),
       ...(isProbation
-        ? { status: form.status }
+        ? { status: "Yet to Start", pace20Score: null, pace20MonthlyScores: [] }
         : {
             joiningDate: form.joiningDate,
-            onboardingStatus: form.onboardingStatus,
+            onboardingStatus: "Pending",
           }),
     };
-    setRecords((current) => [record, ...current]);
+    updateRecords((current) => [record, ...current]);
     setForm(isProbation ? INITIAL_PROBATION_FORM : INITIAL_ONBOARDING_FORM);
     setAddOpen(false);
     setPage(1);
@@ -334,7 +376,7 @@ export default function OnboardingPage({ onBack, mode = "onboarding" }) {
       if (uploadedRecords.some((record) => !record.employeeName || !record.role)) {
         throw new Error("Every uploaded row must include an employee name and role.");
       }
-      setRecords((current) => [...uploadedRecords, ...current]);
+      updateRecords((current) => [...uploadedRecords, ...current]);
       setPage(1);
       setQuery("");
       setFilters(EMPTY_FILTERS);
@@ -361,15 +403,16 @@ export default function OnboardingPage({ onBack, mode = "onboarding" }) {
         >
           <ArrowLeftIcon />
         </button>
-        <h1 className="ijp-header__title">
-          {isProbation ? "Probation Records" : "Onboarding Process"}
-        </h1>
-      </header>
-
-      <section
-        className="ijp-card onboarding-card"
-        aria-label={isProbation ? "Probation records" : "Onboarding records"}
-      >
+        <div>
+          <h1 className="ijp-header__title">
+            {isProbation ? "Probation Records" : "Onboarding Process"}
+          </h1>
+          <p className="ijp-header__sub">
+            {isProbation
+              ? "Review and track employee probation confirmation records."
+              : "Track new hire onboarding status and employee profile completion."}
+          </p>
+        </div>
         <div className="onboarding-actions">
           <button
             type="button"
@@ -398,16 +441,13 @@ export default function OnboardingPage({ onBack, mode = "onboarding" }) {
             aria-label={`Upload ${isProbation ? "probation" : "onboarding"} CSV`}
             onChange={handleUpload}
           />
-          <button
-            type="button"
-            className="ijp-btn ijp-btn--soft onboarding-action-button"
-            onClick={() => exportCsv(filteredRecords, isProbation)}
-          >
-            <DownloadIcon />
-            Export
-          </button>
         </div>
+      </header>
 
+      <section
+        className="ijp-card onboarding-card"
+        aria-label={isProbation ? "Probation records" : "Onboarding records"}
+      >
         <div className="ijp-card__head">
           <div>
             <h2 className="ijp-card__title">
@@ -466,13 +506,73 @@ export default function OnboardingPage({ onBack, mode = "onboarding" }) {
           </div>
         </div>
 
-        {(message || error) && (
-          <p
-            className={`onboarding-notice${error ? " is-error" : ""}`}
-            role={error ? "alert" : "status"}
-          >
-            {error || message}
+        {error && (
+          <p className="onboarding-notice is-error" role="alert">
+            {error}
           </p>
+        )}
+
+        {message && (
+          <div className="onboarding-toast" role="status" aria-live="polite">
+            <span className="onboarding-toast__icon" aria-hidden="true">
+              <CheckIcon width={12} height={12} />
+            </span>
+            <span className="onboarding-toast__content">
+              <span className="onboarding-toast__title">Success</span>
+              <span className="onboarding-toast__message">{message}</span>
+            </span>
+            <button
+              type="button"
+              className="onboarding-toast__dismiss"
+              aria-label="Dismiss notification"
+              onClick={() => setMessage("")}
+            >
+              <CloseIcon width={12} height={12} />
+            </button>
+          </div>
+        )}
+
+        {selectedIds.length > 0 && (
+          <div className="onboarding-bulk-bar" role="region" aria-label="Bulk status update">
+            <div className="onboarding-bulk-bar__info">
+              <strong>{selectedIds.length} selected</strong>
+              <button
+                type="button"
+                className="ijp-link-btn"
+                onClick={() => setSelectedIds([])}
+              >
+                Clear selection
+              </button>
+            </div>
+            <div className="onboarding-bulk-bar__controls">
+              <label className="onboarding-bulk-bar__label">
+                <span>Status</span>
+                <select
+                  className="ijp-input onboarding-bulk-select"
+                  aria-label={
+                    isProbation
+                      ? "Target probation status"
+                      : "Target onboarding status"
+                  }
+                  value={bulkStatus}
+                  onChange={(event) => setBulkStatus(event.target.value)}
+                >
+                  {statuses.map((status) => (
+                    <option key={status} value={status}>
+                      {status}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                className="ijp-btn ijp-btn--primary onboarding-bulk-btn"
+                onClick={() => setConfirmStatusUpdate(true)}
+              >
+                Update Status
+              </button>
+            </div>
+          </div>
         )}
 
         <div className="ijp-table-wrap onboarding-table-wrap">
@@ -481,6 +581,20 @@ export default function OnboardingPage({ onBack, mode = "onboarding" }) {
           >
             <thead>
               <tr>
+                <th className="onboarding-col-check">
+                  <input
+                    type="checkbox"
+                    className="onboarding-checkbox"
+                    checked={allVisibleSelected}
+                    ref={(el) => {
+                      if (el) {
+                        el.indeterminate = someVisibleSelected && !allVisibleSelected;
+                      }
+                    }}
+                    onChange={toggleSelectAllVisible}
+                    aria-label="Select all visible records"
+                  />
+                </th>
                 {columns.map((column) => (
                   <th
                     key={column.key}
@@ -509,23 +623,79 @@ export default function OnboardingPage({ onBack, mode = "onboarding" }) {
             </thead>
             <tbody>
               {visibleRecords.length ? (
-                visibleRecords.map((record) => (
-                  <tr key={record.id}>
-                    <td className="onboarding-id" title={record.employeeId}>{record.employeeId}</td>
-                    <td>{record.employeeName}</td>
-                    <td title={record.role}>{record.role}</td>
-                    {!isProbation && <td>{formatDate(record.joiningDate)}</td>}
-                    <td>
-                      <span className={statusClass(record[statusKey])}>
-                        <i aria-hidden="true" />
-                        {record[statusKey]}
-                      </span>
-                    </td>
-                  </tr>
-                ))
+                visibleRecords.map((record) => {
+                  const isSelected = selectedIdSet.has(record.id);
+                  const rowActivation = rowActivationProps(
+                    () => toggleSelectRecord(record.id),
+                    `Select ${record.employeeName}`,
+                  );
+                  return (
+                    <tr
+                      key={record.id}
+                      {...rowActivation}
+                      className={[rowActivation.className, isSelected ? "is-selected" : ""]
+                        .filter(Boolean)
+                        .join(" ")}
+                    >
+                      <td className="onboarding-col-check">
+                        <input
+                          type="checkbox"
+                          className="onboarding-checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelectRecord(record.id)}
+                          aria-label={`Select ${record.employeeName}`}
+                        />
+                      </td>
+                      <td className="onboarding-id" title={record.employeeId}>{record.employeeId}</td>
+                      <td>
+                        {!isProbation ? (
+                          <button
+                            type="button"
+                            className="onboarding-name-link"
+                            onClick={() =>
+                              navigate(onboardingProfilePath(record.employeeId), {
+                                state: { onboardingRecord: record },
+                              })
+                            }
+                            aria-label={`View profile for ${record.employeeName}`}
+                          >
+                            {record.employeeName}
+                          </button>
+                        ) : (
+                          record.employeeName
+                        )}
+                      </td>
+                      <td title={record.role}>{record.role}</td>
+                      {isProbation ? (
+                        <td
+                          className="onboarding-pace-cell"
+                          title={
+                            record.pace20MonthlyScores?.length
+                              ? `6-Month PACE-20: ${record.pace20MonthlyScores
+                                  .map((score, idx) => `M${idx + 1}: ${score}`)
+                                  .join(" · ")}`
+                              : undefined
+                          }
+                        >
+                          {record.pace20Score != null
+                            ? `${Number(record.pace20Score).toFixed(1)} / 20`
+                            : "—"}
+                        </td>
+                      ) : (
+                        <td>{formatDate(record.joiningDate)}</td>
+                      )}
+                      <td>
+                        <span className={statusClass(record[statusKey])}>
+                          <i aria-hidden="true" />
+                          {record[statusKey]}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })
               ) : (
                 <tr>
-                  <td className="onboarding-empty" colSpan={columns.length + 1}>
+                  <td className="onboarding-empty" colSpan={columns.length + 2}>
                     No employee records match your search or filters.
                   </td>
                 </tr>
@@ -549,9 +719,25 @@ export default function OnboardingPage({ onBack, mode = "onboarding" }) {
           form={form}
           onChange={setForm}
           isProbation={isProbation}
-          statuses={statuses}
           onClose={() => setAddOpen(false)}
           onSubmit={addRecord}
+        />
+      )}
+
+      {confirmStatusUpdate && (
+        <ConfirmModal
+          title={
+            isProbation
+              ? "Update probation status?"
+              : "Update onboarding status?"
+          }
+          message={`Change status for ${selectedIds.length} selected ${
+            selectedIds.length === 1 ? "employee" : "employees"
+          } to “${bulkStatus}”?`}
+          confirmLabel="Update Status"
+          confirmTone="primary"
+          onConfirm={applyBulkStatusUpdate}
+          onClose={() => setConfirmStatusUpdate(false)}
         />
       )}
     </div>
@@ -562,7 +748,6 @@ function AddEmployeeModal({
   form,
   onChange,
   isProbation,
-  statuses,
   onClose,
   onSubmit,
 }) {
@@ -645,22 +830,6 @@ function AddEmployeeModal({
             />
           </label>
         )}
-        <label className="ijp-field">
-          <span className="ijp-label">
-            {isProbation ? "Status" : "Onboarding Status"}
-          </span>
-          <select
-            className="ijp-input"
-            value={isProbation ? form.status : form.onboardingStatus}
-            onChange={updateField(isProbation ? "status" : "onboardingStatus")}
-          >
-            {statuses.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-        </label>
       </form>
     </Modal>
   );
@@ -755,23 +924,5 @@ function RecordsFilter({ filters, statuses, isProbation, onApply, onClear, onClo
         </button>
       </div>
     </div>
-  );
-}
-
-function DownloadIcon() {
-  return (
-    <svg
-      width="15"
-      height="15"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 3v12m-5-5 5 5 5-5M4 20h16" />
-    </svg>
   );
 }

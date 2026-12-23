@@ -7,7 +7,6 @@ import { PageBackButton } from "@/components/common/PageBackButton";
 import { PaginationControls } from "@/components/common/PaginationControls";
 import { ROUTES, teamOffboardingRequestPath } from "@/constants/routes";
 import { rowActivationProps } from "@/utils/rowActivation";
-import { OffboardingRowMenu } from "@/features/hrManager/offboarding/OffboardingRowMenu";
 import { offboardingService } from "@/features/offboarding/services/offboardingService";
 import type {
   TeamOffboardingRequest,
@@ -18,7 +17,11 @@ import "@/features/offboarding/pages/OffboardingRequestPage.css";
 import "./TeamOffboarding.css";
 
 const PAGE_SIZE = 10;
-const STATUSES: TeamOffboardingStatus[] = ["Pending", "Approved", "Rejected"];
+const STATUSES: TeamOffboardingStatus[] = [
+  "Offboarded",
+  "Notice Period",
+  "Revoked",
+];
 
 interface Filters {
   startDate: string;
@@ -45,11 +48,31 @@ export function TeamOffboardingStatusPill({
 }: {
   status: TeamOffboardingStatus;
 }) {
+  const modifier = status.toLowerCase().replace(/\s+/g, "-");
   return (
-    <span className={`team-offboarding-status team-offboarding-status--${status.toLowerCase()}`}>
+    <span className={`team-offboarding-status team-offboarding-status--${modifier}`}>
       <i aria-hidden="true" />
       {status}
     </span>
+  );
+}
+
+function TeamOffboardingDeleteIcon() {
+  return (
+    <svg width="27" height="27" viewBox="0 0 27 27" fill="none" aria-hidden="true">
+      <path
+        d="M20.5 0.5H6.5C3.18629 0.5 0.5 3.18629 0.5 6.5V20.5C0.5 23.8137 3.18629 26.5 6.5 26.5H20.5C23.8137 26.5 26.5 23.8137 26.5 20.5V6.5C26.5 3.18629 23.8137 0.5 20.5 0.5Z"
+        fill="white"
+        stroke="#F2DADA"
+      />
+      <path
+        d="M7.5 7.5H19.5M10.5 7.5V5.5H16.5V7.5M8.5 10.5L9.5 21.5H17.5L18.5 10.5M12.5 12.5V19.5M15.5 12.5V19.5"
+        stroke="#C63F4D"
+        strokeWidth="1.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 
@@ -61,6 +84,7 @@ export function TeamOffboardingPage({ tabs }: { tabs: ReactNode }) {
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [draftFilters, setDraftFilters] = useState<Filters>(EMPTY_FILTERS);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<TeamOffboardingRequest | null>(null);
   const [page, setPage] = useState(1);
   const filterRef = useRef<HTMLDivElement>(null);
 
@@ -143,6 +167,13 @@ export function TeamOffboardingPage({ tabs }: { tabs: ReactNode }) {
     setDraftFilters(EMPTY_FILTERS);
     setFilters(EMPTY_FILTERS);
     setPage(1);
+  }
+
+  async function confirmDeleteRequest() {
+    if (!pendingDelete) return;
+    await offboardingService.deleteTeamRequest(pendingDelete.id);
+    setRequests((current) => current.filter((item) => item.id !== pendingDelete.id));
+    setPendingDelete(null);
   }
 
   return (
@@ -293,7 +324,7 @@ export function TeamOffboardingPage({ tabs }: { tabs: ReactNode }) {
                 <th scope="col">Role</th>
                 <th scope="col">Request Date</th>
                 <th scope="col">Proposed Last Day</th>
-                <th scope="col">Status</th>
+                <th scope="col" className="is-center">Status</th>
                 <th scope="col" className="is-center">Action</th>
               </tr>
             </thead>
@@ -312,20 +343,22 @@ export function TeamOffboardingPage({ tabs }: { tabs: ReactNode }) {
                   <td>{request.role}</td>
                   <td>{formatShortDate(request.requestDate)}</td>
                   <td>{formatShortDate(request.proposedLastWorkingDay)}</td>
-                  <td>
+                  <td className="is-center">
                     <TeamOffboardingStatusPill status={request.status} />
                   </td>
                   <td className="is-center">
-                    <OffboardingRowMenu
-                      label={`Actions for ${request.employeeName}`}
-                      items={[
-                        {
-                          key: "view",
-                          label: "View Request",
-                          onSelect: () => openRequest(request),
-                        },
-                      ]}
-                    />
+                    <button
+                      type="button"
+                      className="team-offboarding-delete-btn"
+                      aria-label={`Delete offboarding request for ${request.employeeName}`}
+                      title="Delete request"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setPendingDelete(request);
+                      }}
+                    >
+                      <TeamOffboardingDeleteIcon />
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -350,6 +383,39 @@ export function TeamOffboardingPage({ tabs }: { tabs: ReactNode }) {
           />
         </footer>
       </section>
+
+      {pendingDelete && (
+        <div
+          className="offboarding-confirmation-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setPendingDelete(null);
+          }}
+        >
+          <section
+            className="offboarding-confirmation-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="team-offboarding-delete-title"
+          >
+            <span className="offboarding-confirmation-dialog__icon" aria-hidden="true">
+              <i />
+            </span>
+            <h2 id="team-offboarding-delete-title">Delete offboarding request?</h2>
+            <p>
+              Remove the offboarding record for {pendingDelete.employeeName} (
+              {pendingDelete.employeeId})? This action cannot be undone.
+            </p>
+            <div className="offboarding-confirmation-dialog__actions">
+              <button type="button" onClick={() => setPendingDelete(null)}>
+                Cancel
+              </button>
+              <button type="button" onClick={confirmDeleteRequest}>
+                Delete
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
