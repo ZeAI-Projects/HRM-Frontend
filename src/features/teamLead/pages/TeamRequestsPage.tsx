@@ -22,8 +22,12 @@ import type {
   RequestKind,
 } from "@/features/requests/types/request.types";
 import { formatRequestTime } from "@/features/requests/utils/formatRequestTime";
-import { teamRequestService } from "@/features/teamLead/services/teamRequestService";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { teamRequestService } from "@/features/teamLead/services/teamRequestService";
+import {
+  hasHrManagerViewAccess,
+  isSuperAdmin,
+} from "@/features/authentication/roles";
 import "@/features/teamLead/styles/teamLead.css";
 import "./TeamRequestsPage.css";
 
@@ -51,10 +55,12 @@ interface TeamRequestsPageProps {
   kind: RequestKind;
   mode?: "team-lead" | "hr";
   /**
-   * HR only: "employee" lists employee requests (TL then HR flow),
-   * "team-lead" lists requests raised by Team Leads (HR approval only).
+   * HR/Super Admin only:
+   * - "employee": employee requests (TL then HR flow)
+   * - "team-lead": Team Lead (and HR Executive for HR Manager's HR/TL tab) requests
+   * - "hr": HR Executive & HR Manager requests (Super Admin HR tab)
    */
-  audience?: "employee" | "team-lead";
+  audience?: "employee" | "team-lead" | "hr";
 }
 
 const STATUS_OPTIONS: ApprovalState[] = [
@@ -186,18 +192,108 @@ function DecisionActions({
   );
 }
 
+export function TeamRequestSummaryCards({
+  kind,
+  groupLabel,
+  hrDriven,
+  total,
+  approved,
+  rejected,
+  pending,
+}: {
+  kind: RequestKind;
+  groupLabel: string;
+  hrDriven: boolean;
+  total: number;
+  approved: number;
+  rejected: number;
+  pending: number;
+}) {
+  return (
+    <div
+      className="team-request-summary-grid"
+      aria-label={`${groupLabel} request status`}
+    >
+      <article className="team-request-summary-card card">
+        <span
+          className="request-summary-card__icon team-request-summary-card__icon--total"
+          aria-hidden="true"
+        >
+          <CalendarIcon />
+        </span>
+        <div>
+          <h2>Total Requests</h2>
+          <p>
+            {groupLabel} {kind === "wfh" ? "WFH" : kind} requests
+          </p>
+        </div>
+        <strong className="team-request-summary-card__total">{total}</strong>
+      </article>
+      <article className="team-request-summary-card card">
+        <span
+          className="request-summary-card__icon team-request-summary-card__icon--approved"
+          aria-hidden="true"
+        >
+          <CheckIcon />
+        </span>
+        <div>
+          <h2>Approved</h2>
+          <p>{hrDriven ? "Approved requests" : "Approved by TL"}</p>
+        </div>
+        <strong className="team-request-summary-card__approved">
+          {approved}
+        </strong>
+      </article>
+      <article className="team-request-summary-card card">
+        <span
+          className="request-summary-card__icon team-request-summary-card__icon--rejected"
+          aria-hidden="true"
+        >
+          <CloseIcon />
+        </span>
+        <div>
+          <h2>Rejected</h2>
+          <p>{hrDriven ? "Rejected requests" : "Rejected by TL"}</p>
+        </div>
+        <strong className="team-request-summary-card__rejected">
+          {rejected}
+        </strong>
+      </article>
+      <article className="team-request-summary-card card">
+        <span
+          className="request-summary-card__icon team-request-summary-card__icon--pending"
+          aria-hidden="true"
+        >
+          <ClockIcon />
+        </span>
+        <div>
+          <h2>Pending</h2>
+          <p>{hrDriven ? "Awaiting approval" : "Awaiting for TL action"}</p>
+        </div>
+        <strong className="team-request-summary-card__pending">
+          {pending}
+        </strong>
+      </article>
+    </div>
+  );
+}
+
 export function TeamRequestsPage({
   kind,
   mode = "team-lead",
   audience = "employee",
 }: TeamRequestsPageProps) {
   const isHrMode = mode === "hr";
-  const isHrManager = useCurrentUser().demoRole === "hr-manager";
+  const currentUser = useCurrentUser();
+  const isHrManager = hasHrManagerViewAccess(currentUser.demoRole);
+  const isAdminReadOnly = isSuperAdmin(currentUser.demoRole);
+  const isHrAudience = isHrMode && audience === "hr";
   const isTlAudience = isHrMode && audience === "team-lead";
-  // Plain "Approval" only when there is no TL Approval column (HR approving a TL).
-  const hrLabel = isTlAudience ? "Approval" : "HR Approval";
+  const isSingleReviewAudience = isHrAudience || isTlAudience;
+  // Plain "Approval" only when there is no TL Approval column.
+  const hrLabel = isSingleReviewAudience ? "Approval" : "HR Approval";
   // Does this list show HR's decision column (vs. the TL one)?
-  const showHrColumn = kind !== "permission" || isTlAudience;
+  const showHrColumn = kind !== "permission" || isSingleReviewAudience;
   const navigate = useNavigate();
   const location = useLocation();
   const [requests, setRequests] = useState<EmployeeRequest[]>([]);
@@ -227,12 +323,23 @@ export function TeamRequestsPage({
     try {
       const all = await teamRequestService.getTeamRequests(kind);
       setRequests(
-        all.filter(
-          (request) =>
-            isSingleStageRequest(request) === isTlAudience &&
-            // Only the HR Manager sees (and approves) HR Executive requests.
-            (isHrManager || request.requesterRole !== "hr-executive"),
-        ),
+        all.filter((request) => {
+          if (isHrAudience) {
+            return (
+              request.requesterRole === "hr-executive" ||
+              request.requesterRole === "hr-manager"
+            );
+          }
+          if (isTlAudience) {
+            return (
+              isSingleStageRequest(request) &&
+              request.requesterRole !== "hr-manager" &&
+              // Only the HR Manager / Super Admin sees HR Executive requests in HR/TL.
+              (isHrManager || request.requesterRole !== "hr-executive")
+            );
+          }
+          return !isSingleStageRequest(request);
+        }),
       );
     } catch (loadError) {
       setError(
@@ -243,7 +350,7 @@ export function TeamRequestsPage({
     } finally {
       setLoading(false);
     }
-  }, [isHrManager, isTlAudience, kind]);
+  }, [isHrAudience, isHrManager, isTlAudience, kind]);
 
   useEffect(() => {
     void loadRequests();
@@ -270,7 +377,7 @@ export function TeamRequestsPage({
         appliedLeaveTypeFilter === "all" ||
         request.leaveType === appliedLeaveTypeFilter;
       const matchesTeamLead =
-        isTlAudience ||
+        isSingleReviewAudience ||
         appliedTeamLeadFilter === "all" ||
         request.teamLeadApproval === appliedTeamLeadFilter;
       const matchesHr =
@@ -292,7 +399,7 @@ export function TeamRequestsPage({
     appliedLeaveTypeFilter,
     appliedStartDateFilter,
     appliedTeamLeadFilter,
-    isTlAudience,
+    isSingleReviewAudience,
     kind,
     requests,
     search,
@@ -328,9 +435,15 @@ export function TeamRequestsPage({
   const details = TEAM_PAGE_DETAILS[kind];
   const hrDriven = isHrMode && showHrColumn;
   const approvalField = hrDriven ? "hrApproval" : "teamLeadApproval";
-  const groupLabel = isHrManager
-    ? isTlAudience ? "HR/TL" : "Employee"
-    : isTlAudience ? "Team Lead" : "Team";
+  const groupLabel = isHrAudience
+    ? "HR"
+    : isHrManager
+      ? isTlAudience
+        ? "HR/TL"
+        : "Employee"
+      : isTlAudience
+        ? "Team Lead"
+        : "Team";
   const panelTitle =
     groupLabel === "Team" ? details.title : `${groupLabel} ${details.title}`;
   const pendingCount = requests.filter(
@@ -442,74 +555,15 @@ export function TeamRequestsPage({
 
   return (
     <section className={`team-requests team-requests--${kind}`}>
-      <div
-        className="team-request-summary-grid"
-        aria-label="Team request status"
-      >
-        <article className="team-request-summary-card card">
-          <span
-            className="request-summary-card__icon team-request-summary-card__icon--total"
-            aria-hidden="true"
-          >
-            <CalendarIcon />
-          </span>
-          <div>
-            <h2>Total Requests</h2>
-            <p>
-              {groupLabel}{" "}
-              {kind === "wfh" ? "WFH" : kind} requests
-            </p>
-          </div>
-          <strong className="team-request-summary-card__total">
-            {requests.length}
-          </strong>
-        </article>
-        <article className="team-request-summary-card card">
-          <span
-            className="request-summary-card__icon team-request-summary-card__icon--approved"
-            aria-hidden="true"
-          >
-            <CheckIcon />
-          </span>
-          <div>
-            <h2>Approved</h2>
-            <p>{hrDriven ? "Approved requests" : "Approved by TL"}</p>
-          </div>
-          <strong className="team-request-summary-card__approved">
-            {approvedCount}
-          </strong>
-        </article>
-        <article className="team-request-summary-card card">
-          <span
-            className="request-summary-card__icon team-request-summary-card__icon--rejected"
-            aria-hidden="true"
-          >
-            <CloseIcon />
-          </span>
-          <div>
-            <h2>Rejected</h2>
-            <p>{hrDriven ? "Rejected requests" : "Rejected by TL"}</p>
-          </div>
-          <strong className="team-request-summary-card__rejected">
-            {rejectedCount}
-          </strong>
-        </article>
-        <article className="team-request-summary-card card">
-          <span
-            className="request-summary-card__icon team-request-summary-card__icon--pending"
-            aria-hidden="true"
-          >
-            <ClockIcon />
-          </span>
-          <div>
-            <h2>Pending</h2>
-            <p>{hrDriven ? "Awaiting approval" : "Awaiting for TL action"}</p>
-          </div>
-          <strong className="team-request-summary-card__pending">
-            {pendingCount}
-          </strong>
-        </article>
-      </div>
+      <TeamRequestSummaryCards
+        kind={kind}
+        groupLabel={groupLabel}
+        hrDriven={hrDriven}
+        total={requests.length}
+        approved={approvedCount}
+        rejected={rejectedCount}
+        pending={pendingCount}
+      />
 
       <section className="requests-panel card" aria-label={panelTitle}>
         <div className="requests-panel__heading">
@@ -652,10 +706,10 @@ export function TeamRequestsPage({
                         {sortHeader("Duration", "hours")}
                       </>
                     )}
-                    {!isTlAudience &&
+                    {!isSingleReviewAudience &&
                       sortHeader("TL Approval", "teamLeadApproval")}
                     {showHrColumn && sortHeader(hrLabel, "hrApproval")}
-                    <th>Action</th>
+                    {!isAdminReadOnly && <th>Action</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -713,7 +767,7 @@ export function TeamRequestsPage({
                             <td>{request.hours ?? "—"} h</td>
                           </>
                         )}
-                        {!isTlAudience && (
+                        {!isSingleReviewAudience && (
                           <td>
                             <StatusPill state={request.teamLeadApproval} />
                           </td>
@@ -725,16 +779,18 @@ export function TeamRequestsPage({
                             </td>
                           </>
                         )}
-                        <td>
-                          <DecisionActions
-                            request={request}
-                            mode={mode}
-                            disabled={updatingRequestId !== null}
-                            onDecision={(selected, decision) =>
-                              void updateApproval(selected, decision)
-                            }
-                          />
-                        </td>
+                        {!isAdminReadOnly && (
+                          <td>
+                            <DecisionActions
+                              request={request}
+                              mode={mode}
+                              disabled={updatingRequestId !== null}
+                              onDecision={(selected, decision) =>
+                                void updateApproval(selected, decision)
+                              }
+                            />
+                          </td>
+                        )}
                       </tr>
                     );
                   })}
@@ -811,7 +867,7 @@ export function TeamRequestsPage({
                   </select>
                 </label>
               )}
-              {!isTlAudience && (
+              {!isSingleReviewAudience && (
                 <label>
                   <span>TL Approval</span>
                   <select
@@ -835,7 +891,7 @@ export function TeamRequestsPage({
                     onChange={(event) => setHrFilter(event.target.value)}
                   >
                     <option value="all">Select</option>
-                    {(isTlAudience ? teamLeadStatusOptions : STATUS_OPTIONS).map((status) => (
+                    {(isSingleReviewAudience ? teamLeadStatusOptions : STATUS_OPTIONS).map((status) => (
                       <option key={status} value={status}>
                         {status}
                       </option>

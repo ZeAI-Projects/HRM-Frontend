@@ -3,6 +3,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { CheckIcon } from "@/assets/icons";
 import { PageBackButton } from "@/components/common/PageBackButton";
 import { ROUTES } from "@/constants/routes";
+import { isSuperAdmin } from "@/features/authentication/roles";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import {
   OffboardingTabs,
   type OffboardingTab,
@@ -19,6 +21,8 @@ import "./TeamOffboarding.css";
 /** HR Manager: view one team member's offboarding request details. */
 export function TeamOffboardingRequestPage() {
   const navigate = useNavigate();
+  const user = useCurrentUser();
+  const isAdminReadOnly = isSuperAdmin(user.demoRole);
   const { requestId = "" } = useParams();
   // undefined = still loading, null = not found.
   const [request, setRequest] = useState<TeamOffboardingRequest | null | undefined>(
@@ -56,7 +60,9 @@ export function TeamOffboardingRequestPage() {
         </div>
       </header>
 
-      <OffboardingTabs active="team" onChange={handleTabChange} />
+      {!isAdminReadOnly && (
+        <OffboardingTabs active="team" onChange={handleTabChange} />
+      )}
 
       {request === undefined && (
         <p className="team-offboarding__empty">Loading request…</p>

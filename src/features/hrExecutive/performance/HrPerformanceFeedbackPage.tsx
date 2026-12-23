@@ -83,6 +83,10 @@ const HR_TEAM_LEAD_MEMBERS = [
   ["Divya Menon", "ZeAI023"],
 ] as const;
 
+const HR_MANAGER_MEMBERS = [["Gray Williams", "ZeAI004"]] as const;
+
+const HR_MANAGER_IDS: string[] = HR_MANAGER_MEMBERS.map(([, id]) => id);
+
 const HR_EXECUTIVE_MEMBERS = [
   ["Priya Nair", "ZeAI003"],
   ["Kiran Shah", "ZeAI031"],
@@ -331,18 +335,22 @@ function HrTeamLeadFeedbackModal({
   onClose,
   onSubmit,
   categories = HR_SCORE_CATEGORIES,
+  readOnly = false,
+  entryHeading = "HR Feedback Entry",
 }: {
   categories?: readonly ScoreCategory[];
   record: PerformanceFeedbackRecord;
   reviewer: { name: string; id: string };
   onClose: () => void;
   onSubmit: (details: PerformanceFeedbackDetails) => void;
+  readOnly?: boolean;
+  entryHeading?: string;
 }) {
   const [scores, setScores] = useState<Record<string, string>>({});
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
   const status = record.hr.status;
-  const canSubmit = status === "Pending";
+  const canSubmit = !readOnly && status === "Pending";
   const completed = record.hr.status === "Completed";
   const pendingText = canSubmit
     ? "Pending HR Entry"
@@ -448,7 +456,7 @@ function HrTeamLeadFeedbackModal({
 
           {canSubmit ? (
             <>
-              <h3>HR Feedback Entry</h3>
+              <h3>{entryHeading}</h3>
               <section className="hr-lead-entry">
                 <div className="hr-lead-entry__by">
                   <span>Feedback by</span>
@@ -559,19 +567,21 @@ function HrEmployeeFeedbackModal({
   record,
   reviewer,
   isTeamEntry,
+  readOnly = false,
   onClose,
   onSubmit,
 }: {
   record: PerformanceFeedbackRecord;
   reviewer: string;
   isTeamEntry: boolean;
+  readOnly?: boolean;
   onClose: () => void;
   onSubmit: (details: PerformanceFeedbackDetails) => void;
 }) {
   const [hrScore, setHrScore] = useState("");
   const [hrDescription, setHrDescription] = useState("");
   const [hrError, setHrError] = useState<string | null>(null);
-  const canSubmitHr = isTeamEntry && record.hr.status === "Pending";
+  const canSubmitHr = !readOnly && isTeamEntry && record.hr.status === "Pending";
 
   const overallStatus = getOverallReviewStatus(record);
   const allReviewsCompleted =
@@ -782,19 +792,25 @@ export function HrPerformanceFeedbackPage() {
   const user = useAppSelector((state) => state.auth.session.user);
   const backRoute = getDashboardRouteForRole(user.demoRole);
   const tabParam = searchParams.get("tab");
+  const isAdmin = user.demoRole === "super-admin";
   const isManager = user.demoRole === "hr-manager";
-  const activeGrid: "feedback" | "team" | "tl" | "hre" =
+  const activeGrid: "feedback" | "team" | "tl" | "hre" | "hrm" =
     tabParam === "team"
       ? "team"
       : tabParam === "tl"
         ? "tl"
-        : tabParam === "hre" && isManager
+        : tabParam === "hre" && (isManager || isAdmin)
           ? "hre"
-          : "feedback";
+          : (tabParam === "hrm" || !tabParam) && isAdmin
+            ? "hrm"
+            : isAdmin
+              ? "hrm"
+              : "feedback";
   const isTlGrid = activeGrid === "tl";
   const isHreGrid = activeGrid === "hre";
+  const isHrmGrid = activeGrid === "hrm";
   // Grids with no Team Lead review stage.
-  const hidesTlReview = isTlGrid || isHreGrid;
+  const hidesTlReview = isTlGrid || isHreGrid || isHrmGrid;
   const isTeamGrid = activeGrid !== "feedback";
   const isFeedbackGrid = activeGrid === "feedback";
 
@@ -837,18 +853,22 @@ export function HrPerformanceFeedbackPage() {
     if (!isTeamGrid) return PERFORMANCE_FEEDBACK_RECORDS;
     return PERFORMANCE_FEEDBACK_RECORDS.slice(0, REVIEW_MONTHS.length).map(
       (record, index) => {
-        const roster = isHreGrid
-          ? HR_EXECUTIVE_MEMBERS
-          : isTlGrid
-            ? HR_TEAM_LEAD_MEMBERS
-            : HR_TEAM_MEMBERS;
+        const roster = isHrmGrid
+          ? HR_MANAGER_MEMBERS
+          : isHreGrid
+            ? HR_EXECUTIVE_MEMBERS
+            : isTlGrid
+              ? HR_TEAM_LEAD_MEMBERS
+              : HR_TEAM_MEMBERS;
         const member = roster[index % roster.length];
         return {
           ...record,
           employeeName: member[0],
           employeeId: member[1],
           month: REVIEW_MONTHS[index],
-          ...(HR_TEAM_LEAD_IDS.includes(member[1]) || HR_EXECUTIVE_IDS.includes(member[1])
+          ...(HR_TEAM_LEAD_IDS.includes(member[1]) ||
+          HR_EXECUTIVE_IDS.includes(member[1]) ||
+          HR_MANAGER_IDS.includes(member[1])
             ? {
                 teamLead: {
                   status: "Completed" as const,
@@ -864,7 +884,7 @@ export function HrPerformanceFeedbackPage() {
         };
       },
     );
-  }, [isTeamGrid, isTlGrid, isHreGrid]);
+  }, [isTeamGrid, isTlGrid, isHreGrid, isHrmGrid]);
 
   const sourceRecords = useMemo(() => {
     if (!isTeamGrid) return baseRecords;
@@ -974,6 +994,14 @@ export function HrPerformanceFeedbackPage() {
     />
   );
 
+  const nextPendingHrManagerRecord = useMemo(
+    () =>
+      isHrmGrid
+        ? sourceRecords.find((record) => record.hr.status === "Pending") ?? null
+        : null,
+    [isHrmGrid, sourceRecords],
+  );
+
   return (
     <div className="performance-page tl-perf">
       <header className="performance-heading">
@@ -982,12 +1010,24 @@ export function HrPerformanceFeedbackPage() {
           <h1>Performance Management</h1>
           <p>Employee Performance Reviews &amp; Monthly Feedback</p>
         </div>
+        {isAdmin && isHrmGrid && nextPendingHrManagerRecord && (
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => setSelected(nextPendingHrManagerRecord)}
+          >
+            Create Feedback
+          </button>
+        )}
       </header>
       <PerformanceTabs
-        mine="My Performance"
+        mine={isAdmin ? undefined : "My Performance"}
         team="Team Performance"
         extra={[
-          ...(isManager ? [{ key: "hre", label: "HR Executive Performance" }] : []),
+          ...(isAdmin ? [{ key: "hrm", label: "HR Manager Performance" }] : []),
+          ...(isManager || isAdmin
+            ? [{ key: "hre", label: "HR Executive Performance" }]
+            : []),
           { key: "tl", label: "Team Lead Performance" },
         ]}
       />
@@ -1017,22 +1057,26 @@ export function HrPerformanceFeedbackPage() {
         <div className="performance-grid-card__head">
           <div>
             <h2>
-              {isHreGrid
-                ? "HR Executive Feedback"
-                : isTlGrid
-                ? "Team Lead Feedback"
-                : isTeamGrid
-                  ? "Team Feedback"
-                  : "My Feedback"}
+              {isHrmGrid
+                ? "HR Manager Feedback"
+                : isHreGrid
+                  ? "HR Executive Feedback"
+                  : isTlGrid
+                    ? "Team Lead Feedback"
+                    : isTeamGrid
+                      ? "Team Feedback"
+                      : "My Feedback"}
             </h2>
             <p>
-              {isHreGrid
-                ? "10 requests per page · Monthly feedback reviews of HR executives"
-                : isTlGrid
-                ? "10 requests per page · Monthly feedback reviews of team leads"
-                : isTeamGrid
-                  ? "10 requests per page · Historical monthly feedback reviews"
-                  : "10 reviews per page · My historical monthly feedback reviews"}
+              {isHrmGrid
+                ? "10 requests per page · Monthly feedback reviews for HR Manager"
+                : isHreGrid
+                  ? "10 requests per page · Monthly feedback reviews of HR executives"
+                  : isTlGrid
+                    ? "10 requests per page · Monthly feedback reviews of team leads"
+                    : isTeamGrid
+                      ? "10 requests per page · Historical monthly feedback reviews"
+                      : "10 reviews per page · My historical monthly feedback reviews"}
             </p>
           </div>
           <div className="performance-grid-actions">
@@ -1123,7 +1167,7 @@ export function HrPerformanceFeedbackPage() {
                   </label>
                   )}
                   <label>
-                    <span>{isHreGrid ? "Approval" : "HR Feedback"}</span>
+                    <span>{isHreGrid || isHrmGrid ? "Approval" : "HR Feedback"}</span>
                     <select
                       value={draftHrFilter}
                       onChange={(event) => setDraftHrFilter(event.target.value)}
@@ -1154,7 +1198,7 @@ export function HrPerformanceFeedbackPage() {
                 ) : (
                   <>
                     {!hidesTlReview && renderSortHeader("TL Feedback", "teamLead")}
-                    {renderSortHeader(isHreGrid ? "Approval" : "HR Feedback", "hr")}
+                    {renderSortHeader(isHreGrid || isHrmGrid ? "Approval" : "HR Feedback", "hr")}
                   </>
                 )}
                 <th>Action</th>
@@ -1253,15 +1297,19 @@ export function HrPerformanceFeedbackPage() {
             onClose={() => setSelected(null)}
           />
         ) : HR_TEAM_LEAD_IDS.includes(selected.employeeId) ||
-          HR_EXECUTIVE_IDS.includes(selected.employeeId) ? (
+          HR_EXECUTIVE_IDS.includes(selected.employeeId) ||
+          HR_MANAGER_IDS.includes(selected.employeeId) ? (
           <HrTeamLeadFeedbackModal
             categories={
-              HR_EXECUTIVE_IDS.includes(selected.employeeId)
+              HR_EXECUTIVE_IDS.includes(selected.employeeId) ||
+              HR_MANAGER_IDS.includes(selected.employeeId)
                 ? HR_MY_SCORE_CATEGORIES
                 : HR_SCORE_CATEGORIES
             }
             record={selected}
             reviewer={user}
+            readOnly={isAdmin && !HR_MANAGER_IDS.includes(selected.employeeId)}
+            entryHeading={isAdmin ? "Admin Feedback Entry" : "HR Feedback Entry"}
             onClose={() => setSelected(null)}
             onSubmit={submitHrFeedback}
           />
@@ -1270,6 +1318,7 @@ export function HrPerformanceFeedbackPage() {
             record={selected}
             reviewer={user.name}
             isTeamEntry
+            readOnly={isAdmin}
             onClose={() => setSelected(null)}
             onSubmit={submitHrFeedback}
           />

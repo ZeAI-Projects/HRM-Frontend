@@ -18,6 +18,7 @@ import { signOutSession } from "@/features/authentication/authSlice";
 import {
   getDashboardRouteForRole,
   hasConfigurationAccess,
+  hasHrManagerViewAccess,
   hasHrWorkspace,
 } from "@/features/authentication/roles";
 import {
@@ -112,7 +113,8 @@ export function AppLayout() {
   const isTeamLead = user.demoRole === "team-lead";
   const isEmployee = (user.demoRole ?? "employee") === "employee";
   const isHrRole = hasHrWorkspace(user.demoRole);
-  const canConfigure = hasConfigurationAccess(user.demoRole);
+  const canViewManagerMenus = hasHrManagerViewAccess(user.demoRole);
+  const canManageConfigurations = hasConfigurationAccess(user.demoRole);
   const notifications = isTeamLead ? tlNotifications : employeeNotifications;
 
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -161,7 +163,7 @@ export function AppLayout() {
     location.pathname === ROUTES.ROOT;
 
   const navGroups = NAV_GROUPS.map((group) => {
-    if (!canConfigure) return group;
+    if (!canViewManagerMenus) return group;
 
     if (group.id === "recruitment") {
       return {
@@ -175,6 +177,7 @@ export function AppLayout() {
     }
 
     if (group.id === "general") {
+      if (!canManageConfigurations) return group;
       return {
         ...group,
         items: [

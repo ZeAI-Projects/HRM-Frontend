@@ -96,7 +96,7 @@ export function TeamDirectoryFilterPopover({
           {projectsOpen && (
             <div className="tl-dir-project-checklist">
               <div className="tl-dir-project-checklist__items">
-                {TEAM_PROJECTS.map((project) => (
+                {[...TEAM_PROJECTS, "Human Resource"].map((project) => (
                   <label key={project} className="tl-dir-project-option">
                     <input
                       type="checkbox"

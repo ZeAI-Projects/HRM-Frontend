@@ -62,6 +62,8 @@ export default function JobReferralsPage({
   onBack,
   canManage = false,
   canPublish = false,
+  canViewManagement = false,
+  readOnly = false,
 }) {
   const [tab, setTab] = useState("jobs");
   const [referrals, setReferrals] = useState(MOCK_REFERRALS);
@@ -75,8 +77,10 @@ export default function JobReferralsPage({
   const [view, setView] = useState({ type: "list" });
   const [removal, setRemoval] = useState(null);
   const [jobsVersion, setJobsVersion] = useState(0);
-  // Referral Management is for the HR Manager only.
-  const isManagement = canManage && canPublish && tab === "management";
+  // Referral Management is visible to HR Manager and read-only Super Admin.
+  const showManagement = canManage && (canPublish || canViewManagement);
+  const effectiveTab = readOnly && tab === "referrals" ? "jobs" : tab;
+  const isManagement = showManagement && effectiveTab === "management";
 
   const myReferralRows = useMemo(
     () =>
@@ -95,13 +99,13 @@ export default function JobReferralsPage({
   );
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const jobsSource = useMemo(() => [...MOCK_REFERRAL_JOBS], [jobsVersion]);
-  const source = tab === "jobs" ? jobsSource : myReferralRows;
+  const source = effectiveTab === "jobs" ? jobsSource : myReferralRows;
 
   const rows = useMemo(() => {
     const query = search.trim().toLowerCase();
     const filtered = source.filter((row) => {
       const values =
-        tab === "jobs"
+        effectiveTab === "jobs"
           ? [row.title, row.role, row.location]
           : [
               row.candidateEmail,
@@ -117,7 +121,7 @@ export default function JobReferralsPage({
             .toLowerCase()
             .includes(query),
         );
-      const date = tab === "jobs" ? row.expiresAt : row.submittedAt;
+      const date = effectiveTab === "jobs" ? row.expiresAt : row.submittedAt;
       return (
         matchesSearch &&
         (!filters.startDate || date >= filters.startDate) &&
@@ -140,7 +144,7 @@ export default function JobReferralsPage({
     }
 
     return filtered;
-  }, [filters, search, sort, source, tab]);
+  }, [effectiveTab, filters, search, sort, source]);
 
   if (canPublish && view.type !== "list") {
     return (
@@ -244,8 +248,8 @@ export default function JobReferralsPage({
         <button
           type="button"
           role="tab"
-          aria-selected={tab === "jobs"}
-          className={`ijp-tab${tab === "jobs" ? " is-active" : ""}`}
+          aria-selected={effectiveTab === "jobs"}
+          className={`ijp-tab${effectiveTab === "jobs" ? " is-active" : ""}`}
           onClick={() => {
             setTab("jobs");
             setFilterOpen(false);
@@ -254,20 +258,22 @@ export default function JobReferralsPage({
         >
           Jobs Available
         </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "referrals"}
-          className={`ijp-tab${tab === "referrals" ? " is-active" : ""}`}
-          onClick={() => {
-            setTab("referrals");
-            setFilterOpen(false);
-            setPage(1);
-          }}
-        >
-          My Referrals
-        </button>
-        {canManage && canPublish && (
+        {!readOnly && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={effectiveTab === "referrals"}
+            className={`ijp-tab${effectiveTab === "referrals" ? " is-active" : ""}`}
+            onClick={() => {
+              setTab("referrals");
+              setFilterOpen(false);
+              setPage(1);
+            }}
+          >
+            My Referrals
+          </button>
+        )}
+        {showManagement && (
           <button
             type="button"
             role="tab"
@@ -283,7 +289,7 @@ export default function JobReferralsPage({
         )}
       </div>
 
-      {isManagement && <ReferralManagementTab canDecide={canPublish} />}
+      {isManagement && <ReferralManagementTab canDecide={canPublish && !readOnly} />}
 
       {!isManagement && (
       <section className="ijp-card">
@@ -461,15 +467,17 @@ export default function JobReferralsPage({
                             >
                               View Details
                             </button>
-                            <button
-                              type="button"
-                              className="ijp-btn ijp-btn--primary ijp-btn--sm"
-                              onClick={() =>
-                                setModal({ type: "refer", job: row })
-                              }
-                            >
-                              {canPublish ? "Refer" : "Refer Now"}
-                            </button>
+                            {!readOnly && (
+                              <button
+                                type="button"
+                                className="ijp-btn ijp-btn--primary ijp-btn--sm"
+                                onClick={() =>
+                                  setModal({ type: "refer", job: row })
+                                }
+                              >
+                                {canPublish ? "Refer" : "Refer Now"}
+                              </button>
+                            )}
                           </>
                         ) : (
                           <button
@@ -505,7 +513,7 @@ export default function JobReferralsPage({
         <IjpJobDetailsModal
           job={getIjpJobDetails(modal.job)}
           onClose={() => setModal(null)}
-          onApply={() => setModal({ type: "refer", job: modal.job })}
+          onApply={readOnly ? undefined : () => setModal({ type: "refer", job: modal.job })}
           onEdit={
             canPublish
               ? () => {

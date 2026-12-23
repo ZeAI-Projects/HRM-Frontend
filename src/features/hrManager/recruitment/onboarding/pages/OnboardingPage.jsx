@@ -183,7 +183,11 @@ function statusClass(status) {
   return "onboarding-status onboarding-status--pending";
 }
 
-export default function OnboardingPage({ onBack, mode = "onboarding" }) {
+export default function OnboardingPage({
+  onBack,
+  mode = "onboarding",
+  readOnly = false,
+}) {
   const navigate = useNavigate();
   const isProbation = mode === "probation";
   const statusKey = isProbation ? "status" : "onboardingStatus";
@@ -457,43 +461,45 @@ export default function OnboardingPage({ onBack, mode = "onboarding" }) {
               : "Track new hire onboarding status and employee profile completion."}
           </p>
         </div>
-        <div className="onboarding-actions">
-          <button
-            type="button"
-            className="ijp-btn ijp-btn--primary onboarding-action-button"
-            onClick={() => {
-              setError("");
-              setAddOpen(true);
-            }}
-          >
-            <PlusIcon width={16} height={16} />
-            Add
-          </button>
-          <button
-            type="button"
-            className="ijp-btn ijp-btn--soft onboarding-action-button"
-            onClick={() => uploadRef.current?.click()}
-          >
-            <UploadIcon width={16} height={16} />
-            Upload
-          </button>
-          <button
-            type="button"
-            className="ijp-btn ijp-btn--soft onboarding-action-button"
-            onClick={exportRecords}
-          >
-            <ExportIcon />
-            Export
-          </button>
-          <input
-            ref={uploadRef}
-            type="file"
-            accept=".csv,text/csv"
-            className="onboarding-file-input"
-            aria-label={`Upload ${isProbation ? "probation" : "onboarding"} CSV`}
-            onChange={handleUpload}
-          />
-        </div>
+        {!readOnly && (
+          <div className="onboarding-actions">
+            <button
+              type="button"
+              className="ijp-btn ijp-btn--primary onboarding-action-button"
+              onClick={() => {
+                setError("");
+                setAddOpen(true);
+              }}
+            >
+              <PlusIcon width={16} height={16} />
+              Add
+            </button>
+            <button
+              type="button"
+              className="ijp-btn ijp-btn--soft onboarding-action-button"
+              onClick={() => uploadRef.current?.click()}
+            >
+              <UploadIcon width={16} height={16} />
+              Upload
+            </button>
+            <button
+              type="button"
+              className="ijp-btn ijp-btn--soft onboarding-action-button"
+              onClick={exportRecords}
+            >
+              <ExportIcon />
+              Export
+            </button>
+            <input
+              ref={uploadRef}
+              type="file"
+              accept=".csv,text/csv"
+              className="onboarding-file-input"
+              aria-label={`Upload ${isProbation ? "probation" : "onboarding"} CSV`}
+              onChange={handleUpload}
+            />
+          </div>
+        )}
       </header>
 
       <section
@@ -584,7 +590,7 @@ export default function OnboardingPage({ onBack, mode = "onboarding" }) {
           </div>
         )}
 
-        {selectedIds.length > 0 && (
+        {!readOnly && selectedIds.length > 0 && (
           <div className="onboarding-bulk-bar" role="region" aria-label="Bulk status update">
             <div className="onboarding-bulk-bar__info">
               <strong>{selectedIds.length} selected</strong>
@@ -633,20 +639,22 @@ export default function OnboardingPage({ onBack, mode = "onboarding" }) {
           >
             <thead>
               <tr>
-                <th className="onboarding-col-check">
-                  <input
-                    type="checkbox"
-                    className="onboarding-checkbox"
-                    checked={allVisibleSelected}
-                    ref={(el) => {
-                      if (el) {
-                        el.indeterminate = someVisibleSelected && !allVisibleSelected;
-                      }
-                    }}
-                    onChange={toggleSelectAllVisible}
-                    aria-label="Select all visible records"
-                  />
-                </th>
+                {!readOnly && (
+                  <th className="onboarding-col-check">
+                    <input
+                      type="checkbox"
+                      className="onboarding-checkbox"
+                      checked={allVisibleSelected}
+                      ref={(el) => {
+                        if (el) {
+                          el.indeterminate = someVisibleSelected && !allVisibleSelected;
+                        }
+                      }}
+                      onChange={toggleSelectAllVisible}
+                      aria-label="Select all visible records"
+                    />
+                  </th>
+                )}
                 {columns.map((column) => (
                   <th
                     key={column.key}
@@ -676,11 +684,13 @@ export default function OnboardingPage({ onBack, mode = "onboarding" }) {
             <tbody>
               {visibleRecords.length ? (
                 visibleRecords.map((record) => {
-                  const isSelected = selectedIdSet.has(record.id);
-                  const rowActivation = rowActivationProps(
-                    () => toggleSelectRecord(record.id),
-                    `Select ${record.employeeName}`,
-                  );
+                  const isSelected = !readOnly && selectedIdSet.has(record.id);
+                  const rowActivation = readOnly
+                    ? {}
+                    : rowActivationProps(
+                        () => toggleSelectRecord(record.id),
+                        `Select ${record.employeeName}`,
+                      );
                   return (
                     <tr
                       key={record.id}
@@ -689,15 +699,17 @@ export default function OnboardingPage({ onBack, mode = "onboarding" }) {
                         .filter(Boolean)
                         .join(" ")}
                     >
-                      <td className="onboarding-col-check">
-                        <input
-                          type="checkbox"
-                          className="onboarding-checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleSelectRecord(record.id)}
-                          aria-label={`Select ${record.employeeName}`}
-                        />
-                      </td>
+                      {!readOnly && (
+                        <td className="onboarding-col-check">
+                          <input
+                            type="checkbox"
+                            className="onboarding-checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleSelectRecord(record.id)}
+                            aria-label={`Select ${record.employeeName}`}
+                          />
+                        </td>
+                      )}
                       <td className="onboarding-id" title={record.employeeId}>{record.employeeId}</td>
                       <td>
                         {!isProbation ? (

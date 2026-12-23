@@ -40,7 +40,12 @@ const COPY = {
 };
 
 /** Shift + Holiday configuration (HR Manager). `initialTab` lets two routes share this page. */
-export default function ConfigurationPage({ initialTab = "shift", onBack, onTabChange }) {
+export default function ConfigurationPage({
+  initialTab = "shift",
+  onBack,
+  onTabChange,
+  readOnly = false,
+}) {
   const [tab, setTab] = useState(initialTab);
   const [view, setView] = useState("list"); // "list" | "add" | "edit"
   const [editingRecord, setEditingRecord] = useState(null);
@@ -161,7 +166,7 @@ export default function ConfigurationPage({ initialTab = "shift", onBack, onTabC
     });
   }
 
-  if (view === "add" || view === "edit") {
+  if (!readOnly && (view === "add" || view === "edit")) {
     const initialRecord = view === "edit" ? editingRecord : null;
     return tab === "holiday" ? (
       <AddHolidayPage
@@ -232,37 +237,39 @@ export default function ConfigurationPage({ initialTab = "shift", onBack, onTabC
           ))}
         </div>
 
-        <div className="config-actions">
-          <button
-            type="button"
-            className="config-btn config-btn--primary config-btn--add"
-            onClick={() => {
-              setNotice(null);
-              setEditingRecord(null);
-              setView("add");
-            }}
-          >
-            <PlusIcon aria-hidden="true" /> Add
-          </button>
-          {tab === "holiday" && (
-            <>
-              <button type="button" className="config-btn config-btn--soft" onClick={() => fileInput.current?.click()}>
-                <UploadTrayIcon aria-hidden="true" /> Upload
-              </button>
-              <button type="button" className="config-btn config-btn--soft" onClick={exportCsv}>
-                <DownloadTrayIcon aria-hidden="true" /> Export
-              </button>
-              <input
-                ref={fileInput}
-                type="file"
-                accept=".csv,text/csv"
-                hidden
-                aria-label="Upload holidays CSV"
-                onChange={importCsv}
-              />
-            </>
-          )}
-        </div>
+        {!readOnly && (
+          <div className="config-actions">
+            <button
+              type="button"
+              className="config-btn config-btn--primary config-btn--add"
+              onClick={() => {
+                setNotice(null);
+                setEditingRecord(null);
+                setView("add");
+              }}
+            >
+              <PlusIcon aria-hidden="true" /> Add
+            </button>
+            {tab === "holiday" && (
+              <>
+                <button type="button" className="config-btn config-btn--soft" onClick={() => fileInput.current?.click()}>
+                  <UploadTrayIcon aria-hidden="true" /> Upload
+                </button>
+                <button type="button" className="config-btn config-btn--soft" onClick={exportCsv}>
+                  <DownloadTrayIcon aria-hidden="true" /> Export
+                </button>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept=".csv,text/csv"
+                  hidden
+                  aria-label="Upload holidays CSV"
+                  onChange={importCsv}
+                />
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {notice && (
@@ -303,21 +310,29 @@ export default function ConfigurationPage({ initialTab = "shift", onBack, onTabC
             onYearChange={setYear}
             searchTerm={searchTerm}
             onSearchChange={setSearchTerm}
-            onSelectHoliday={(holiday) => {
-              setNotice(null);
-              setEditingRecord(holiday);
-              setView("edit");
-            }}
+            onSelectHoliday={
+              readOnly
+                ? undefined
+                : (holiday) => {
+                    setNotice(null);
+                    setEditingRecord(holiday);
+                    setView("edit");
+                  }
+            }
           />
         ) : (
           <ShiftTable
             shifts={shifts}
-            onToggleStatus={toggleShiftStatus}
-            onSelectShift={(shift) => {
-              setNotice(null);
-              setEditingRecord(shift);
-              setView("edit");
-            }}
+            onToggleStatus={readOnly ? undefined : toggleShiftStatus}
+            onSelectShift={
+              readOnly
+                ? undefined
+                : (shift) => {
+                    setNotice(null);
+                    setEditingRecord(shift);
+                    setView("edit");
+                  }
+            }
           />
         )}
       </div>

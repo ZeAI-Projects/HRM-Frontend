@@ -10,7 +10,11 @@ import { PaginationControls } from "@/components/common/PaginationControls";
 import { DEFAULT_EMPLOYEE } from "@/constants/app";
 import { ROUTES } from "@/constants/routes";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { hasHrWorkspace } from "@/features/authentication/roles";
+import {
+  hasHrManagerViewAccess,
+  hasHrWorkspace,
+  isSuperAdmin,
+} from "@/features/authentication/roles";
 import {
   getHrApprovalLabel,
   getTeamLeadOwnRequestHrApproval,
@@ -24,7 +28,10 @@ import type {
 } from "@/features/requests/types/request.types";
 import { PERMISSION_SUMMARY } from "@/features/requests/mockData";
 import { filterPermissionRequests } from "@/features/requests/permissionGridUtils";
-import { TeamRequestsPage } from "@/features/teamLead/pages/TeamRequestsPage";
+import {
+  TeamRequestsPage,
+  TeamRequestSummaryCards,
+} from "@/features/teamLead/pages/TeamRequestsPage";
 import { isDatePickerCalendarTarget } from "@/utils/datePicker";
 import {
   compareNumberValues,
@@ -49,8 +56,8 @@ interface RequestsPageProps {
 const PAGE_SIZE = 10;
 const REQUEST_APPROVAL_ORDER = ["Not sent", "Pending", "Approved", "Rejected"];
 
-/** "my" = own requests, "team-lead" = requests raised by TLs (HR only), "team" = employee requests. */
-type RequestView = "my" | "team-lead" | "team";
+/** "my" = own requests, "hr" = HR requests (Super Admin only), "team-lead" = TL/HR requests, "team" = employee requests. */
+type RequestView = "my" | "hr" | "team-lead" | "team";
 
 type RequestSortKey =
   | "title"
@@ -373,18 +380,27 @@ export function RequestsPage({
   const location = useLocation();
   const isHrUser = hasHrWorkspace(user.demoRole);
   const hrApprovalLabel = isHrUser ? "Approval" : getHrApprovalLabel(user.demoRole);
+  const isAdminReadOnly = isSuperAdmin(user.demoRole);
+  const isHrManager = hasHrManagerViewAccess(user.demoRole);
   const requestedView = (
     location.state as { requestView?: RequestView } | null
   )?.requestView;
   const [activeView, setActiveView] = useState<RequestView>(
-    showTeamRequests
-      ? requestedView === "team-lead" && !isHrUser
-        ? "team"
-        : (requestedView ?? "my")
-      : "my",
+    isAdminReadOnly
+      ? requestedView && requestedView !== "my"
+        ? requestedView
+        : "hr"
+      : showTeamRequests
+        ? requestedView === "team-lead" && !isHrUser
+          ? "team"
+          : (requestedView ?? "my")
+        : "my",
   );
-  const isTeamView = activeView === "team" || activeView === "team-lead";
-  const isHrManager = user.demoRole === "hr-manager";
+  const effectiveView: RequestView =
+    isAdminReadOnly && activeView === "my" ? "hr" : activeView;
+  const isTeamView =
+    effectiveView === "team" ||
+    effectiveView === "team-lead";
   const [wfhEnabled, setWfhEnabled] = useState(() => wfhAccessService.isEnabled());
   const wfhBlocked = kind === "wfh" && !wfhEnabled;
   const [requests, setRequests] = useState<EmployeeRequest[]>([]);
@@ -415,7 +431,8 @@ export function RequestsPage({
   const details = KIND_DETAILS[kind];
   const summaryCards = getSummaryKpiCards(kind);
   const isPermOrWfh = kind === "permission" || kind === "wfh";
-  const isTeamLeadOwnRequestView = showTeamRequests && activeView === "my";
+  const isTeamLeadOwnRequestView =
+    showTeamRequests && (effectiveView === "my" || effectiveView === "hr");
 
   useEffect(() => {
     setFilterOpen(false);
@@ -480,7 +497,7 @@ export function RequestsPage({
     navigate(`${route}/${encodeURIComponent(request.id)}`, {
       state: {
         backgroundLocation: location,
-        requestView: activeView,
+        requestView: effectiveView,
         teamRequest: false,
       },
     });
@@ -694,6 +711,34 @@ export function RequestsPage({
     setFilterOpen((open) => !open);
   }
 
+  const panelTitle = isAdminReadOnly
+    ? kind === "leave"
+      ? "HR Manager Leave Requests"
+      : kind === "permission"
+        ? "HR Manager Permission Requests"
+        : "HR Manager WFH Requests"
+    : details.listTitle;
+  const panelSubtitle = isAdminReadOnly
+    ? kind === "leave"
+      ? "10 requests per page · Track HR Manager leave requests and approval status"
+      : kind === "permission"
+        ? "10 requests per page · Track HR Manager permission requests and approval status"
+        : "10 requests per page · Track HR Manager WFH requests and approval status"
+    : details.listSubtitle;
+  const hrManagerDecisionStates = useMemo(
+    () => requests.map((request) => getTeamLeadOwnRequestHrApproval(request)),
+    [requests],
+  );
+  const hrManagerApprovedCount = hrManagerDecisionStates.filter(
+    (state) => state === "Approved",
+  ).length;
+  const hrManagerRejectedCount = hrManagerDecisionStates.filter(
+    (state) => state === "Rejected",
+  ).length;
+  const hrManagerPendingCount = hrManagerDecisionStates.filter(
+    (state) => state === "Pending",
+  ).length;
+
   return (
     <div className={`requests-page requests-page--${kind}`}>
       <header className="requests-page__heading">
@@ -704,11 +749,15 @@ export function RequestsPage({
           />
           <div>
             <h1>{details.title}</h1>
-            <p>{details.description}</p>
+            <p>
+              {isAdminReadOnly
+                ? details.description.replace(/^Track your /i, "View ")
+                : details.description}
+            </p>
           </div>
         </div>
         <div className="requests-page__actions">
-          {activeView === "my" && (
+          {effectiveView === "my" && !isAdminReadOnly && (
             <button
               type="button"
               className="btn-primary"
@@ -724,7 +773,7 @@ export function RequestsPage({
                   : "Request WFH"}
             </button>
           )}
-          {isHrManager && kind === "wfh" && (
+          {isHrManager && !isAdminReadOnly && kind === "wfh" && (
             <label className="wfh-toggle">
               <span>WFH requests {wfhEnabled ? "enabled" : "disabled"}</span>
               <input
@@ -747,25 +796,39 @@ export function RequestsPage({
           role="tablist"
           aria-label="Request view"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeView === "my"}
-            className={activeView === "my" ? "is-active" : ""}
-            onClick={() => setActiveView("my")}
-          >
-            {kind === "leave"
-              ? "My Leaves"
-              : kind === "permission"
-                ? "My Permissions"
-                : "My WFH"}
-          </button>
+          {!isAdminReadOnly && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={effectiveView === "my"}
+              className={effectiveView === "my" ? "is-active" : ""}
+              onClick={() => setActiveView("my")}
+            >
+              {kind === "leave"
+                ? "My Leaves"
+                : kind === "permission"
+                  ? "My Permissions"
+                  : "My WFH"}
+            </button>
+          )}
+          {isAdminReadOnly && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={effectiveView === "hr"}
+              className={effectiveView === "hr" ? "is-active" : ""}
+              onClick={() => setActiveView("hr")}
+            >
+              HR Manager{" "}
+              {kind === "leave" ? "Leaves" : kind === "permission" ? "Permissions" : "WFH"}
+            </button>
+          )}
           {isHrUser && (
             <button
               type="button"
               role="tab"
-              aria-selected={activeView === "team-lead"}
-              className={activeView === "team-lead" ? "is-active" : ""}
+              aria-selected={effectiveView === "team-lead"}
+              className={effectiveView === "team-lead" ? "is-active" : ""}
               onClick={() => setActiveView("team-lead")}
             >
               {isHrManager ? "HR/TL" : "Team Lead"}{" "}
@@ -775,8 +838,8 @@ export function RequestsPage({
           <button
             type="button"
             role="tab"
-            aria-selected={activeView === "team"}
-            className={activeView === "team" ? "is-active" : ""}
+            aria-selected={effectiveView === "team"}
+            className={effectiveView === "team" ? "is-active" : ""}
             onClick={() => setActiveView("team")}
           >
             {isHrManager ? "Employee" : "Team"}{" "}
@@ -785,76 +848,88 @@ export function RequestsPage({
         </div>
       )}
 
-      {wfhBlocked && activeView === "my" && (
+      {wfhBlocked && effectiveView === "my" && (
         <StatusBanner tone="error" message="WFH requests are disabled by the HR Manager." />
       )}
 
       {showTeamRequests && isTeamView ? (
         <TeamRequestsPage
-          key={activeView}
+          key={effectiveView}
           kind={kind}
           mode={isHrUser ? "hr" : "team-lead"}
-          audience={activeView === "team-lead" ? "team-lead" : "employee"}
+          audience={effectiveView === "team-lead" ? "team-lead" : "employee"}
         />
       ) : (
-        <>
-          {summaryCards.length > 0 && (
-            <section
-              className="request-summary-grid permission-summary-grid"
-              aria-label={
-                kind === "leave"
-                  ? "Leave balance"
-                  : `${details.title} balance summary`
-              }
-            >
-              {summaryCards.map((card) => (
-                <article
-                  key={card.key}
-                  className={`permission-summary-card ${card.variantClass ?? ""} card`.trim()}
-                >
-                  <span
-                    className="request-summary-card__icon"
-                    aria-hidden="true"
+        <div className={isAdminReadOnly ? "team-requests" : undefined}>
+          {isAdminReadOnly ? (
+            <TeamRequestSummaryCards
+              kind={kind}
+              groupLabel="HR Manager"
+              hrDriven
+              total={requests.length}
+              approved={hrManagerApprovedCount}
+              rejected={hrManagerRejectedCount}
+              pending={hrManagerPendingCount}
+            />
+          ) : (
+            summaryCards.length > 0 && (
+              <section
+                className="request-summary-grid permission-summary-grid"
+                aria-label={
+                  kind === "leave"
+                    ? "Leave balance"
+                    : `${details.title} balance summary`
+                }
+              >
+                {summaryCards.map((card) => (
+                  <article
+                    key={card.key}
+                    className={`permission-summary-card ${card.variantClass ?? ""} card`.trim()}
                   >
-                    {card.icon === "clock" ? (
-                      <ClockIcon />
-                    ) : card.icon === "sun" ? (
-                      <SunIcon />
-                    ) : (
-                      <CalendarIcon />
-                    )}
-                  </span>
-                  <div className="permission-summary-card__body">
-                    <h2>{card.title}</h2>
-                    <p>{card.description}</p>
-                    <div className="permission-summary-card__track">
-                      <span
-                        className="permission-summary-card__fill"
-                        style={{ width: `${card.progressPercent}%` }}
-                      />
+                    <span
+                      className="request-summary-card__icon"
+                      aria-hidden="true"
+                    >
+                      {card.icon === "clock" ? (
+                        <ClockIcon />
+                      ) : card.icon === "sun" ? (
+                        <SunIcon />
+                      ) : (
+                        <CalendarIcon />
+                      )}
+                    </span>
+                    <div className="permission-summary-card__body">
+                      <h2>{card.title}</h2>
+                      <p>{card.description}</p>
+                      <div className="permission-summary-card__track">
+                        <span
+                          className="permission-summary-card__fill"
+                          style={{ width: `${card.progressPercent}%` }}
+                        />
+                      </div>
+                      <div className="permission-summary-card__meta">
+                        <span>{card.metaLeft}</span>
+                        <span>{card.metaRight}</span>
+                      </div>
                     </div>
-                    <div className="permission-summary-card__meta">
-                      <span>{card.metaLeft}</span>
-                      <span>{card.metaRight}</span>
-                    </div>
-                  </div>
-                  <strong>
-                    {card.value}
-                    <span>{card.unit}</span>
-                  </strong>
-                </article>
-              ))}
-            </section>
+                    <strong>
+                      {card.value}
+                      <span>{card.unit}</span>
+                    </strong>
+                  </article>
+                ))}
+              </section>
+            )
           )}
 
           <section
             className="requests-panel card"
-            aria-label={details.listTitle}
+            aria-label={panelTitle}
           >
             <div className="requests-panel__heading">
               <div>
-                <h2>{details.listTitle}</h2>
-                <p>{details.listSubtitle}</p>
+                <h2>{panelTitle}</h2>
+                <p>{panelSubtitle}</p>
                 {kind === "leave" && (
                   <div className="lop-marker">
                     <span aria-hidden="true" />
@@ -956,7 +1031,7 @@ export function RequestsPage({
                     ? "Try changing the search text or filters."
                     : "Submit a request to see its status and approval progress here."}
                 </p>
-                {!requests.length && (
+                {!requests.length && !isAdminReadOnly && (
                   <button
                     type="button"
                     className="btn-primary"
@@ -1009,7 +1084,7 @@ export function RequestsPage({
                                   "TL Approval",
                                   "teamLeadApproval",
                                 )}
-                            <th>Action</th>
+                            {!isAdminReadOnly && <th>Action</th>}
                           </>
                         ) : (
                           <>
@@ -1019,7 +1094,7 @@ export function RequestsPage({
                                 "teamLeadApproval",
                               )}
                             {renderSortHeader(hrApprovalLabel, "hrApproval")}
-                            <th>Action</th>
+                            {!isAdminReadOnly && <th>Action</th>}
                           </>
                         )}
                       </tr>
@@ -1109,16 +1184,18 @@ export function RequestsPage({
                                     : request.teamLeadApproval}
                                 />
                               </td>
-                              <td>
-                                <RequestActions
-                                  request={request}
-                                  requestRoute={details.requestRoute}
-                                  onDelete={(selected) =>
-                                    void deleteRequest(selected)
-                                  }
-                                  isDeleting={deletingRequestId !== null}
-                                />
-                              </td>
+                              {!isAdminReadOnly && (
+                                <td>
+                                  <RequestActions
+                                    request={request}
+                                    requestRoute={details.requestRoute}
+                                    onDelete={(selected) =>
+                                      void deleteRequest(selected)
+                                    }
+                                    isDeleting={deletingRequestId !== null}
+                                  />
+                                </td>
+                              )}
                             </>
                           )}
                           {kind !== "permission" &&
@@ -1138,7 +1215,7 @@ export function RequestsPage({
                               />
                             </td>
                           )}
-                          {kind !== "permission" && (
+                          {kind !== "permission" && !isAdminReadOnly && (
                             <td>
                               <RequestActions
                                 request={request}
@@ -1327,7 +1404,7 @@ export function RequestsPage({
               </aside>
             )}
           </section>
-        </>
+        </div>
       )}
     </div>
   );

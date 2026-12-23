@@ -43,6 +43,7 @@ interface TeamDirectoryActionMenuProps {
   member: TeamMemberRecord;
   /** The kebab button the menu opens from. */
   anchor: HTMLElement | null;
+  readOnly?: boolean;
   onDismiss?: () => void;
   onSelectAction: (
     action: TeamDirectoryActionOption,
@@ -53,6 +54,7 @@ interface TeamDirectoryActionMenuProps {
 export function TeamDirectoryActionMenu({
   member,
   anchor,
+  readOnly = false,
   onDismiss,
   onSelectAction,
 }: TeamDirectoryActionMenuProps) {
@@ -97,6 +99,13 @@ export function TeamDirectoryActionMenu({
     return () => document.removeEventListener("keydown", onKey);
   }, [onDismiss]);
 
+  const actions = readOnly
+    ? TEAM_DIRECTORY_ACTIONS.filter(
+        (action) =>
+          action.id !== "raise-feedback" && action.id !== "offboarding",
+      )
+    : TEAM_DIRECTORY_ACTIONS;
+
   return createPortal(
     <div
       ref={menuRef}
@@ -109,7 +118,7 @@ export function TeamDirectoryActionMenu({
         visibility: position ? "visible" : "hidden",
       }}
     >
-      {TEAM_DIRECTORY_ACTIONS.map((action) => (
+      {actions.map((action) => (
         <button
           key={action.id}
           type="button"

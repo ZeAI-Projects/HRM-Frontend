@@ -449,6 +449,7 @@ interface MemberSeed {
   feedbackStatus: FeedbackStatus;
   isAssigned: boolean;
   role?: DirectoryRole;
+  manager?: string;
 }
 
 const ASSIGNED_TEAM_SEEDS: MemberSeed[] = [
@@ -753,7 +754,7 @@ function buildMemberProfile(
       domain: seed.domain,
       joinedDate: joinedMonths[index % joinedMonths.length],
       department: seed.department,
-      manager: "Maya Chen",
+      manager: seed.manager ?? "Maya Chen",
       tenure: index % 2 === 0 ? "3 years 4 mos" : "2 years 7 mos",
       completion: 88 + (index % 10),
       employmentType: "Full-time",
@@ -970,7 +971,8 @@ function generateDirectoryMembers(): TeamMemberRecord[] {
       role,
       location: LOCATIONS[i % LOCATIONS.length],
       // HR staff are not staffed on delivery projects.
-      projects: role === "hr-executive" ? ["Human resource"] : [baseProject, ...extraProjects],
+      projects: role === "hr-executive" ? ["Human Resource"] : [baseProject, ...extraProjects],
+      manager: role === "hr-executive" ? "Gray Williams" : undefined,
       casualLeavesDays: i % 5,
       sickLeavesDays: (i % 2) + 1,
       permissionHours: Number(((i % 6) * 0.5).toFixed(1)),
@@ -996,6 +998,39 @@ function generateDirectoryMembers(): TeamMemberRecord[] {
       profile: buildMemberProfile(id, seed, i),
     });
   }
+
+  const hrManagerSeed: MemberSeed = {
+    name: "Gray Williams",
+    designation: "HR Manager",
+    department: "Human Resources",
+    domain: "Human Resources",
+    location: "Chennai, India",
+    projects: ["Human Resource"],
+    casualLeavesDays: 1,
+    sickLeavesDays: 1,
+    permissionHours: 1,
+    clockedStatus: "Clocked",
+    feedbackStatus: "Completed",
+    isAssigned: false,
+    role: "hr-manager",
+    manager: "Alex Martin",
+  };
+  records.push({
+    id: "ZeAI004",
+    name: hrManagerSeed.name,
+    initials: getInitials(hrManagerSeed.name),
+    designation: hrManagerSeed.designation,
+    department: hrManagerSeed.department,
+    role: "hr-manager",
+    projects: hrManagerSeed.projects,
+    casualLeavesDays: hrManagerSeed.casualLeavesDays,
+    sickLeavesDays: hrManagerSeed.sickLeavesDays,
+    permissionHours: hrManagerSeed.permissionHours,
+    clockedStatus: hrManagerSeed.clockedStatus,
+    feedbackStatus: hrManagerSeed.feedbackStatus,
+    isAssignedTeamMember: false,
+    profile: buildMemberProfile("ZeAI004", hrManagerSeed, totalEmployees),
+  });
 
   return records;
 }

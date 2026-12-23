@@ -42,9 +42,11 @@ export function formatRequestDate(value: string): string {
 export function ProfileRequestsPage({
   onBack,
   onOpen,
+  readOnly = false,
 }: {
   onBack: () => void;
   onOpen: (requestId: string) => void;
+  readOnly?: boolean;
 }) {
   const [requests, setRequests] = useState<ProfileRequest[]>(listProfileRequests);
   const [searchTerm, setSearchTerm] = useState("");
@@ -227,7 +229,7 @@ export function ProfileRequestsPage({
                       />
                     ))}
                     <th>Approval</th>
-                    <th>Action</th>
+                    {!readOnly && <th>Action</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -257,30 +259,32 @@ export function ProfileRequestsPage({
                           {request.status}
                         </span>
                       </td>
-                      <td>
-                        <div className="request-action-icons">
-                          {(["Approved", "Rejected"] as const).map((decision) => {
-                            const approve = decision === "Approved";
-                            const verb = approve ? "Approve" : "Reject";
-                            return (
-                              <button
-                                key={decision}
-                                type="button"
-                                className={`team-request-decision team-request-decision--${verb.toLowerCase()}`}
-                                aria-label={`${verb} ${request.employeeName}'s ${request.requestType} request`}
-                                title={verb}
-                                disabled={request.status !== "Pending"}
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  decide(request.id, decision);
-                                }}
-                              >
-                                {approve ? <CheckIcon /> : <CloseIcon />}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </td>
+                      {!readOnly && (
+                        <td>
+                          <div className="request-action-icons">
+                            {(["Approved", "Rejected"] as const).map((decision) => {
+                              const approve = decision === "Approved";
+                              const verb = approve ? "Approve" : "Reject";
+                              return (
+                                <button
+                                  key={decision}
+                                  type="button"
+                                  className={`team-request-decision team-request-decision--${verb.toLowerCase()}`}
+                                  aria-label={`${verb} ${request.employeeName}'s ${request.requestType} request`}
+                                  title={verb}
+                                  disabled={request.status !== "Pending"}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    decide(request.id, decision);
+                                  }}
+                                >
+                                  {approve ? <CheckIcon /> : <CloseIcon />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

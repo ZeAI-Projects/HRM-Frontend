@@ -844,30 +844,45 @@ function SelectionEmpty({ noun }: { noun: string }) {
   );
 }
 
-type Audience = "my" | "hr-executives" | "team-leads" | "employees";
+type Audience = "my" | "hr-manager" | "hr-executives" | "team-leads" | "employees";
 
 export function HrPerformanceDashboardPage() {
   const user = useAppSelector((state) => state.auth.session.user);
   const backRoute = getDashboardRouteForRole(user.demoRole);
+  const isAdmin = user.demoRole === "super-admin";
   const isManager = user.demoRole === "hr-manager";
   // The HR Executive is reviewed by the HR Manager; the HR Manager by Alex Martin.
-  const ownFeedback: HrFeedback = isManager
-    ? { name: "Alex Martin", score: "2.5/3", comments: FEEDBACK_COMMENT }
-    : { role: "HR", name: "Gray Williams", score: "2.5/3", comments: FEEDBACK_COMMENT };
-  const tabs: ReadonlyArray<readonly [Audience, string]> = isManager
+  const ownFeedback: HrFeedback =
+    isManager || isAdmin
+      ? { name: "Alex Martin", score: "2.5/3", comments: FEEDBACK_COMMENT }
+      : { role: "HR", name: "Gray Williams", score: "2.5/3", comments: FEEDBACK_COMMENT };
+  const tabs: ReadonlyArray<readonly [Audience, string]> = isAdmin
     ? [
-        ["my", "My Dashboard"],
+        ["hr-manager", "HR Manager Dashboard"],
         ["hr-executives", "HR Executive Dashboard"],
         ["team-leads", "TL Dashboard"],
         ["employees", "Employee Dashboard"],
       ]
-    : [
-        ["my", "My Dashboard"],
-        ["team-leads", "TL Dashboard"],
-        ["employees", "Employee Dashboard"],
-      ];
+    : isManager
+      ? [
+          ["my", "My Dashboard"],
+          ["hr-executives", "HR Executive Dashboard"],
+          ["team-leads", "TL Dashboard"],
+          ["employees", "Employee Dashboard"],
+        ]
+      : [
+          ["my", "My Dashboard"],
+          ["team-leads", "TL Dashboard"],
+          ["employees", "Employee Dashboard"],
+        ];
   const [period, setPeriod] = useState<PerformancePeriod>("6");
-  const [audience, setAudience] = useState<Audience>("my");
+  const [audience, setAudience] = useState<Audience>(
+    isAdmin ? "hr-manager" : "my",
+  );
+
+  useEffect(() => {
+    setAudience(isAdmin ? "hr-manager" : "my");
+  }, [isAdmin]);
   const [execIds, setExecIds] = useState(HR_EXECUTIVES.map((who) => who.id));
   const [leadIds, setLeadIds] = useState(["ZeAI002", "ZeAI023"]);
   const [employeeIds, setEmployeeIds] = useState(
@@ -1008,9 +1023,11 @@ export function HrPerformanceDashboardPage() {
         <div>
           <h1>Performance Dashboard</h1>
           <p>
-            {isManager
-              ? "Track your monthly PACE-20 score and feedback from Alex Martin."
-              : "Track your monthly PACE-20 score and feedback from your HR."}
+            {isAdmin
+              ? "Monitor PACE-20 performance across HR Manager, HR Executives, Team Leads, and Employees."
+              : isManager
+                ? "Track your monthly PACE-20 score and feedback from Alex Martin."
+                : "Track your monthly PACE-20 score and feedback from your HR."}
           </p>
         </div>
       </header>
@@ -1074,7 +1091,9 @@ export function HrPerformanceDashboardPage() {
         </div>
       </div>
 
-      {audience === "my" && <HrOwnView period={period} feedback={ownFeedback} />}
+      {(audience === "my" || audience === "hr-manager") && (
+        <HrOwnView period={period} feedback={ownFeedback} />
+      )}
 
       {audience === "hr-executives" &&
         (selectedExecs.length > 0 ? (

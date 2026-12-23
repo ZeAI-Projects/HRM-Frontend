@@ -39,7 +39,13 @@ function Chevron({ open }: { open: boolean }) {
 }
 
 /** HR Manager: Configurations > Manage Fields. */
-export function ManageFieldsPage({ onBack }: { onBack: () => void }) {
+export function ManageFieldsPage({
+  onBack,
+  readOnly = false,
+}: {
+  onBack: () => void;
+  readOnly?: boolean;
+}) {
   const [fields, setFields] = useState<ConfigurationField[]>(
     INITIAL_CONFIGURATION_FIELDS,
   );
@@ -209,13 +215,15 @@ export function ManageFieldsPage({ onBack }: { onBack: () => void }) {
               </option>
             ))}
           </select>
-          <button
-            type="button"
-            className="mf-add-configuration"
-            onClick={() => setDialog({ kind: "add-configuration" })}
-          >
-            + Add Configuration
-          </button>
+          {!readOnly && (
+            <button
+              type="button"
+              className="mf-add-configuration"
+              onClick={() => setDialog({ kind: "add-configuration" })}
+            >
+              + Add Configuration
+            </button>
+          )}
         </div>
       </header>
 
@@ -257,17 +265,19 @@ export function ManageFieldsPage({ onBack }: { onBack: () => void }) {
                 <div className="mf-item__panel" id={`mf-panel-${field.id}`}>
                   <div className="mf-item__panel-head">
                     <h3>Manage values</h3>
-                    <button
-                      type="button"
-                      className="mf-add-field"
-                      onClick={() => setDialog({ kind: "add-value", fieldId: field.id })}
-                    >
-                      + Add Field
-                    </button>
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        className="mf-add-field"
+                        onClick={() => setDialog({ kind: "add-value", fieldId: field.id })}
+                      >
+                        + Add Field
+                      </button>
+                    )}
                   </div>
                   {field.values.length === 0 ? (
                     <p className="mf-empty mf-empty--inline">
-                      No values yet. Use “Add Field” to create the first one.
+                      No values yet.{!readOnly ? ' Use “Add Field” to create the first one.' : ""}
                     </p>
                   ) : (
                     <ul className="mf-values">
@@ -279,41 +289,48 @@ export function ManageFieldsPage({ onBack }: { onBack: () => void }) {
                               <small>Description: {value.description}</small>
                             )}
                           </span>
-                          <button
-                            type="button"
-                            className="mf-btn mf-btn--edit"
-                            aria-label={`Edit ${value.name}`}
-                            onClick={() =>
-                              setDialog({
-                                kind: "edit-value",
-                                fieldId: field.id,
-                                valueId: value.id,
-                              })
-                            }
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            className="mf-btn mf-btn--delete"
-                            aria-label={`Delete ${value.name}`}
-                            onClick={() =>
-                              setDialog({
-                                kind: "delete-value",
-                                fieldId: field.id,
-                                valueId: value.id,
-                              })
-                            }
-                          >
-                            Delete
-                          </button>
+                          {!readOnly && (
+                            <>
+                              <button
+                                type="button"
+                                className="mf-btn mf-btn--edit"
+                                aria-label={`Edit ${value.name}`}
+                                onClick={() =>
+                                  setDialog({
+                                    kind: "edit-value",
+                                    fieldId: field.id,
+                                    valueId: value.id,
+                                  })
+                                }
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                className="mf-btn mf-btn--delete"
+                                aria-label={`Delete ${value.name}`}
+                                onClick={() =>
+                                  setDialog({
+                                    kind: "delete-value",
+                                    fieldId: field.id,
+                                    valueId: value.id,
+                                  })
+                                }
+                              >
+                                Delete
+                              </button>
+                            </>
+                          )}
                           <button
                             type="button"
                             role="switch"
                             aria-checked={value.active}
                             aria-label={`${value.name} is ${value.active ? "active" : "inactive"}`}
                             className={`mf-switch${value.active ? " is-on" : ""}`}
-                            onClick={() => toggleValue(field.id, value.id)}
+                            disabled={readOnly}
+                            onClick={() => {
+                              if (!readOnly) toggleValue(field.id, value.id);
+                            }}
                           >
                             <span />
                           </button>

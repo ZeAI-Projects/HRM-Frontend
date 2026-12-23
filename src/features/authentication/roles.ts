@@ -148,9 +148,19 @@ export function getDashboardRouteForRole(roleId?: DemoRoleId): string {
 export const HR_WORKSPACE_ROLES: readonly DemoRoleId[] = [
   "hr-executive",
   "hr-manager",
+  "super-admin",
 ];
 
 export const CONFIGURATION_ROLES: readonly DemoRoleId[] = ["hr-manager"];
+
+export const HR_MANAGER_VIEW_ROLES: readonly DemoRoleId[] = [
+  "hr-manager",
+  "super-admin",
+];
+
+export function isSuperAdmin(roleId?: DemoRoleId): boolean {
+  return roleId === "super-admin";
+}
 
 export function hasHrWorkspace(roleId?: DemoRoleId): boolean {
   return roleId !== undefined && HR_WORKSPACE_ROLES.includes(roleId);
@@ -158,6 +168,10 @@ export function hasHrWorkspace(roleId?: DemoRoleId): boolean {
 
 export function hasConfigurationAccess(roleId?: DemoRoleId): boolean {
   return roleId !== undefined && CONFIGURATION_ROLES.includes(roleId);
+}
+
+export function hasHrManagerViewAccess(roleId?: DemoRoleId): boolean {
+  return roleId !== undefined && HR_MANAGER_VIEW_ROLES.includes(roleId);
 }
 
 export const HR_ROLE_WORK_INFO: Partial<

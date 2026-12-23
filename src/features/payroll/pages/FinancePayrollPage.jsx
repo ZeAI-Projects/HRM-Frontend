@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { rowActivationProps } from "@/utils/rowActivation";
 import { useSearchParams } from "react-router-dom";
 import { ArrowLeftIcon, CheckIcon, CloseIcon } from "@/assets/icons";
-import { hasConfigurationAccess } from "@/features/authentication/roles";
+import {
+  hasConfigurationAccess,
+  hasHrManagerViewAccess,
+} from "@/features/authentication/roles";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { FirstIcon, LastIcon, NextIcon, PrevIcon } from "../../recruitment/ijp/components/icons";
 import { getPaginationItems } from "@/utils/pagination";
@@ -58,6 +61,8 @@ function sortPayrollSlips(slips, sort) {
 
 export default function FinancePayrollPage({ onBack }) {
   const user = useCurrentUser();
+  const isAdminReadOnly = isSuperAdmin(user?.demoRole);
+  const canViewTeamPayroll = hasHrManagerViewAccess(user?.demoRole);
   const canManageTeamPayroll = hasConfigurationAccess(user?.demoRole);
   const [activeTab, setActiveTab] = useState("my");
   const [teamRecords, setTeamRecords] = useState(MOCK_TEAM_PAYROLL);
@@ -170,7 +175,7 @@ export default function FinancePayrollPage({ onBack }) {
     setFilterOpen(false);
   }
 
-  const showTeam = canManageTeamPayroll && activeTab === "team";
+  const showTeam = canViewTeamPayroll && (isAdminReadOnly || activeTab === "team");
   const teamSummary = useMemo(
     () => summarizeTeamPayroll(teamRecords),
     [teamRecords],
@@ -386,12 +391,12 @@ export default function FinancePayrollPage({ onBack }) {
     </>
   );
 
-  if (openTeamRecord && canManageTeamPayroll) {
+  if (openTeamRecord && canViewTeamPayroll) {
     return (
       <>
         <SalarySlipDetailsPage
           key={`${openTeamRecord.id}-${teamSlip.mode}`}
-          mode={teamSlip.mode}
+          mode={canManageTeamPayroll ? teamSlip.mode : "view"}
           isTeamSlip
           recordStatus={openTeamRecord.status}
           slip={{
@@ -404,13 +409,25 @@ export default function FinancePayrollPage({ onBack }) {
               curr?.mode === "edit" ? { id: openTeamRecord.id, mode: "view" } : null,
             )
           }
-          onApply={(changes) => applySlipEdit(openTeamRecord.id, changes)}
-          onEdit={() => setTeamSlip({ id: openTeamRecord.id, mode: "edit" })}
-          onApprove={() =>
-            setConfirmAction({ type: "approve", record: openTeamRecord })
+          onApply={
+            canManageTeamPayroll
+              ? (changes) => applySlipEdit(openTeamRecord.id, changes)
+              : undefined
           }
-          onDelete={() =>
-            setConfirmAction({ type: "delete", record: openTeamRecord })
+          onEdit={
+            canManageTeamPayroll
+              ? () => setTeamSlip({ id: openTeamRecord.id, mode: "edit" })
+              : undefined
+          }
+          onApprove={
+            canManageTeamPayroll
+              ? () => setConfirmAction({ type: "approve", record: openTeamRecord })
+              : undefined
+          }
+          onDelete={
+            canManageTeamPayroll
+              ? () => setConfirmAction({ type: "delete", record: openTeamRecord })
+              : undefined
           }
         />
         {payrollModals}
@@ -508,7 +525,7 @@ export default function FinancePayrollPage({ onBack }) {
         </section>
       )}
 
-      {canManageTeamPayroll && (
+      {canViewTeamPayroll && !isAdminReadOnly && (
         <div className="payroll-tabs-row">
           <div className="payroll-tabs" role="tablist" aria-label="Payroll views">
             {[
@@ -536,7 +553,7 @@ export default function FinancePayrollPage({ onBack }) {
               </button>
             ))}
           </div>
-          {showTeam && (
+          {showTeam && canManageTeamPayroll && (
             <button
               type="button"
               className="payroll-btn payroll-btn--primary payroll-tabs-row__create"
@@ -553,12 +570,13 @@ export default function FinancePayrollPage({ onBack }) {
 
       <div
         id="payroll-tabpanel"
-        role={canManageTeamPayroll ? "tabpanel" : undefined}
-        aria-labelledby={canManageTeamPayroll ? `payroll-tab-${activeTab}` : undefined}
+        role={canViewTeamPayroll ? "tabpanel" : undefined}
+        aria-labelledby={canViewTeamPayroll ? `payroll-tab-${activeTab}` : undefined}
       >
       {showTeam ? (
         <TeamPayrollPanel
           records={teamRecords}
+          readOnly={!canManageTeamPayroll}
           selectedIds={selectedTeamIds}
           onToggleSelect={toggleTeamSelect}
           onToggleSelectAllVisible={toggleTeamSelectAllVisible}

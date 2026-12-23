@@ -5,7 +5,10 @@ import { PaginationControls } from "@/components/common/PaginationControls";
 import { SortableTableHeader } from "@/components/common/SortableTableHeader";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { ROUTES } from "@/constants/routes";
-import { getDashboardRouteForRole } from "@/features/authentication/roles";
+import {
+  getDashboardRouteForRole,
+  isSuperAdmin,
+} from "@/features/authentication/roles";
 import { ClockedStatusPill } from "@/features/teamLead/components/ClockedStatusPill";
 import {
   TeamDirectoryActionMenu,
@@ -73,6 +76,7 @@ function formatProjectSummary(projects: string[]): string {
 const ROLE_DOT_LABEL: Partial<Record<DirectoryRole, string>> = {
   "team-lead": "Team Lead",
   "hr-executive": "HR Executive",
+  "hr-manager": "HR Manager",
 };
 
 interface DirectoryDisplayMember extends TeamMemberRecord {
@@ -117,6 +121,7 @@ export function TeamDirectoryPage({
   const navigate = useNavigate();
 
   const user = useAppSelector((s) => s.auth.session.user);
+  const isAdminReadOnly = isSuperAdmin(user.demoRole);
   const directoryRoute = isHrMode
     ? ROUTES.TEAM_DIRECTORY
     : ROUTES.TEAM_LEAD_DIRECTORY;
@@ -210,12 +215,15 @@ export function TeamDirectoryPage({
     return map;
   }, [teamReviews]);
 
-  // HR Executives only see Team Leads and employees (no other HR Executives).
+  // HR Executives only see Team Leads and employees (no other HR staff).
   const hidesHrExecutives = user.demoRole === "hr-executive";
   const visibleDirectory = useMemo(
     () =>
       hidesHrExecutives
-        ? directory.filter((member) => member.role !== "hr-executive")
+        ? directory.filter(
+            (member) =>
+              member.role !== "hr-executive" && member.role !== "hr-manager",
+          )
         : directory,
     [directory, hidesHrExecutives],
   );
@@ -464,13 +472,22 @@ export function TeamDirectoryPage({
                   Team Lead
                 </span>
                 {!hidesHrExecutives && (
-                  <span className="tl-role-legend__item">
-                    <span
-                      className="tl-role-dot tl-role-dot--hr-executive"
-                      aria-hidden="true"
-                    />
-                    HR Executive
-                  </span>
+                  <>
+                    <span className="tl-role-legend__item">
+                      <span
+                        className="tl-role-dot tl-role-dot--hr-executive"
+                        aria-hidden="true"
+                      />
+                      HR Executive
+                    </span>
+                    <span className="tl-role-legend__item">
+                      <span
+                        className="tl-role-dot tl-role-dot--hr-manager"
+                        aria-hidden="true"
+                      />
+                      HR Manager
+                    </span>
+                  </>
                 )}
               </div>
             )}
@@ -721,6 +738,7 @@ export function TeamDirectoryPage({
                             <TeamDirectoryActionMenu
                               member={member}
                               anchor={actionAnchor}
+                              readOnly={isAdminReadOnly}
                               onDismiss={() => setOpenActionMemberId(null)}
                               onSelectAction={handleActionSelect}
                             />

@@ -12,6 +12,7 @@ import {
   getDemoRoleConfig,
   hasHrWorkspace,
   HR_ROLE_WORK_INFO,
+  isSuperAdmin,
 } from "@/features/authentication/roles";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import {
@@ -183,6 +184,7 @@ export function RequestDetailsPage({
   const navigate = useNavigate();
   const location = useLocation();
   const user = useCurrentUser();
+  const isAdminReadOnly = isSuperAdmin(user.demoRole);
   const isHrRole = hasHrWorkspace(user.demoRole);
   const canViewTeamRequests = isTeamLead || isHrRole;
   const routeState = location.state as {
@@ -388,34 +390,43 @@ export function RequestDetailsPage({
     ? getRequesterRole(request)
     : isTeamLeadOwnRequest
       ? "team-lead"
-      : user.demoRole === "hr-manager"
+      : user.demoRole === "hr-manager" || isAdminReadOnly
         ? "hr-manager"
         : "hr-executive";
   // HR Manager's stage is just "Approval"; everyone else sees "HR".
   // Team requests (TL / employee) keep the real flow: ... -> HR.
   const isManagerApproval = hasHrWorkspace(user.demoRole) && !isTeamRequest;
   const hrStageLabel = isManagerApproval ? "Approval" : "HR";
-  const hrRoleWorkInfo = user.demoRole
-    ? HR_ROLE_WORK_INFO[user.demoRole]
-    : undefined;
+  const hrManagerConfig = getDemoRoleConfig("hr-manager");
+  const hrRoleWorkInfo = isAdminReadOnly
+    ? HR_ROLE_WORK_INFO["hr-manager"]
+    : user.demoRole
+      ? HR_ROLE_WORK_INFO[user.demoRole]
+      : undefined;
   const employeeName = isTeamLeadOwnRequest
     ? getDemoRoleConfig("team-lead").user.name
     : isHrOwnRequest
-      ? user.name
+      ? isAdminReadOnly
+        ? hrManagerConfig.user.name
+        : user.name
       : request.employeeName;
   const employeeId = isTeamLeadOwnRequest
     ? getDemoRoleConfig("team-lead").user.id
     : isHrOwnRequest
-      ? user.id
+      ? isAdminReadOnly
+        ? hrManagerConfig.user.id
+        : user.id
       : request.employeeId;
   const reportsToWithId = isTeamLeadOwnRequest
     ? "Gray Williams · ZeAI004"
     : isHrOwnRequest && hrRoleWorkInfo
-      ? `${hrRoleWorkInfo.reportsTo} · ${user.demoRole === "hr-executive" ? "ZeAI004" : "ZeAI000"}`
+      ? `${hrRoleWorkInfo.reportsTo} · ${!isAdminReadOnly && user.demoRole === "hr-executive" ? "ZeAI004" : "ZeAI000"}`
       : `${request.managerName} · ${request.managerId}`;
-  // HR Manager views show the name only.
+  // HR Manager and Super Admin views show the name only for HR Manager requests.
   const reportsTo =
-    user.demoRole === "hr-manager" ? reportsToWithId.split(" · ")[0] : reportsToWithId;
+    user.demoRole === "hr-manager" || (isAdminReadOnly && isHrOwnRequest)
+      ? reportsToWithId.split(" · ")[0]
+      : reportsToWithId;
   const hrApproval = isSingleStage
     ? getTeamLeadOwnRequestHrApproval(request)
     : request.hrApproval;
@@ -708,7 +719,8 @@ export function RequestDetailsPage({
           </p>
         </section>
         {approvalError && <StatusBanner tone="error" message={approvalError} />}
-        {isTeamRequest &&
+        {!isAdminReadOnly &&
+          isTeamRequest &&
           (isHrRole
             ? canHrReviewRequest(request)
             : request.teamLeadApproval === "Pending") && (
@@ -731,7 +743,8 @@ export function RequestDetailsPage({
             </button>
           </footer>
         )}
-        {isHrOwnRequest &&
+        {!isAdminReadOnly &&
+          isHrOwnRequest &&
           user.demoRole === "hr-manager" &&
           displayStatus === "Pending" && (
             <footer className="team-request-detail-actions">
@@ -745,7 +758,7 @@ export function RequestDetailsPage({
               </button>
             </footer>
           )}
-        {showRevokeAction && (
+        {!isAdminReadOnly && showRevokeAction && (
           <footer className="team-request-detail-actions">
             <button
               type="button"

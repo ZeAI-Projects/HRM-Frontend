@@ -298,7 +298,9 @@ export function buildHrEmployeeGroups(
   roleId?: DemoRoleId,
 ): HrEmployeeGroup[] {
   const assignedMembers = directory.filter((m) => m.isAssignedTeamMember);
-  const unassignedMembers = directory.filter((m) => !m.isAssignedTeamMember);
+  const unassignedMembers = directory.filter(
+    (m) => !m.isAssignedTeamMember && m.role !== "hr-manager",
+  );
 
   const tlGroups: HrEmployeeGroup[] = [
     {
@@ -342,7 +344,7 @@ export function buildHrEmployeeGroups(
 
   const nonEmptyTlGroups = tlGroups.filter((group) => group.members.length > 0);
 
-  if (roleId === "hr-manager") {
+  if (roleId === "hr-manager" || roleId === "super-admin") {
     return [
       {
         id: "hr-manager-executives",

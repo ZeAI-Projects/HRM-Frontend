@@ -148,11 +148,19 @@ function AppraisalDocuments({
   );
 }
 
+const HR_MANAGER_APPRAISAL_TARGET = {
+  id: "ZeAI004",
+  name: "Gray Williams",
+  domain: "Human Resources",
+} as const;
+
 function HrAppraisalModal({
   mode,
   record,
   appraisers,
   defaultAppraiser,
+  employeeOptions,
+  readOnly = false,
   onClose,
   onSave,
 }: {
@@ -160,11 +168,16 @@ function HrAppraisalModal({
   record?: HrAppraisalRecord;
   appraisers: string[];
   defaultAppraiser: string;
+  employeeOptions: ReadonlyArray<{ id: string; name: string; domain: string }>;
+  readOnly?: boolean;
   onClose: () => void;
   onSave: (record: HrAppraisalRecord) => void;
 }) {
   const isCreate = mode === "create";
-  const [employeeId, setEmployeeId] = useState(record?.employeeId ?? "");
+  const [employeeId, setEmployeeId] = useState(
+    record?.employeeId ??
+      (employeeOptions.length === 1 ? employeeOptions[0].id : ""),
+  );
   const [appraisalType, setAppraisalType] = useState<HrAppraisalType>(
     record?.appraisalType ?? HR_APPRAISAL_TYPES[0],
   );
@@ -187,7 +200,7 @@ function HrAppraisalModal({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
-  const employee = HR_APPRAISAL_EMPLOYEES.find((e) => e.id === employeeId);
+  const employee = employeeOptions.find((e) => e.id === employeeId);
 
   function submit() {
     if (isCreate && !employee) {
@@ -260,8 +273,10 @@ function HrAppraisalModal({
                     setError(null);
                   }}
                 >
-                  <option value="">Select employee</option>
-                  {HR_APPRAISAL_EMPLOYEES.map((e) => (
+                  {employeeOptions.length > 1 && (
+                    <option value="">Select employee</option>
+                  )}
+                  {employeeOptions.map((e) => (
                     <option key={e.id} value={e.id}>
                       {e.name}
                     </option>
@@ -332,28 +347,36 @@ function HrAppraisalModal({
             </label>
             <label>
               <span>Appraisal Status</span>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as HrAppraisalStatus)}
-              >
-                {HR_APPRAISAL_STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
+              {readOnly ? (
+                <strong>{status}</strong>
+              ) : (
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as HrAppraisalStatus)}
+                >
+                  {HR_APPRAISAL_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              )}
             </label>
             <label className="hr-appraisal-modal__wide">
               <span>Review Summary</span>
-              <textarea
-                rows={4}
-                value={summary}
-                placeholder="Enter a summary of the employee's review"
-                onChange={(e) => {
-                  setSummary(e.target.value);
-                  setError(null);
-                }}
-              />
+              {readOnly ? (
+                <strong>{summary || "—"}</strong>
+              ) : (
+                <textarea
+                  rows={4}
+                  value={summary}
+                  placeholder="Enter a summary of the employee's review"
+                  onChange={(e) => {
+                    setSummary(e.target.value);
+                    setError(null);
+                  }}
+                />
+              )}
             </label>
           </div>
           <AppraisalDocuments documents={documents} onChange={setDocuments} />
@@ -365,11 +388,13 @@ function HrAppraisalModal({
         </div>
         <footer className="hr-modal-footer">
           <button type="button" className="btn-secondary" onClick={onClose}>
-            Cancel
+            {readOnly ? "Close" : "Cancel"}
           </button>
-          <button type="button" className="btn-primary" onClick={submit}>
-            {isCreate ? "Create" : "Save Changes"}
-          </button>
+          {!readOnly && (
+            <button type="button" className="btn-primary" onClick={submit}>
+              {isCreate ? "Create" : "Save Changes"}
+            </button>
+          )}
         </footer>
       </section>
     </div>
@@ -380,10 +405,12 @@ function HrAppraisalsGrid({
   tabs,
   records,
   setRecords,
+  adminOnlyHrManager = false,
 }: {
   tabs?: ReactNode;
   records: HrAppraisalRecord[];
   setRecords: Dispatch<SetStateAction<HrAppraisalRecord[]>>;
+  adminOnlyHrManager?: boolean;
 }) {
   const user = useAppSelector((state) => state.auth.session.user);
   const backRoute = getDashboardRouteForRole(user.demoRole);
@@ -709,6 +736,14 @@ function HrAppraisalsGrid({
           record={modal.mode === "edit" ? modal.record : undefined}
           appraisers={appraisers}
           defaultAppraiser={user.name}
+          employeeOptions={
+            adminOnlyHrManager ? [HR_MANAGER_APPRAISAL_TARGET] : HR_APPRAISAL_EMPLOYEES
+          }
+          readOnly={
+            adminOnlyHrManager &&
+            modal.mode === "edit" &&
+            modal.record.employeeId !== HR_MANAGER_APPRAISAL_TARGET.id
+          }
           onClose={() => setModal(null)}
           onSave={saveRecord}
         />
@@ -718,13 +753,14 @@ function HrAppraisalsGrid({
 }
 
 /**
- * HR Executive & HR Manager Appraisals screen.
- * Both see My Appraisals (TL/Employee's AppraisalsGrid, with PDF new-tab view).
- * Only the HR Manager also gets Team Appraisals (create and manage).
+ * HR Executive, HR Manager, and Super Admin Appraisals screen.
+ * HR Executive sees My Appraisals; HR Manager gets My + Team Appraisals;
+ * Super Admin gets Team Appraisals and can create appraisals for HR Manager alone.
  */
 export function HrAppraisalsPage() {
   const user = useAppSelector((state) => state.auth.session.user);
   const backRoute = getDashboardRouteForRole(user.demoRole);
+  const isAdmin = user.demoRole === "super-admin";
   const [activeGrid, setActiveGrid] = useState<"my" | "team">("my");
   const [records, setRecords] =
     useState<HrAppraisalRecord[]>(HR_APPRAISAL_RECORDS);
@@ -744,6 +780,16 @@ export function HrAppraisalsPage() {
       ))}
     </div>
   );
+
+  if (isAdmin) {
+    return (
+      <HrAppraisalsGrid
+        records={records}
+        setRecords={setRecords}
+        adminOnlyHrManager
+      />
+    );
+  }
 
   if (user.demoRole !== "hr-manager") {
     return <AppraisalsGrid backTo={backRoute} />;

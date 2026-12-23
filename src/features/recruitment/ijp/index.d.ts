@@ -5,4 +5,6 @@ export const InternalJobPostingPage: ComponentType<{
   initialTab?: "postings" | "applications" | "management";
   canManage?: boolean;
   canPublish?: boolean;
+  canViewManagement?: boolean;
+  readOnly?: boolean;
 }>;

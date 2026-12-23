@@ -1,6 +1,7 @@
 import { storageService } from "@/services/storage/localStorage";
 import {
   HR_EXECUTIVE_REQUESTS,
+  HR_MANAGER_REQUESTS,
   INITIAL_TEAM_REQUESTS,
 } from "@/features/teamLead/data/mockTeamRequests";
 import { canHrReviewRequest } from "@/features/requests/approvalUtils";
@@ -22,7 +23,11 @@ function getStoredRequests(): EmployeeRequest[] {
   );
   // Added after v2 was first saved, so merge in any that storage lacks.
   const known = new Set(stored.map((request) => request.id));
-  return [...stored, ...HR_EXECUTIVE_REQUESTS.filter((request) => !known.has(request.id))];
+  return [
+    ...stored,
+    ...HR_EXECUTIVE_REQUESTS.filter((request) => !known.has(request.id)),
+    ...HR_MANAGER_REQUESTS.filter((request) => !known.has(request.id)),
+  ];
 }
 
 function getDateDuration(request: EmployeeRequest): number {

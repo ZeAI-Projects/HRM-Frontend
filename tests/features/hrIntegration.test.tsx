@@ -222,12 +222,17 @@ describe("HR Executive and HR Manager integration", () => {
     expect(container.textContent).toContain("Team Offboarding");
   });
 
-  it("exposes Application Management and HR Performance for HR Executive and preserves IJP for Employee", async () => {
+  it("scopes Application Management to HR Manager/Super Admin while keeping HR Performance for HR Executive and preserving IJP for Employee", async () => {
     await signInAs("employee", ROUTES.RECRUITMENT_IJP);
     expect(container.textContent).not.toContain("Application Management");
 
     await signInAs("hr-executive", ROUTES.RECRUITMENT_IJP);
+    expect(container.textContent).not.toContain("Application Management");
+
+    await signInAs("super-admin", ROUTES.RECRUITMENT_IJP);
     expect(container.textContent).toContain("Application Management");
+    expect(container.textContent).not.toContain("Create IJP");
+    expect(container.textContent).not.toContain("Apply Now");
 
     await signInAs("hr-executive", ROUTES.PERFORMANCE_DASHBOARD);
     expect(container.textContent).toContain("Performance Dashboard");
@@ -462,13 +467,13 @@ describe("HR Executive and HR Manager integration", () => {
     expect(container.textContent).toContain("Create Training Programme");
   });
 
-  it("places Add/Upload in Onboarding header without Export and opens onboarding-specific profiles with pending or partial details", async () => {
+  it("places Add/Upload/Export in Onboarding header and opens onboarding-specific profiles with pending or partial details", async () => {
     await signInAs("hr-manager", ROUTES.RECRUITMENT_ONBOARDING);
 
     const pageHeader = container.querySelector(".onboarding-page__header");
     expect(pageHeader?.textContent).toContain("Add");
     expect(pageHeader?.textContent).toContain("Upload");
-    expect(container.textContent).not.toContain("Export");
+    expect(pageHeader?.textContent).toContain("Export");
 
     const cardHead = container.querySelector(".onboarding-card .ijp-card__head");
     expect(cardHead?.querySelector('input[type="search"]')).toBeTruthy();
@@ -711,7 +716,7 @@ describe("HR Executive and HR Manager integration", () => {
     expect(sarahRow?.textContent).toContain("Confirmed");
   });
 
-  it("updates General > Configurations menu to Configure Holidays, Activity Monitoring, Manage Fields, and Profile Update", async () => {
+  it("updates General > Configurations menu to Configure Holidays, Profile Requests, Activity Monitoring, and Manage Fields", async () => {
     await signInAs("hr-manager", ROUTES.HR_MANAGER_DASHBOARD);
 
     const generalBtn = Array.from(
@@ -733,23 +738,22 @@ describe("HR Executive and HR Manager integration", () => {
     const subMenuText =
       container.querySelector(".app-nav__flyout-panel")?.textContent ?? "";
     expect(subMenuText).toContain("Configure Holidays");
+    expect(subMenuText).toContain("Profile Requests");
     expect(subMenuText).toContain("Activity Monitoring");
     expect(subMenuText).toContain("Manage Fields");
-    expect(subMenuText).toContain("Profile Update");
     expect(subMenuText).not.toContain("Announcements");
     expect(subMenuText).not.toContain("Finance & Payroll");
     expect(subMenuText).not.toContain("Policies");
 
-    const profileUpdateItem = Array.from(
+    const profileRequestsItem = Array.from(
       container.querySelectorAll<HTMLButtonElement>(".app-nav__flyout-panel .app-nav__dropdown-btn"),
-    ).find((b) => b.textContent?.trim() === "Profile Update");
+    ).find((b) => b.textContent?.trim() === "Profile Requests");
     await act(async () => {
-      profileUpdateItem?.click();
+      profileRequestsItem?.click();
       await Promise.resolve();
     });
-    expect(window.location.pathname).toBe(ROUTES.CONFIGURATIONS_PROFILE_UPDATE);
+    expect(window.location.pathname).toBe(ROUTES.CONFIGURATIONS_PROFILE_REQUESTS);
     expect(container.textContent).toContain("Profile Update Requests");
-    expect(container.textContent).toContain("Profile Update Requests is coming soon.");
   });
 
   it("enforces Pending-only Approve/Delete, row click opening slip with top Edit + Approve/Delete, and multi-select Pay with confirmation, submission modal, and toast in HR Manager Finance", async () => {
@@ -1081,5 +1085,180 @@ describe("HR Executive and HR Manager integration", () => {
       expect(resetDates[0]?.value).toBe("");
       expect(resetDates[1]?.value).toBe("");
     }
+  });
+
+  it("exposes all HR Manager screens to Super Admin in read-only mode, keeps My Dashboard only on home, and limits feedback/appraisal creation to HR Manager", async () => {
+    // 1. Main dashboard has My Dashboard and Team Dashboard, and nav removes Configurations
+    await signInAs("super-admin", ROUTES.SUPER_ADMIN_DASHBOARD);
+    expect(container.textContent).toContain("My Dashboard");
+    expect(container.textContent).toContain("Team Dashboard");
+    expect(container.textContent).not.toContain("Configurations");
+
+    // 2. Performance Dashboard has NO My Dashboard tab
+    await signInAs("super-admin", ROUTES.PERFORMANCE_DASHBOARD);
+    const perfDashTabs = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".tl-perf-tabs button"),
+    ).map((btn) => btn.textContent?.trim());
+    expect(perfDashTabs).not.toContain("My Dashboard");
+    expect(perfDashTabs).toEqual([
+      "HR Manager Dashboard",
+      "HR Executive Dashboard",
+      "TL Dashboard",
+      "Employee Dashboard",
+    ]);
+
+    // 3. Performances: Admin can create feedback for HR Manager, read-only on HR Exec / TL / Team
+    await signInAs("super-admin", ROUTES.PERFORMANCE);
+    const feedbackTabs = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".tl-perf-tabs button"),
+    ).map((btn) => btn.textContent?.trim());
+    expect(feedbackTabs).not.toContain("My Performance");
+    expect(feedbackTabs[0]).toBe("HR Manager Performance");
+
+    const createFeedbackBtn = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".performance-heading button"),
+    ).find((btn) => btn.textContent?.trim() === "Create Feedback");
+    expect(createFeedbackBtn).toBeTruthy();
+    await act(async () => {
+      createFeedbackBtn?.click();
+      await Promise.resolve();
+    });
+    expect(container.textContent).toContain("Admin Feedback Entry");
+    const submitBtn = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".hr-modal-footer button"),
+    ).find((btn) => btn.textContent?.trim() === "Submit");
+    expect(submitBtn).toBeTruthy();
+
+    await signInAs("super-admin", `${ROUTES.PERFORMANCE}?tab=tl`);
+    const firstTlViewBtn = container.querySelector<HTMLButtonElement>(
+      "tbody .performance-view-details",
+    );
+    await act(async () => {
+      firstTlViewBtn?.click();
+      await Promise.resolve();
+    });
+    expect(
+      container.querySelector<HTMLButtonElement>(".hr-modal-footer .btn-primary"),
+    ).toBeNull();
+
+    // 4. Appraisals: Create Appraisal targets HR Manager (Gray Williams) alone
+    await signInAs("super-admin", ROUTES.APPRAISALS);
+    const createAppraisalBtn = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".performance-heading button"),
+    ).find((btn) => btn.textContent?.trim() === "Create Appraisal");
+    expect(createAppraisalBtn).toBeTruthy();
+    await act(async () => {
+      createAppraisalBtn?.click();
+      await Promise.resolve();
+    });
+    const appraisalEmployeeOptions = Array.from(
+      container.querySelectorAll<HTMLOptionElement>(
+        ".hr-appraisal-modal select option",
+      ),
+    ).map((opt) => opt.textContent?.trim());
+    expect(appraisalEmployeeOptions).toContain("Gray Williams");
+    expect(appraisalEmployeeOptions).not.toContain("Maya Chen");
+
+    // 5. Leaves, Permissions, WFH replace "My" with "HR Manager" and use TL/HR KPI summary cards
+    await signInAs("super-admin", ROUTES.LEAVES);
+    const leaveTabs = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".request-view-tabs button"),
+    ).map((btn) => btn.textContent?.trim());
+    expect(leaveTabs).toEqual(["HR Manager Leaves", "HR/TL Leaves", "Employee Leaves"]);
+    expect(container.querySelector(".team-request-summary-grid")?.textContent).toContain(
+      "HR Manager leave requests",
+    );
+    expect(container.textContent).toContain("HR Manager Leave Requests");
+    expect(container.textContent).not.toContain("Casual Leave");
+    expect(container.textContent).not.toContain("My Leaves");
+    expect(container.textContent).not.toContain("Request Leave");
+    await signInAs("super-admin", ROUTES.LEAVES_REQUEST);
+    expect(window.location.pathname).toBe(ROUTES.LEAVES);
+
+    await signInAs("super-admin", ROUTES.PERMISSIONS);
+    const permTabs = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".request-view-tabs button"),
+    ).map((btn) => btn.textContent?.trim());
+    expect(permTabs).toEqual([
+      "HR Manager Permissions",
+      "HR/TL Permissions",
+      "Employee Permissions",
+    ]);
+    expect(container.querySelector(".team-request-summary-grid")?.textContent).toContain(
+      "HR Manager permission requests",
+    );
+    expect(container.textContent).toContain("HR Manager Permission Requests");
+    expect(container.textContent).not.toContain("Available Permission Hours");
+    expect(container.textContent).not.toContain("My Permissions");
+
+    await signInAs("super-admin", ROUTES.WFH);
+    const wfhTabs = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".request-view-tabs button"),
+    ).map((btn) => btn.textContent?.trim());
+    expect(wfhTabs).toEqual(["HR Manager WFH", "HR/TL WFH", "Employee WFH"]);
+    expect(container.querySelector(".team-request-summary-grid")?.textContent).toContain(
+      "HR Manager WFH requests",
+    );
+    expect(container.textContent).toContain("HR Manager WFH Requests");
+    expect(container.textContent).not.toContain("My WFH");
+
+    await signInAs("super-admin", ROUTES.TEAM_DIRECTORY);
+    expect(container.querySelector(".tl-role-legend")?.textContent).toContain(
+      "HR Manager",
+    );
+    expect(container.querySelector(".tl-role-dot--hr-manager")).toBeTruthy();
+    const searchInput = container.querySelector<HTMLInputElement>(
+      '.tl-search-box input[type="search"]',
+    );
+    expect(searchInput).toBeTruthy();
+    if (searchInput) {
+      const setter = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )?.set;
+      await act(async () => {
+        setter?.call(searchInput, "Gray Williams");
+        searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    }
+    expect(container.textContent).toContain("Gray Williams");
+    expect(container.textContent).toContain("Human Resource");
+
+    await signInAs("super-admin", ROUTES.CONFIGURATIONS_HOLIDAYS);
+    expect(window.location.pathname).toBe(ROUTES.SUPER_ADMIN_DASHBOARD);
+
+    await signInAs("super-admin", ROUTES.RECRUITMENT_ONBOARDING);
+    expect(container.querySelector(".onboarding-actions")).toBeNull();
+    expect(container.querySelector(".onboarding-col-check")).toBeNull();
+
+    await signInAs("super-admin", ROUTES.RECRUITMENT_IJP);
+    const ijpTabs = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".ijp-tabs button"),
+    ).map((btn) => btn.textContent?.trim());
+    expect(ijpTabs).toEqual(["Available Job Postings", "Application Management"]);
+
+    await signInAs("super-admin", ROUTES.RECRUITMENT_REFERRALS);
+    const referralTabs = Array.from(
+      container.querySelectorAll<HTMLButtonElement>(".ijp-tabs button"),
+    ).map((btn) => btn.textContent?.trim());
+    expect(referralTabs).toEqual(["Jobs Available", "Referral Management"]);
+    expect(container.textContent).not.toContain("Create Referral");
+    expect(container.textContent).not.toContain("Refer Now");
+
+    await signInAs("super-admin", ROUTES.PAYROLL);
+    expect(container.textContent).toContain("Payroll Review Records");
+    expect(container.textContent).not.toContain("My Payroll");
+    expect(container.querySelector(".payroll-tabs")).toBeNull();
+    expect(container.querySelector(".payroll-tabs-row__create")).toBeNull();
+
+    await signInAs("super-admin", ROUTES.CONFIGURATIONS_MANAGE_FIELDS);
+    expect(window.location.pathname).toBe(ROUTES.SUPER_ADMIN_DASHBOARD);
+
+    await signInAs("super-admin", ROUTES.CONFIGURATIONS_PROFILE_REQUESTS);
+    expect(window.location.pathname).toBe(ROUTES.SUPER_ADMIN_DASHBOARD);
+
+    await signInAs("super-admin", ROUTES.OFFBOARDING);
+    expect(container.querySelector(".offboarding-tabs")).toBeNull();
+    expect(container.querySelector(".team-offboarding-delete-btn")).toBeNull();
   });
 });

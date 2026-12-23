@@ -5,7 +5,7 @@ export function PerformanceTabs({
   team,
   extra,
 }: {
-  mine: string;
+  mine?: string;
   team: string;
   extra?: { key: string; label: string } | { key: string; label: string }[];
 }) {
@@ -13,9 +13,12 @@ export function PerformanceTabs({
   const current = params.get("tab");
   const extras = extra ? (Array.isArray(extra) ? extra : [extra]) : [];
   const active =
-    current === "team" ? "team" : extras.find((tab) => tab.key === current)?.key ?? "mine";
+    current === "team"
+      ? "team"
+      : extras.find((tab) => tab.key === current)?.key ??
+        (mine ? "mine" : extras[0]?.key ?? "team");
   const tabs = [
-    { key: "mine", label: mine },
+    ...(mine ? [{ key: "mine", label: mine }] : []),
     ...extras,
     { key: "team", label: team },
   ];

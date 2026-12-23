@@ -31,6 +31,8 @@ export default function InternalJobPostingPage({
   initialTab = 'postings',
   canManage = false,
   canPublish = false,
+  canViewManagement = false,
+  readOnly = false,
 }) {
   const [view, setView] = useState({ type: 'list' });
   const [removal, setRemoval] = useState(null);
@@ -40,9 +42,14 @@ export default function InternalJobPostingPage({
   const applications = useMyApplicationsList();
 
   const close = () => setModal(null);
-  // Application Management is for the HR Manager only.
-  const tabs = canManage && canPublish ? [...TABS, MANAGEMENT_TAB] : TABS;
-  const activeTab = tab === 'management' && !(canManage && canPublish) ? 'postings' : tab;
+  // Application Management is visible to HR Manager and read-only Super Admin.
+  const showManagement = canManage && (canPublish || canViewManagement);
+  const baseTabs = readOnly ? TABS.filter((item) => item.id !== 'applications') : TABS;
+  const tabs = showManagement ? [...baseTabs, MANAGEMENT_TAB] : baseTabs;
+  const activeTab =
+    (tab === 'management' && !showManagement) || (readOnly && tab === 'applications')
+      ? 'postings'
+      : tab;
   const back = onBack || (() => window.history.back());
 
   if (canPublish && view.type !== 'list') {
@@ -104,10 +111,10 @@ export default function InternalJobPostingPage({
           key="postings"
           list={postings}
           onView={(job) => setModal({ type: 'details', job })}
-          onApply={(job) => setModal({ type: 'apply', job })}
+          onApply={readOnly ? undefined : (job) => setModal({ type: 'apply', job })}
         />
       ) : activeTab === 'management' ? (
-        <ApplicationManagementTab canDecide={canPublish} />
+        <ApplicationManagementTab canDecide={canPublish && !readOnly} />
       ) : (
         <MyApplicationsTab key="applications" list={applications} onView={(application) => setModal({ type: 'application', application })} />
       )}
@@ -127,7 +134,7 @@ export default function InternalJobPostingPage({
         <JobDetailsModal
           job={modal.job}
           onClose={close}
-          onApply={(job) => setModal({ type: 'apply', job })}
+          onApply={readOnly ? undefined : (job) => setModal({ type: 'apply', job })}
           onEdit={
             canPublish
               ? (posting) => {

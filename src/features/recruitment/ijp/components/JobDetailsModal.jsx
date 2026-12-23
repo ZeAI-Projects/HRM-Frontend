@@ -56,9 +56,11 @@ export default function JobDetailsModal({
       footer={
         <>
           <button type="button" className="ijp-btn ijp-btn--soft" onClick={onClose}>Back</button>
-          <button type="button" className="ijp-btn ijp-btn--primary" onClick={() => onApply(d)} disabled={loading || !!error || d.hasApplied}>
-            {d.hasApplied ? 'Already Applied' : actionLabel}
-          </button>
+          {onApply && (
+            <button type="button" className="ijp-btn ijp-btn--primary" onClick={() => onApply(d)} disabled={loading || !!error || d.hasApplied}>
+              {d.hasApplied ? 'Already Applied' : actionLabel}
+            </button>
+          )}
         </>
       }
     >

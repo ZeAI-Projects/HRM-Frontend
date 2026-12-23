@@ -51,26 +51,34 @@ export default function ShiftTable({ shifts, onToggleStatus, onSelectShift }) {
                   <td>{formatShiftDays(shift.days)}</td>
                   <td>{shift.domain}</td>
                   <td>
-                    <div className="config-toggle-cell">
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={isActive}
-                        aria-label={`Toggle ${shift.name} status (${shift.status})`}
-                        className={`config-toggle${isActive ? " is-active" : ""}`}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          onToggleStatus?.(shift.id);
-                        }}
-                      >
-                        <span className="config-toggle__thumb" aria-hidden="true" />
-                      </button>
+                    {onToggleStatus ? (
+                      <div className="config-toggle-cell">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={isActive}
+                          aria-label={`Toggle ${shift.name} status (${shift.status})`}
+                          className={`config-toggle${isActive ? " is-active" : ""}`}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onToggleStatus(shift.id);
+                          }}
+                        >
+                          <span className="config-toggle__thumb" aria-hidden="true" />
+                        </button>
+                        <span
+                          className={`config-toggle__label config-toggle__label--${shift.status.toLowerCase()}`}
+                        >
+                          {shift.status}
+                        </span>
+                      </div>
+                    ) : (
                       <span
-                        className={`config-toggle__label config-toggle__label--${shift.status.toLowerCase()}`}
+                        className={`config-status config-status--${shift.status.toLowerCase()}`}
                       >
                         {shift.status}
                       </span>
-                    </div>
+                    )}
                   </td>
                 </tr>
               );

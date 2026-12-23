@@ -4,4 +4,5 @@ export const TrainingPage: ComponentType<{
   onBack?: () => void;
   onViewTeam?: (program: { id: string; title: string }) => void;
   canPublish?: boolean;
+  readOnly?: boolean;
 }>;

@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { hasConfigurationAccess } from "@/features/authentication/roles";
+import {
+  hasHrManagerViewAccess,
+  isSuperAdmin,
+} from "@/features/authentication/roles";
 import {
   OffboardingTabs,
   type OffboardingTab,
@@ -13,6 +16,7 @@ import { TeamOffboardingPage } from "./TeamOffboardingPage";
  * General > Off-boarding.
  * Everyone raises their own request ("My Offboarding"). The HR Manager also gets
  * the "Team Offboarding" tab to review other employees' requests.
+ * Super Admin views Team Offboarding in read-only mode without creation/delete.
  */
 export function OffboardingPage() {
   const user = useCurrentUser();
@@ -22,7 +26,11 @@ export function OffboardingPage() {
     requestedTab === "team" ? "team" : "my",
   );
 
-  if (!hasConfigurationAccess(user.demoRole)) {
+  if (isSuperAdmin(user.demoRole)) {
+    return <TeamOffboardingPage readOnly />;
+  }
+
+  if (!hasHrManagerViewAccess(user.demoRole)) {
     return <OffboardingRequestPage />;
   }
 

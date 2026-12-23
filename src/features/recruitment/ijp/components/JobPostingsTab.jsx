@@ -26,9 +26,11 @@ export default function JobPostingsTab({ list, onView, onApply }) {
       renderActions={(row) => (
         <>
           <button type="button" className="ijp-btn ijp-btn--soft ijp-btn--sm" onClick={() => onView(row)}>View Details</button>
-          <button type="button" className="ijp-btn ijp-btn--primary ijp-btn--sm" onClick={() => onApply(row)} disabled={row.hasApplied} title={row.hasApplied ? 'You have already applied for this role' : undefined}>
-            {row.hasApplied ? 'Applied' : 'Apply'}
-          </button>
+          {onApply && (
+            <button type="button" className="ijp-btn ijp-btn--primary ijp-btn--sm" onClick={() => onApply(row)} disabled={row.hasApplied} title={row.hasApplied ? 'You have already applied for this role' : undefined}>
+              {row.hasApplied ? 'Applied' : 'Apply'}
+            </button>
+          )}
         </>
       )}
     />

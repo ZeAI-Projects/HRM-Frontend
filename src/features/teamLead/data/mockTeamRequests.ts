@@ -200,6 +200,23 @@ export const HR_EXECUTIVE_REQUESTS: EmployeeRequest[] = (
     })),
 );
 
+export const HR_MANAGER_REQUESTS: EmployeeRequest[] = (
+  ["leave", "permission", "wfh"] as const
+).flatMap((kind) =>
+  createTeamLeadRequests(kind)
+    .slice(0, 3)
+    .map((request, index): EmployeeRequest => ({
+      ...request,
+      id: `hr-mgr-${kind}-${index + 1}`,
+      employeeName: "Gray Williams",
+      employeeId: "ZeAI004",
+      projectName: "ZeKA HRM",
+      managerName: "Alex Martin",
+      managerId: "ZeAI000",
+      requesterRole: "hr-manager",
+    })),
+);
+
 export const INITIAL_TEAM_REQUESTS: EmployeeRequest[] = [
   ...createTeamRequests("leave"),
   ...createTeamRequests("permission"),

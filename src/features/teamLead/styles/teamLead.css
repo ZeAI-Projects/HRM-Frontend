@@ -1520,6 +1520,10 @@
   background: var(--color-purple-dot, #7038df);
 }
 
+.tl-role-dot--hr-manager {
+  background: var(--color-sky-dot, #38bdf8);
+}
+
 .tl-role-legend {
   display: flex;
   align-items: center;

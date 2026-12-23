@@ -5,7 +5,9 @@ import { CloseIcon } from "@/assets/icons";
 import { DateFilterInput } from "@/components/common/DateFilterInput";
 import { PageBackButton } from "@/components/common/PageBackButton";
 import { PaginationControls } from "@/components/common/PaginationControls";
-import { ROUTES, teamOffboardingRequestPath } from "@/constants/routes";
+import { teamOffboardingRequestPath } from "@/constants/routes";
+import { getDashboardRouteForRole } from "@/features/authentication/roles";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { rowActivationProps } from "@/utils/rowActivation";
 import { offboardingService } from "@/features/offboarding/services/offboardingService";
 import type {
@@ -76,8 +78,15 @@ function TeamOffboardingDeleteIcon() {
   );
 }
 
-export function TeamOffboardingPage({ tabs }: { tabs: ReactNode }) {
+export function TeamOffboardingPage({
+  tabs,
+  readOnly = false,
+}: {
+  tabs?: ReactNode;
+  readOnly?: boolean;
+}) {
   const navigate = useNavigate();
+  const user = useCurrentUser();
   const [requests, setRequests] = useState<TeamOffboardingRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -179,7 +188,7 @@ export function TeamOffboardingPage({ tabs }: { tabs: ReactNode }) {
   return (
     <div className="offboarding-request-page">
       <header className="offboarding-request-heading">
-        <PageBackButton onClick={() => navigate(ROUTES.HR_MANAGER_DASHBOARD)} />
+        <PageBackButton onClick={() => navigate(getDashboardRouteForRole(user.demoRole))} />
         <div>
           <h1>Team Offboarding</h1>
           <p>Review and respond to your team's offboarding requests.</p>
@@ -325,7 +334,7 @@ export function TeamOffboardingPage({ tabs }: { tabs: ReactNode }) {
                 <th scope="col">Request Date</th>
                 <th scope="col">Proposed Last Day</th>
                 <th scope="col" className="is-center">Status</th>
-                <th scope="col" className="is-center">Action</th>
+                {!readOnly && <th scope="col" className="is-center">Action</th>}
               </tr>
             </thead>
             <tbody>
@@ -346,20 +355,22 @@ export function TeamOffboardingPage({ tabs }: { tabs: ReactNode }) {
                   <td className="is-center">
                     <TeamOffboardingStatusPill status={request.status} />
                   </td>
-                  <td className="is-center">
-                    <button
-                      type="button"
-                      className="team-offboarding-delete-btn"
-                      aria-label={`Delete offboarding request for ${request.employeeName}`}
-                      title="Delete request"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setPendingDelete(request);
-                      }}
-                    >
-                      <TeamOffboardingDeleteIcon />
-                    </button>
-                  </td>
+                  {!readOnly && (
+                    <td className="is-center">
+                      <button
+                        type="button"
+                        className="team-offboarding-delete-btn"
+                        aria-label={`Delete offboarding request for ${request.employeeName}`}
+                        title="Delete request"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setPendingDelete(request);
+                        }}
+                      >
+                        <TeamOffboardingDeleteIcon />
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -384,7 +395,7 @@ export function TeamOffboardingPage({ tabs }: { tabs: ReactNode }) {
         </footer>
       </section>
 
-      {pendingDelete && (
+      {!readOnly && pendingDelete && (
         <div
           className="offboarding-confirmation-overlay"
           onMouseDown={(event) => {

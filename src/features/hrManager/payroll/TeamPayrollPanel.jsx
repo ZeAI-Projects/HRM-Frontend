@@ -9,6 +9,7 @@ const EMPTY_FILTERS = { status: "", attention: "", domain: "" };
 
 export default function TeamPayrollPanel({
   records,
+  readOnly = false,
   selectedIds = [],
   onToggleSelect,
   onToggleSelectAllVisible,
@@ -127,7 +128,7 @@ export default function TeamPayrollPanel({
         </div>
       </header>
 
-      {selectedIds.length > 0 && (
+      {!readOnly && selectedIds.length > 0 && (
         <div className="payroll-bulk-bar" role="region" aria-label="Selected payroll records">
           <div className="payroll-bulk-bar__info">
             <strong>{selectedIds.length} selected</strong>
@@ -153,24 +154,26 @@ export default function TeamPayrollPanel({
         <table className="payroll-table payroll-table--team">
           <thead>
             <tr>
-              <th scope="col" className="payroll-col-check">
-                <input
-                  type="checkbox"
-                  className="payroll-checkbox"
-                  checked={allVisiblePendingSelected}
-                  disabled={visiblePendingIds.length === 0}
-                  ref={(el) => {
-                    if (el) {
-                      el.indeterminate =
-                        someVisiblePendingSelected && !allVisiblePendingSelected;
+              {!readOnly && (
+                <th scope="col" className="payroll-col-check">
+                  <input
+                    type="checkbox"
+                    className="payroll-checkbox"
+                    checked={allVisiblePendingSelected}
+                    disabled={visiblePendingIds.length === 0}
+                    ref={(el) => {
+                      if (el) {
+                        el.indeterminate =
+                          someVisiblePendingSelected && !allVisiblePendingSelected;
+                      }
+                    }}
+                    onChange={() =>
+                      onToggleSelectAllVisible?.(visiblePendingIds, allVisiblePendingSelected)
                     }
-                  }}
-                  onChange={() =>
-                    onToggleSelectAllVisible?.(visiblePendingIds, allVisiblePendingSelected)
-                  }
-                  aria-label="Select all pending payroll records"
-                />
-              </th>
+                    aria-label="Select all pending payroll records"
+                  />
+                </th>
+              )}
               <th scope="col">Employee</th>
               <th scope="col">Domain</th>
               <th scope="col">Payable Days</th>
@@ -179,7 +182,7 @@ export default function TeamPayrollPanel({
               <th scope="col">Net Pay</th>
               <th scope="col">Review Status</th>
               <th scope="col">Attention</th>
-              <th scope="col">Action</th>
+              {!readOnly && <th scope="col">Action</th>}
             </tr>
           </thead>
           <tbody>
@@ -197,24 +200,26 @@ export default function TeamPayrollPanel({
                   {...rowActivation}
                   className={[
                     rowActivation.className,
-                    isSelected ? "is-selected" : "",
+                    !readOnly && isSelected ? "is-selected" : "",
                   ]
                     .filter(Boolean)
                     .join(" ")}
                 >
-                  <td
-                    className="payroll-col-check"
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <input
-                      type="checkbox"
-                      className="payroll-checkbox"
-                      checked={isSelected}
-                      disabled={!isPending}
-                      onChange={() => onToggleSelect?.(record.id)}
-                      aria-label={`Select ${record.employeeName} for payment`}
-                    />
-                  </td>
+                  {!readOnly && (
+                    <td
+                      className="payroll-col-check"
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      <input
+                        type="checkbox"
+                        className="payroll-checkbox"
+                        checked={isSelected}
+                        disabled={!isPending}
+                        onChange={() => onToggleSelect?.(record.id)}
+                        aria-label={`Select ${record.employeeName} for payment`}
+                      />
+                    </td>
+                  )}
                   <th scope="row">
                     <span className="payroll-employee">
                       <strong>{record.employeeName}</strong>
@@ -235,34 +240,36 @@ export default function TeamPayrollPanel({
                     </span>
                   </td>
                   <td>{record.attention}</td>
-                  <td onClick={(event) => event.stopPropagation()}>
-                    <span className="payroll-row-actions">
-                      <button
-                        type="button"
-                        className="payroll-action-btn payroll-action-btn--approve"
-                        disabled={!isPending}
-                        aria-label={`Approve ${record.employeeName} salary slip`}
-                        title={
-                          isPending ? "Approve salary slip" : "Only pending slips can be approved"
-                        }
-                        onClick={() => onApprove?.(record)}
-                      >
-                        Approve
-                      </button>
-                      <button
-                        type="button"
-                        className="payroll-action-btn payroll-action-btn--delete"
-                        disabled={!isPending}
-                        aria-label={`Delete ${record.employeeName} salary slip`}
-                        title={
-                          isPending ? "Delete salary slip" : "Only pending slips can be deleted"
-                        }
-                        onClick={() => onDelete?.(record)}
-                      >
-                        Delete
-                      </button>
-                    </span>
-                  </td>
+                  {!readOnly && (
+                    <td onClick={(event) => event.stopPropagation()}>
+                      <span className="payroll-row-actions">
+                        <button
+                          type="button"
+                          className="payroll-action-btn payroll-action-btn--approve"
+                          disabled={!isPending}
+                          aria-label={`Approve ${record.employeeName} salary slip`}
+                          title={
+                            isPending ? "Approve salary slip" : "Only pending slips can be approved"
+                          }
+                          onClick={() => onApprove?.(record)}
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          className="payroll-action-btn payroll-action-btn--delete"
+                          disabled={!isPending}
+                          aria-label={`Delete ${record.employeeName} salary slip`}
+                          title={
+                            isPending ? "Delete salary slip" : "Only pending slips can be deleted"
+                          }
+                          onClick={() => onDelete?.(record)}
+                        >
+                          Delete
+                        </button>
+                      </span>
+                    </td>
+                  )}
                 </tr>
               );
             })}

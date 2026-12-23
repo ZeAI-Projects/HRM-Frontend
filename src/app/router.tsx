@@ -13,14 +13,17 @@ import { ROUTES, trainingTeamPath } from "@/constants/routes";
 import { LoginPage } from "@/features/authentication/pages/LoginPage";
 import { DemoAccountSelectionPage } from "@/features/authentication/pages/DemoAccountSelectionPage";
 import {
+  CONFIGURATION_ROLES,
   getDashboardRouteForRole,
   hasConfigurationAccess,
+  hasHrManagerViewAccess,
   hasHrWorkspace,
+  HR_MANAGER_VIEW_ROLES,
   HR_WORKSPACE_ROLES,
+  isSuperAdmin,
   type DemoRoleId,
 } from "@/features/authentication/roles";
 import { DashboardPage } from "@/features/dashboard/pages/DashboardPage";
-import { RoleDashboardPage } from "@/features/dashboard/pages/RoleDashboardPage";
 import { ResourceProfilePage } from "@/features/teamLead/pages/ResourceProfilePage";
 import { TeamDirectoryPage } from "@/features/teamLead/pages/TeamDirectoryPage";
 import { TeamLeadDashboardPage } from "@/features/teamLead/pages/TeamLeadDashboardPage";
@@ -108,6 +111,8 @@ function InternalJobPostingRoute() {
       onBack={onBack}
       canManage={hasHrWorkspace(demoRole)}
       canPublish={hasConfigurationAccess(demoRole)}
+      canViewManagement={hasHrManagerViewAccess(demoRole)}
+      readOnly={isSuperAdmin(demoRole)}
     />
   );
 }
@@ -120,6 +125,8 @@ function JobReferralsRoute() {
       onBack={onBack}
       canManage={hasHrWorkspace(demoRole)}
       canPublish={hasConfigurationAccess(demoRole)}
+      canViewManagement={hasHrManagerViewAccess(demoRole)}
+      readOnly={isSuperAdmin(demoRole)}
     />
   );
 }
@@ -132,6 +139,7 @@ function TrainingRoute() {
     <TrainingPage
       onBack={onBack}
       canPublish={hasConfigurationAccess(demoRole)}
+      readOnly={isSuperAdmin(demoRole)}
       onViewTeam={
         hasHrWorkspace(demoRole)
           ? (program: { id: string }) => navigate(trainingTeamPath(program.id))
@@ -154,16 +162,26 @@ function TeamTrainingRoute() {
 
 function OnboardingRoute({ mode }: { mode: "onboarding" | "probation" }) {
   const onBack = useModuleBack();
-  return <OnboardingPage key={mode} mode={mode} onBack={onBack} />;
+  const demoRole = useAppSelector((s) => s.auth.session.user.demoRole);
+  return (
+    <OnboardingPage
+      key={mode}
+      mode={mode}
+      onBack={onBack}
+      readOnly={isSuperAdmin(demoRole)}
+    />
+  );
 }
 
 function ConfigurationRoute({ tab }: { tab: "shift" | "holiday" }) {
   const onBack = useModuleBack();
   const navigate = useNavigate();
+  const demoRole = useAppSelector((s) => s.auth.session.user.demoRole);
   return (
     <ConfigurationPage
       initialTab={tab}
       onBack={onBack}
+      readOnly={isSuperAdmin(demoRole)}
       onTabChange={(next: "shift" | "holiday") =>
         navigate(
           next === "holiday"
@@ -179,9 +197,11 @@ function ConfigurationRoute({ tab }: { tab: "shift" | "holiday" }) {
 function ProfileRequestsRoute() {
   const onBack = useModuleBack();
   const navigate = useNavigate();
+  const demoRole = useAppSelector((s) => s.auth.session.user.demoRole);
   return (
     <ProfileRequestsPage
       onBack={onBack}
+      readOnly={isSuperAdmin(demoRole)}
       onOpen={(requestId) =>
         navigate(
           ROUTES.CONFIGURATIONS_PROFILE_REQUEST_DETAIL.replace(":requestId", requestId),
@@ -194,12 +214,14 @@ function ProfileRequestsRoute() {
 function ProfileRequestDetailRoute() {
   const { requestId = "" } = useParams();
   const navigate = useNavigate();
+  const demoRole = useAppSelector((s) => s.auth.session.user.demoRole);
   const toList = () => navigate(ROUTES.CONFIGURATIONS_PROFILE_REQUESTS);
   return (
     <ProfileRequestDetailPage
       requestId={requestId}
       onBack={toList}
       onDecided={toList}
+      readOnly={isSuperAdmin(demoRole)}
     />
   );
 }
@@ -211,7 +233,8 @@ function ActivityMonitoringRoute() {
 
 function ManageFieldsRoute() {
   const onBack = useModuleBack();
-  return <ManageFieldsPage onBack={onBack} />;
+  const demoRole = useAppSelector((s) => s.auth.session.user.demoRole);
+  return <ManageFieldsPage onBack={onBack} readOnly={isSuperAdmin(demoRole)} />;
 }
 
 function AnnouncementsRoute() {
@@ -395,7 +418,7 @@ function AppRoutes() {
             path={ROUTES.SUPER_ADMIN_DASHBOARD}
             element={
               <RequireRole role="super-admin">
-                <RoleDashboardPage roleId="super-admin" />
+                <HrDashboardPage />
               </RequireRole>
             }
           />
@@ -414,7 +437,13 @@ function AppRoutes() {
           />
           <Route
             path={ROUTES.LEAVES_REQUEST}
-            element={<RequestFormPage key="leave-form" kind="leave" />}
+            element={
+              isSuperAdmin(demoRole) ? (
+                <Navigate to={ROUTES.LEAVES} replace />
+              ) : (
+                <RequestFormPage key="leave-form" kind="leave" />
+              )
+            }
           />
           <Route
             path={ROUTES.PERMISSIONS}
@@ -430,7 +459,13 @@ function AppRoutes() {
           />
           <Route
             path={ROUTES.PERMISSIONS_REQUEST}
-            element={<RequestFormPage key="permission-form" kind="permission" />}
+            element={
+              isSuperAdmin(demoRole) ? (
+                <Navigate to={ROUTES.PERMISSIONS} replace />
+              ) : (
+                <RequestFormPage key="permission-form" kind="permission" />
+              )
+            }
           />
           <Route
             path={ROUTES.WFH}
@@ -446,7 +481,13 @@ function AppRoutes() {
           />
           <Route
             path={ROUTES.WFH_REQUEST}
-            element={<RequestFormPage key="wfh-form" kind="wfh" />}
+            element={
+              isSuperAdmin(demoRole) ? (
+                <Navigate to={ROUTES.WFH} replace />
+              ) : (
+                <RequestFormPage key="wfh-form" kind="wfh" />
+              )
+            }
           />
           <Route
             path={ROUTES.PERFORMANCE_DASHBOARD}
@@ -509,7 +550,7 @@ function AppRoutes() {
           <Route
             path={ROUTES.RECRUITMENT_ONBOARDING}
             element={
-              <RequireRole role="hr-manager">
+              <RequireRole roles={HR_MANAGER_VIEW_ROLES}>
                 <OnboardingRoute mode="onboarding" />
               </RequireRole>
             }
@@ -517,7 +558,7 @@ function AppRoutes() {
           <Route
             path={ROUTES.RECRUITMENT_ONBOARDING_PROFILE}
             element={
-              <RequireRole role="hr-manager">
+              <RequireRole roles={HR_MANAGER_VIEW_ROLES}>
                 <OnboardingProfilePage />
               </RequireRole>
             }
@@ -525,7 +566,7 @@ function AppRoutes() {
           <Route
             path={ROUTES.RECRUITMENT_PROBATION}
             element={
-              <RequireRole role="hr-manager">
+              <RequireRole roles={HR_MANAGER_VIEW_ROLES}>
                 <OnboardingRoute mode="probation" />
               </RequireRole>
             }
@@ -541,7 +582,7 @@ function AppRoutes() {
           <Route
             path={ROUTES.CONFIGURATIONS}
             element={
-              <RequireRole role="hr-manager">
+              <RequireRole roles={CONFIGURATION_ROLES}>
                 <ComingSoonPage title="Configurations" moduleNumber={7} />
               </RequireRole>
             }
@@ -549,15 +590,15 @@ function AppRoutes() {
           <Route
             path={ROUTES.CONFIGURATIONS_ANNOUNCEMENTS}
             element={
-              <RequireRole role="hr-manager">
-                <AnnouncementsPage canManage />
+              <RequireRole roles={CONFIGURATION_ROLES}>
+                <AnnouncementsRoute />
               </RequireRole>
             }
           />
           <Route
             path={ROUTES.CONFIGURATIONS_SHIFTS}
             element={
-              <RequireRole role="hr-manager">
+              <RequireRole roles={CONFIGURATION_ROLES}>
                 <ConfigurationRoute tab="shift" />
               </RequireRole>
             }
@@ -565,7 +606,7 @@ function AppRoutes() {
           <Route
             path={ROUTES.CONFIGURATIONS_HOLIDAYS}
             element={
-              <RequireRole role="hr-manager">
+              <RequireRole roles={CONFIGURATION_ROLES}>
                 <ConfigurationRoute tab="holiday" />
               </RequireRole>
             }
@@ -573,7 +614,7 @@ function AppRoutes() {
           <Route
             path={ROUTES.CONFIGURATIONS_FINANCE_PAYROLL}
             element={
-              <RequireRole role="hr-manager">
+              <RequireRole roles={CONFIGURATION_ROLES}>
                 <PayrollRoute />
               </RequireRole>
             }
@@ -581,7 +622,7 @@ function AppRoutes() {
           <Route
             path={ROUTES.CONFIGURATIONS_POLICIES}
             element={
-              <RequireRole role="hr-manager">
+              <RequireRole roles={CONFIGURATION_ROLES}>
                 <PoliciesRoute />
               </RequireRole>
             }
@@ -589,7 +630,7 @@ function AppRoutes() {
           <Route
             path={ROUTES.CONFIGURATIONS_PROFILE_REQUESTS}
             element={
-              <RequireRole role="hr-manager">
+              <RequireRole roles={CONFIGURATION_ROLES}>
                 <ProfileRequestsRoute />
               </RequireRole>
             }
@@ -597,7 +638,7 @@ function AppRoutes() {
           <Route
             path={ROUTES.CONFIGURATIONS_PROFILE_REQUEST_DETAIL}
             element={
-              <RequireRole role="hr-manager">
+              <RequireRole roles={CONFIGURATION_ROLES}>
                 <ProfileRequestDetailRoute />
               </RequireRole>
             }
@@ -605,7 +646,7 @@ function AppRoutes() {
           <Route
             path={ROUTES.CONFIGURATIONS_ACTIVITY_MONITORING}
             element={
-              <RequireRole role="hr-manager">
+              <RequireRole roles={CONFIGURATION_ROLES}>
                 <ActivityMonitoringRoute />
               </RequireRole>
             }
@@ -613,7 +654,7 @@ function AppRoutes() {
           <Route
             path={ROUTES.CONFIGURATIONS_MANAGE_FIELDS}
             element={
-              <RequireRole role="hr-manager">
+              <RequireRole roles={CONFIGURATION_ROLES}>
                 <ManageFieldsRoute />
               </RequireRole>
             }
@@ -621,7 +662,7 @@ function AppRoutes() {
           <Route
             path={ROUTES.CONFIGURATIONS_PROFILE_UPDATE}
             element={
-              <RequireRole role="hr-manager">
+              <RequireRole roles={CONFIGURATION_ROLES}>
                 <ComingSoonPage title="Profile Update Requests" moduleNumber={7} />
               </RequireRole>
             }
@@ -629,7 +670,7 @@ function AppRoutes() {
           <Route
             path={ROUTES.OFFBOARDING}
             element={
-              hasConfigurationAccess(demoRole) ? (
+              hasHrManagerViewAccess(demoRole) ? (
                 <OffboardingPage />
               ) : (
                 <OffboardingRequestPage />
@@ -639,7 +680,7 @@ function AppRoutes() {
           <Route
             path={ROUTES.OFFBOARDING_TEAM_REQUEST}
             element={
-              <RequireRole role="hr-manager">
+              <RequireRole roles={HR_MANAGER_VIEW_ROLES}>
                 <TeamOffboardingRequestPage />
               </RequireRole>
             }

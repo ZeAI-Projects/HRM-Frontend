@@ -45,7 +45,7 @@ const INITIAL_TASK_SUBMISSIONS = {
 const TEAM_TASKS_PER_PAGE = 10;
 const EMPTY_TEAM_FILTERS = { startDate: "", endDate: "", status: "" };
 
-export default function TrainingPage({ onBack, onViewTeam, canPublish = false }) {
+export default function TrainingPage({ onBack, onViewTeam, canPublish = false, readOnly = false }) {
   const user = useCurrentUser();
   const isTeamLead = user.demoRole === "team-lead";
   const [programs, setPrograms] = useState(MOCK_TRAINING_PROGRAMS);
@@ -720,7 +720,7 @@ export default function TrainingPage({ onBack, onViewTeam, canPublish = false })
         <TrainingDetailsModal
           program={dialog.program}
           completed={completedTasks[dialog.program.id] ?? 0}
-          hideProgress={canPublish}
+          hideProgress={canPublish || readOnly}
           headerActions={
             canPublish && (
               <>

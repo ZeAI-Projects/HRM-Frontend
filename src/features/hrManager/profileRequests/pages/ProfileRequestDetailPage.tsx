@@ -268,10 +268,12 @@ export function ProfileRequestDetailPage({
   requestId,
   onBack,
   onDecided,
+  readOnly = false,
 }: {
   requestId: string;
   onBack: () => void;
   onDecided: () => void;
+  readOnly?: boolean;
 }) {
   const request = getProfileRequest(requestId);
   if (!request) {
@@ -308,7 +310,7 @@ export function ProfileRequestDetailPage({
       {payload.type === "Professional Details" && <ProfessionalView data={payload.data} />}
       {payload.type === "Manage Documents" && <DocumentsView data={payload.data} />}
 
-      {request.status === "Pending" ? (
+      {!readOnly && request.status === "Pending" ? (
         <footer className="team-request-detail-actions">
           <button type="button" className="team-request-detail-actions__reject" onClick={() => decide("Rejected")}>
             Reject
