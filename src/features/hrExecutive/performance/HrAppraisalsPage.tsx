@@ -7,12 +7,14 @@ import { SortableTableHeader } from "@/components/common/SortableTableHeader";
 import { getDashboardRouteForRole } from "@/features/authentication/roles";
 import {
   HR_APPRAISAL_EMPLOYEES,
-  HR_APPRAISAL_PERIODS,
+  HR_APPRAISAL_TYPES,
   HR_APPRAISAL_RECORDS,
   HR_APPRAISAL_STATUSES,
   HR_APPRAISERS,
+  type HrAppraisalDocument,
   type HrAppraisalRecord,
   type HrAppraisalStatus,
+  type HrAppraisalType,
 } from "@/features/hrExecutive/performance/hrAppraisals.data";
 import {
   AppraisalsGrid,
@@ -33,7 +35,8 @@ type HrAppraisalSortKey =
   | "employeeId"
   | "employeeName"
   | "domain"
-  | "period"
+  | "appraisalType"
+  | "appraisal"
   | "appraiser"
   | "status";
 
@@ -44,6 +47,105 @@ interface HrAppraisalSort {
 
 function hrAppraisalStatusClass(status: HrAppraisalStatus): string {
   return `feedback-status feedback-status--${status.toLowerCase().replace(/\s+/g, "-")}`;
+}
+
+const DOCUMENT_EXTENSIONS = ["pdf", "doc", "docx", "png", "jpg", "jpeg"];
+const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
+
+const formatFileSize = (size: number) =>
+  size >= 1024 * 1024
+    ? `${(size / (1024 * 1024)).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(size / 1024))} KB`;
+
+function downloadDocument(doc: HrAppraisalDocument) {
+  const url = URL.createObjectURL(doc.file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = doc.name;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+function AppraisalDocuments({
+  documents,
+  onChange,
+}: {
+  documents: HrAppraisalDocument[];
+  onChange: (documents: HrAppraisalDocument[]) => void;
+}) {
+  const [error, setError] = useState<string | null>(null);
+
+  function addFiles(files: FileList | null) {
+    if (!files?.length) return;
+    const accepted: HrAppraisalDocument[] = [];
+    let problem: string | null = null;
+    for (const file of Array.from(files)) {
+      const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+      if (!DOCUMENT_EXTENSIONS.includes(extension)) {
+        problem = `${file.name}: choose a PDF, Word, PNG or JPG file.`;
+      } else if (file.size > MAX_DOCUMENT_SIZE) {
+        problem = `${file.name}: file size must be 10 MB or less.`;
+      } else {
+        accepted.push({ name: file.name, size: file.size, file });
+      }
+    }
+    setError(problem);
+    const names = new Set(accepted.map((doc) => doc.name));
+    // A file uploaded again replaces the earlier copy.
+    onChange([...documents.filter((doc) => !names.has(doc.name)), ...accepted]);
+  }
+
+  return (
+    <section className="hr-appraisal-docs" aria-labelledby="hr-appraisal-docs-title">
+      <h3 id="hr-appraisal-docs-title">Documents</h3>
+      <label
+        className="hr-appraisal-docs__drop"
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => {
+          event.preventDefault();
+          addFiles(event.dataTransfer.files);
+        }}
+      >
+        <input
+          type="file"
+          multiple
+          accept={DOCUMENT_EXTENSIONS.map((ext) => `.${ext}`).join(",")}
+          onChange={(event) => {
+            addFiles(event.target.files);
+            event.target.value = "";
+          }}
+        />
+        <strong>Upload document</strong>
+        <span>Drag and drop or browse · PDF, Word, PNG, JPG · up to 10 MB</span>
+      </label>
+      {error && (
+        <p className="hr-form-error" role="alert">
+          {error}
+        </p>
+      )}
+      {documents.length > 0 && (
+        <ul>
+          {documents.map((doc) => (
+            <li key={doc.name}>
+              <span title={doc.name}>{doc.name}</span>
+              <small>{formatFileSize(doc.size)}</small>
+              <button type="button" onClick={() => downloadDocument(doc)}>
+                Download
+              </button>
+              <button
+                type="button"
+                className="is-danger"
+                aria-label={`Remove ${doc.name}`}
+                onClick={() => onChange(documents.filter((item) => item !== doc))}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 }
 
 function HrAppraisalModal({
@@ -63,9 +165,11 @@ function HrAppraisalModal({
 }) {
   const isCreate = mode === "create";
   const [employeeId, setEmployeeId] = useState(record?.employeeId ?? "");
-  const [period, setPeriod] = useState<string>(
-    record?.period ?? HR_APPRAISAL_PERIODS[0],
+  const [appraisalType, setAppraisalType] = useState<HrAppraisalType>(
+    record?.appraisalType ?? HR_APPRAISAL_TYPES[0],
   );
+  const [appraisal, setAppraisal] = useState(record?.appraisal ?? "");
+  const [documents, setDocuments] = useState(record?.documents ?? []);
   const [appraiser, setAppraiser] = useState(
     record?.appraiser ?? defaultAppraiser,
   );
@@ -90,6 +194,10 @@ function HrAppraisalModal({
       setError("Select an employee for this appraisal.");
       return;
     }
+    if (!appraisal.trim()) {
+      setError("Enter the appraisal (percentage or new role).");
+      return;
+    }
     if (!summary.trim()) {
       setError("Enter a review summary.");
       return;
@@ -100,13 +208,15 @@ function HrAppraisalModal({
         employeeId: employee.id,
         employeeName: employee.name,
         domain: employee.domain,
-        period,
+        appraisalType,
+        appraisal: appraisal.trim(),
         appraiser,
         status,
         summary: summary.trim(),
+        documents,
       });
     } else if (record) {
-      onSave({ ...record, status, summary: summary.trim() });
+      onSave({ ...record, status, summary: summary.trim(), documents });
     }
   }
 
@@ -170,24 +280,41 @@ function HrAppraisalModal({
               <strong>{employee?.domain ?? record?.domain ?? "—"}</strong>
             </label>
             <label>
-              <span>Review Period</span>
+              <span>Appraisal Type</span>
               {isCreate ? (
                 <select
-                  value={period}
-                  onChange={(e) => setPeriod(e.target.value)}
+                  value={appraisalType}
+                  onChange={(e) =>
+                    setAppraisalType(e.target.value as HrAppraisalType)
+                  }
                 >
-                  {HR_APPRAISAL_PERIODS.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
+                  {HR_APPRAISAL_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {type}
                     </option>
                   ))}
                 </select>
               ) : (
-                <strong>{record?.period}</strong>
+                <strong>{record?.appraisalType}</strong>
               )}
             </label>
             <label>
-              <span>Appraiser</span>
+              <span>Appraisal</span>
+              {isCreate ? (
+                <input
+                  value={appraisal}
+                  placeholder="e.g. 8% or Manager"
+                  onChange={(e) => {
+                    setAppraisal(e.target.value);
+                    setError(null);
+                  }}
+                />
+              ) : (
+                <strong>{record?.appraisal}</strong>
+              )}
+            </label>
+            <label>
+              <span>Appraised By</span>
               {isCreate ? (
                 <select
                   value={appraiser}
@@ -229,6 +356,7 @@ function HrAppraisalModal({
               />
             </label>
           </div>
+          <AppraisalDocuments documents={documents} onChange={setDocuments} />
           {error && (
             <p className="hr-form-error" role="alert">
               {error}
@@ -261,7 +389,7 @@ function HrAppraisalsGrid({
   const backRoute = getDashboardRouteForRole(user.demoRole);
   const defaultFilters = {
     domain: "all",
-    period: "all",
+    appraisalType: "all",
     appraiser: "all",
     status: "all",
   };
@@ -296,11 +424,12 @@ function HrAppraisalsGrid({
     return records.filter(
       (row) =>
         (!query ||
-          `${row.employeeName} ${row.employeeId} ${row.domain}`
+          `${row.employeeName} ${row.employeeId} ${row.domain} ${row.appraisalType}`
             .toLowerCase()
             .includes(query)) &&
         (appliedFilters.domain === "all" || row.domain === appliedFilters.domain) &&
-        (appliedFilters.period === "all" || row.period === appliedFilters.period) &&
+        (appliedFilters.appraisalType === "all" ||
+          row.appraisalType === appliedFilters.appraisalType) &&
         (appliedFilters.appraiser === "all" ||
           row.appraiser === appliedFilters.appraiser) &&
         (appliedFilters.status === "all" || row.status === appliedFilters.status),
@@ -437,15 +566,18 @@ function HrAppraisalsGrid({
                 </select>
               </label>
               <label>
-                <span>Review Period</span>
+                <span>Appraisal Type</span>
                 <select
-                  value={draftFilters.period}
+                  value={draftFilters.appraisalType}
                   onChange={(e) =>
-                    setDraftFilters({ ...draftFilters, period: e.target.value })
+                    setDraftFilters({
+                      ...draftFilters,
+                      appraisalType: e.target.value,
+                    })
                   }
                 >
                   <option value="all">Select</option>
-                  {HR_APPRAISAL_PERIODS.map((p) => (
+                  {HR_APPRAISAL_TYPES.map((p) => (
                     <option key={p} value={p}>
                       {p}
                     </option>
@@ -453,7 +585,7 @@ function HrAppraisalsGrid({
                 </select>
               </label>
               <label>
-                <span>Appraiser</span>
+                <span>Appraised By</span>
                 <select
                   value={draftFilters.appraiser}
                   onChange={(e) =>
@@ -495,11 +627,11 @@ function HrAppraisalsGrid({
           <table className="performance-table hr-appraisal-table">
             <thead>
               <tr>
-                {renderSortHeader("Employee ID", "employeeId")}
-                {renderSortHeader("Employee Name", "employeeName")}
+                {renderSortHeader("Employee", "employeeName")}
                 {renderSortHeader("Domain", "domain")}
-                {renderSortHeader("Review Period", "period")}
-                {renderSortHeader("Appraiser", "appraiser")}
+                {renderSortHeader("Appraisal Type", "appraisalType")}
+                {renderSortHeader("Appraisal", "appraisal")}
+                {renderSortHeader("Appraised By", "appraiser")}
                 {renderSortHeader("Status", "status")}
                 <SortableTableHeader label="Action" sortable={false} />
               </tr>
@@ -520,10 +652,17 @@ function HrAppraisalsGrid({
                       `View appraisal details for ${row.employeeName}`,
                     )}
                   >
-                    <td>{row.employeeId}</td>
-                    <td>{row.employeeName}</td>
+                    <td>
+                      <strong className="performance-employee-name">
+                        {row.employeeName}
+                      </strong>
+                      <small className="performance-employee-id">
+                        {row.employeeId}
+                      </small>
+                    </td>
                     <td>{row.domain}</td>
-                    <td>{row.period}</td>
+                    <td>{row.appraisalType}</td>
+                    <td>{row.appraisal}</td>
                     <td>{row.appraiser}</td>
                     <td>
                       <span className={hrAppraisalStatusClass(row.status)}>

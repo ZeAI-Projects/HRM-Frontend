@@ -6,7 +6,54 @@ export interface HrEmployeeGroup {
   title: string;
   subtitle: string;
   isManagerTeam?: boolean;
+  /** The Team Lead, selectable on their own. Absent for the HR Manager's own team. */
+  lead?: TeamMemberRecord;
   members: TeamMemberRecord[];
+}
+
+/** Everyone a group contributes to the dashboard: its lead (if any) and members. */
+export function getGroupPeople(group: HrEmployeeGroup): TeamMemberRecord[] {
+  return group.lead ? [group.lead, ...group.members] : group.members;
+}
+
+/** Demo record for a Team Lead, based on the profile shape of one of their members. */
+function buildLeadRecord(
+  id: string,
+  name: string,
+  department: string,
+  template: TeamMemberRecord,
+): TeamMemberRecord {
+  const email = `${name.toLowerCase().replace(/[^a-z]+/g, ".")}@zeaisoft.com`;
+  const designation = "Team Lead";
+  return {
+    ...template,
+    id,
+    name,
+    initials: name.split(" ").map((part) => part[0]).join("").slice(0, 2),
+    designation,
+    department,
+    role: "team-lead",
+    clockedStatus: "Clocked",
+    isAssignedTeamMember: false,
+    profile: {
+      ...template.profile,
+      identity: {
+        ...template.profile.identity,
+        name,
+        employeeId: id,
+        email,
+        designation,
+        department,
+        status: "Active",
+      },
+      personal: {
+        ...template.profile.personal,
+        fullName: name,
+        employeeId: id,
+        workEmail: email,
+      },
+    },
+  };
 }
 
 interface HrExecSeed {
@@ -94,7 +141,7 @@ function buildHrExecRecord(seed: HrExecSeed, index: number): TeamMemberRecord {
     initials: seed.initials,
     designation: seed.designation,
     department: "Human Resources",
-    projects: ["ZeKA HRM"],
+    projects: [],
     casualLeavesDays: seed.casualLeavesDays,
     sickLeavesDays: seed.sickLeavesDays,
     permissionHours: seed.permissionHours,
@@ -258,6 +305,9 @@ export function buildHrEmployeeGroups(
       id: "tl-maya-chen",
       title: "Maya Chen",
       subtitle: "ZeAI002 · Resource & Development",
+      lead: assignedMembers[0]
+        ? buildLeadRecord("ZeAI002", "Maya Chen", "Engineering", assignedMembers[0])
+        : undefined,
       members: assignedMembers,
     },
   ];
@@ -279,6 +329,12 @@ export function buildHrEmployeeGroups(
         id: def.id,
         title: def.title,
         subtitle: def.subtitle,
+        lead: buildLeadRecord(
+          def.subtitle.split(" · ")[0],
+          def.title,
+          def.subtitle.split(" · ")[1],
+          members[0],
+        ),
         members,
       });
     }

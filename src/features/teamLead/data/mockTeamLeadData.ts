@@ -969,7 +969,8 @@ function generateDirectoryMembers(): TeamMemberRecord[] {
       domain: role === "hr-executive" ? "Human Resources" : "Product Delivery",
       role,
       location: LOCATIONS[i % LOCATIONS.length],
-      projects: [baseProject, ...extraProjects],
+      // HR staff are not staffed on delivery projects.
+      projects: role === "hr-executive" ? ["Human resource"] : [baseProject, ...extraProjects],
       casualLeavesDays: i % 5,
       sickLeavesDays: (i % 2) + 1,
       permissionHours: Number(((i % 6) * 0.5).toFixed(1)),

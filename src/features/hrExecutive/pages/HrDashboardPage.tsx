@@ -14,7 +14,10 @@ import {
   setSummaryRange,
 } from "@/features/dashboard/dashboardSlice";
 import { HrEmployeeSelectionPopover } from "@/features/hrExecutive/components/HrEmployeeSelectionPopover";
-import { buildHrEmployeeGroups } from "@/features/hrExecutive/data/hrDashboardGroups";
+import {
+  buildHrEmployeeGroups,
+  getGroupPeople,
+} from "@/features/hrExecutive/data/hrDashboardGroups";
 import { TeamAttendanceChart } from "@/features/teamLead/components/TeamAttendanceChart";
 import { TeamAvailabilityCard } from "@/features/teamLead/components/TeamAvailabilityCard";
 import { TeamKpiRow } from "@/features/teamLead/components/TeamKpiRow";
@@ -71,7 +74,7 @@ export function HrDashboardPage() {
   );
 
   const allAvailableMembers = useMemo(
-    () => employeeGroups.flatMap((group) => group.members),
+    () => employeeGroups.flatMap(getGroupPeople),
     [employeeGroups],
   );
 

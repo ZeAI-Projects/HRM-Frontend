@@ -632,7 +632,7 @@
 .hr-feedback-modal .performance-summary-grid label span { font-size:8px; }
 .hr-feedback-modal .performance-summary-grid label strong { font-size:11px; }
 .hr-feedback-modal .hr-lead-entry,
-.hr-feedback-modal .hr-feedback-entry { max-width:86%; padding:12px 14px; border:1px solid var(--color-border); border-radius:12px; background:var(--color-surface); }
+.hr-feedback-modal .hr-feedback-entry { max-width:100%; padding:12px 14px; border:1px solid var(--color-border); border-radius:12px; background:var(--color-surface); }
 .hr-feedback-modal .hr-lead-entry label > span,
 .hr-feedback-modal .hr-lead-entry__by > span,
 .hr-feedback-modal .hr-lead-entry__desc > span,
@@ -698,7 +698,7 @@
 
 /* entry panels (HR feedback entry / score entry) */
 .hr-feedback-modal .hr-lead-entry,
-.hr-feedback-modal .hr-feedback-entry { max-width:86%; padding:12px 14px 14px; border:1px solid var(--hr-fb-line); border-radius:10px; background:var(--hr-fb-fill); }
+.hr-feedback-modal .hr-feedback-entry { max-width:100%; padding:12px 14px 14px; border:1px solid var(--hr-fb-line); border-radius:10px; background:var(--hr-fb-fill); }
 .hr-feedback-modal .hr-lead-entry__by strong { font-size:12px; }
 .hr-feedback-modal .hr-lead-entry label > span,
 .hr-feedback-modal .hr-lead-entry__by > span,
@@ -854,3 +854,26 @@
 @media (prefers-reduced-motion: reduce) {
   .performance-dashboard__executive-kpi { transition: none; }
 }
+
+/* Status values inside summary tiles line up with the other values (no fixed pill width). */
+.hr-feedback-modal .performance-summary-grid label > .feedback-status.feedback-status { width:auto; min-width:0; max-width:100%; justify-content:flex-start; align-self:flex-start; margin:0; font-size:11px; white-space:normal; }
+
+/* ---- Team appraisal: document upload ---- */
+.hr-appraisal-modal { max-height:calc(100vh - 32px); overflow-y:auto; }
+.hr-appraisal-modal .performance-summary-grid input { width:100%; box-sizing:border-box; height:30px; padding:0 8px; border:1px solid var(--color-border); border-radius:6px; background:var(--color-surface); color:var(--color-heading); font:inherit; font-size:13px; }
+.hr-appraisal-docs h3 { margin:16px 0 8px; color:var(--color-heading); font-size:14px; font-weight:700; }
+.hr-appraisal-docs__drop { position:relative; display:grid; justify-items:center; gap:4px; padding:14px; border:1px dashed var(--color-primary-300); border-radius:10px; background:var(--color-pill-bg); text-align:center; cursor:pointer; }
+.hr-appraisal-docs__drop:focus-within { outline:2px solid var(--color-primary); outline-offset:2px; }
+.hr-appraisal-docs__drop input { position:absolute; width:1px; height:1px; opacity:0; }
+.hr-appraisal-docs__drop strong { color:var(--color-primary); font-size:13px; }
+.hr-appraisal-docs__drop span { color:var(--color-text-muted); font-size:11px; }
+.hr-appraisal-docs ul { display:grid; gap:6px; margin:10px 0 0; padding:0; list-style:none; }
+.hr-appraisal-docs li { display:flex; align-items:center; gap:10px; padding:8px 12px; border:1px solid var(--color-border); border-radius:8px; }
+.hr-appraisal-docs li span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--color-heading); font-size:12px; font-weight:600; }
+.hr-appraisal-docs li small { color:var(--color-text-muted); font-size:11px; }
+.hr-appraisal-docs li button { border:0; background:transparent; color:var(--color-primary); font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+.hr-appraisal-docs li button.is-danger { color:var(--color-red-text); }
+
+/* Team appraisal grid: name above ID. */
+.hr-appraisal-table td .performance-employee-name,
+.hr-appraisal-table td .performance-employee-id { display:block; }

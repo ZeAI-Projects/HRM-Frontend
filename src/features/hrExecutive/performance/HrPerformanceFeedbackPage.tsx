@@ -440,7 +440,7 @@ function HrTeamLeadFeedbackModal({
               <span>PACE-20 Total (out of 20)</span>
               {value(record.paceScore)}
             </label>
-            <label style={{ gridColumn: 2 }}>
+            <label>
               <span>Attendance Percentage</span>
               {value(record.attendance)}
             </label>

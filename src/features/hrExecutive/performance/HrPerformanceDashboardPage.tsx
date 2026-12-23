@@ -705,7 +705,14 @@ function HrOwnView({
       ? values.map((value) => roundOne(mean(group.map((who) => personScore(value, who, max)))))
       : values;
   const series = (values: number[], max: number) => full(values, max).slice(-count);
-  const compare = (title: string, subtitle: string, source: number[], max: number) =>
+  const compare = (
+    title: string,
+    subtitle: string,
+    source: number[],
+    max: number,
+    /** Percentage series behind a score out of 20 (the Performance Trend). */
+    percentSource?: number[],
+  ) =>
     group
       ? (index: number) => {
           const at = source.length - count + index;
@@ -713,7 +720,9 @@ function HrOwnView({
             group.map((who) => ({
               key: who.id,
               label: firstName(who),
-              score: personScore(source[position], who, max),
+              score: percentSource
+                ? roundOne(personScore(percentSource[position], who, 100) / 5)
+                : personScore(source[position], who, max),
             }));
           return (
             <CompareTooltip
@@ -794,6 +803,11 @@ function HrOwnView({
           kind="bar"
           axisTicks={5}
           wide
+          renderCompare={
+            group
+              ? compare("Performance Trend", "Average PACE-20 score", HR_OVERVIEW.trend.map((value) => value / 5), 20, HR_OVERVIEW.trend)
+              : undefined
+          }
           trendDetail={(index) =>
             buildTrendDetail(
               HR_OVERVIEW,
@@ -801,7 +815,6 @@ function HrOwnView({
               HR_LATEST_SCORES,
               index,
               period,
-              group ? trend[index] : undefined,
             )
           }
         />
@@ -954,6 +967,40 @@ export function HrPerformanceDashboardPage() {
       );
     };
 
+  const employeeTrendCompare = (
+    month: { label: string; year: number },
+    index: number,
+  ) => {
+    const base = uploaded?.months ?? [];
+    const rowsAt = (position: number) =>
+      selectedEmployees.map((who) => {
+        const percentage = base[position]?.pacePercentage ?? 0;
+        return {
+          key: who.id,
+          label: firstName(who),
+          score:
+            percentage === 0
+              ? 0
+              : roundOne(clamp(percentage + who.offset * 10, 0, 100) / 5),
+        };
+      });
+    return (
+      <CompareTooltip
+        title="Performance Trend"
+        subtitle="Average PACE-20 score"
+        max={20}
+        rows={rowsAt(index)}
+        previousAverage={
+          index > 0 && !isPendingUpload(month)
+            ? mean(rowsAt(index - 1).map((row) => row.score))
+            : null
+        }
+        previousLabel={index > 0 ? base[index - 1]?.label : undefined}
+        currentLabel={`${month.label} ${month.year}${isPendingUpload(month) ? " · not uploaded" : ""}`}
+      />
+    );
+  };
+
   return (
     <div className="performance-page performance-dashboard tl-perf hr-perf">
       <header className="performance-dashboard__heading">
@@ -1083,6 +1130,7 @@ export function HrPerformanceDashboardPage() {
               period={period}
               data={employeeDashboard}
               compare={employeeCompare}
+              trendCompare={employeeTrendCompare}
             />
           ) : null}
         </>
@@ -1097,7 +1145,9 @@ function EmployeeView({
   period,
   data,
   compare,
+  trendCompare,
 }: {
+  trendCompare: (month: { label: string; year: number }, index: number) => ReactNode;
   period: PerformancePeriod;
   data: PerformanceDashboardData;
   compare: (
@@ -1165,7 +1215,11 @@ function EmployeeView({
           subtitle={`Monthly PACE-20 percentage, ${periodDateRange(period)}.`}
           id="hr-emp-trend-title"
         />
-        <TrendChart months={data.months} breakdown={data.breakdown} />
+        <TrendChart
+          months={data.months}
+          breakdown={data.breakdown}
+          renderTooltip={trendCompare}
+        />
         <p className="performance-dashboard__note">
           Completed reviews only. The chart updates when a new feedback is
           completed.

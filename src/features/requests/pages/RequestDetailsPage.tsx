@@ -278,6 +278,23 @@ export function RequestDetailsPage({
     }
   }
 
+  async function approveOwnRequest() {
+    if (!request || updatingApproval) return;
+    setUpdatingApproval(true);
+    setApprovalError(null);
+    try {
+      setRequest(await requestService.approveOwnRequest(request.id));
+    } catch (updateError) {
+      setApprovalError(
+        updateError instanceof Error
+          ? updateError.message
+          : "Could not approve the request.",
+      );
+    } finally {
+      setUpdatingApproval(false);
+    }
+  }
+
   async function updateTeamLeadApproval(decision: "Approved" | "Rejected") {
     if (!request || updatingApproval) return;
     setUpdatingApproval(true);
@@ -714,6 +731,20 @@ export function RequestDetailsPage({
             </button>
           </footer>
         )}
+        {isHrOwnRequest &&
+          user.demoRole === "hr-manager" &&
+          displayStatus === "Pending" && (
+            <footer className="team-request-detail-actions">
+              <button
+                type="button"
+                className="team-request-detail-actions__approve"
+                disabled={updatingApproval}
+                onClick={() => void approveOwnRequest()}
+              >
+                Approve
+              </button>
+            </footer>
+          )}
         {showRevokeAction && (
           <footer className="team-request-detail-actions">
             <button

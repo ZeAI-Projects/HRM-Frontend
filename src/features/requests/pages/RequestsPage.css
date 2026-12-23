@@ -950,3 +950,15 @@
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
+
+/* HR Manager: approve own request from the list. */
+.request-action-icon--approve {
+  color: var(--color-green-text);
+}
+.request-action-icon--approve svg {
+  width: 18px;
+  height: 18px;
+}
+.request-action-icon--approve:hover {
+  background: var(--color-pill-bg);
+}

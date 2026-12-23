@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { CalendarIcon, ClockIcon, PlusIcon, SunIcon } from "@/assets/icons";
+import {
+  CalendarIcon, ClockIcon, PlusIcon, SunIcon } from "@/assets/icons";
 import { SortableTableHeader } from "@/components/common/SortableTableHeader";
 import { StatusBanner } from "@/components/common/StatusBanner";
 import { PageBackButton } from "@/components/common/PageBackButton";
@@ -283,9 +284,6 @@ function areRequestActionsLocked(request: EmployeeRequest): boolean {
     state === "Approved" || state === "Rejected";
 
   if (request.kind === "wfh" && request.status === "Pending") return false;
-  if (request.kind === "permission") {
-    return hasFinalDecision(request.teamLeadApproval);
-  }
   return (
     hasFinalDecision(request.teamLeadApproval) ||
     hasFinalDecision(request.hrApproval)

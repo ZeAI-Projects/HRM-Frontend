@@ -29,6 +29,14 @@ import "@/features/hrExecutive/recruitment/hr.css";
 import "@/features/hrManager/recruitment/ijp/manage.css";
 import "../styles/onboarding.css";
 
+/** Arrow entering a tray, as on the Holidays export button. */
+const ExportIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 4v11M7 10l5 5 5-5" />
+    <path d="M4 15v4a1 1 0 001 1h14a1 1 0 001-1v-4" />
+  </svg>
+);
+
 const PAGE_SIZE = 10;
 const EMPTY_FILTERS = { status: "", startDate: "", endDate: "" };
 
@@ -366,6 +374,42 @@ export default function OnboardingPage({ onBack, mode = "onboarding" }) {
     );
   }
 
+  /** Exports the ticked rows, or everything matching the search and filters. */
+  function exportRecords() {
+    const rows = selectedIds.length
+      ? records.filter((record) => selectedIdSet.has(record.id))
+      : filteredRecords;
+    if (!rows.length) {
+      setMessage("");
+      setError("There are no records to export.");
+      return;
+    }
+    const fields = [
+      ...columns.map((column) => [column.label, column.key]),
+      [isProbation ? "Probation Status" : "Onboarding Status", statusKey],
+    ];
+    const cell = (value) => {
+      let text = String(value ?? "");
+      // Stop a spreadsheet from running user text as a formula.
+      if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+      return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    };
+    const lines = [
+      fields.map(([header]) => cell(header)).join(","),
+      ...rows.map((row) => fields.map(([, key]) => cell(row[key])).join(",")),
+    ];
+    const url = URL.createObjectURL(
+      new Blob([`\uFEFF${lines.join("\r\n")}`], { type: "text/csv;charset=utf-8" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${isProbation ? "probation" : "onboarding"}-records.csv`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    setError("");
+    setMessage(`Exported ${rows.length} ${rows.length === 1 ? "record" : "records"}.`);
+  }
+
   async function handleUpload(event) {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -432,6 +476,14 @@ export default function OnboardingPage({ onBack, mode = "onboarding" }) {
           >
             <UploadIcon width={16} height={16} />
             Upload
+          </button>
+          <button
+            type="button"
+            className="ijp-btn ijp-btn--soft onboarding-action-button"
+            onClick={exportRecords}
+          >
+            <ExportIcon />
+            Export
           </button>
           <input
             ref={uploadRef}

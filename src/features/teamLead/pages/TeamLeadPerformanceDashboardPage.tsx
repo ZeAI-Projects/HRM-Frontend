@@ -141,7 +141,8 @@ export function Kpi({ icon, title, value, note }: { icon: JSX.Element; title: st
   );
 }
 
-export function Trend({ months, subtitle, getDetails }: {
+export function Trend({ months, subtitle, getDetails, renderTooltip }: {
+  renderTooltip?: Parameters<typeof TrendChart>[0]["renderTooltip"];
   months: PerformanceMonth[];
   subtitle: string;
   getDetails?: Parameters<typeof TrendChart>[0]["getDetails"];
@@ -155,7 +156,7 @@ export function Trend({ months, subtitle, getDetails }: {
         title="Performance Trend"
         subtitle={`${subtitle}, ${first.label} ${first.year} to ${last.label} ${last.year}.`}
       />
-      <TrendChart months={months} breakdown={[]} getDetails={getDetails} />
+      <TrendChart months={months} breakdown={[]} getDetails={getDetails} renderTooltip={renderTooltip} />
       <p className="performance-dashboard__note">
         Completed reviews only. The chart updates when a new feedback is completed.
       </p>
@@ -253,6 +254,30 @@ export function OwnDashboard({ period, own, people }: {
       <Trend
         months={months}
         subtitle="Monthly leadership PACE-20 percentage"
+        renderTooltip={
+          perPerson
+            ? (month, index) => {
+                const rowsFor = (target: PerformanceMonth) =>
+                  perPerson.map(({ person, scores }) => ({
+                    key: person.id,
+                    label: person.name.split(" ")[0],
+                    score: round((scores.get(monthKey(target)) ?? []).reduce((a, b) => a + b, 0)),
+                  }));
+                const prev = index > 0 ? months[index - 1] : null;
+                return (
+                  <CompareTooltip
+                    title="Performance Trend"
+                    subtitle="Average PACE-20 score"
+                    max={20}
+                    rows={rowsFor(month)}
+                    previousAverage={prev && month.pacePercentage > 0 ? average(rowsFor(prev).map((row) => row.score)) : null}
+                    previousLabel={prev?.label}
+                    currentLabel={`${month.label} ${month.year}`}
+                  />
+                );
+              }
+            : undefined
+        }
         getDetails={(month) => {
           const review = done.find((item) => item.month === monthKey(month)) ?? latest;
           return {
@@ -382,7 +407,29 @@ function TeamDashboard({ period, members, reviews }: {
         <Kpi icon={<TrendLineIcon />} title="PRODUCTIVITY PERCENTAGE" value={`${Math.round((latest.delivery / 5) * 100)}%`} note={`From Production / Delivery · ${latest.delivery} / 5`} />
         <Kpi icon={<CalendarIcon />} title="ATTENDANCE PERCENTAGE" value={`${attendancePct}%`} note={`For last ${period} months`} />
       </section>
-      <Trend months={months} subtitle="Monthly PACE-20 percentage" />
+      <Trend
+        months={months}
+        subtitle="Monthly PACE-20 percentage"
+        renderTooltip={(month, index) => {
+          const prev = index > 0 ? months[index - 1] : null;
+          const prevRows = prev ? inMonth(monthKey(prev)) : [];
+          return (
+            <CompareTooltip
+              title="Performance Trend"
+              subtitle="Average PACE-20 score"
+              max={20}
+              rows={inMonth(monthKey(month)).map((review) => ({
+                key: review.id,
+                label: review.memberName.split(" ")[0],
+                score: round(reviewTotal(review)),
+              }))}
+              previousAverage={prevRows.length ? average(prevRows.map(reviewTotal)) : null}
+              previousLabel={prev?.label}
+              currentLabel={`${month.label} ${month.year}`}
+            />
+          );
+        }}
+      />
       <section className="performance-dashboard__breakdowns">
         {cards.map((card) => (
           <div className="tl-perf-card" key={card.key}>

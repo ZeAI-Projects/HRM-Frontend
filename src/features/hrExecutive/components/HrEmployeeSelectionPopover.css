@@ -224,7 +224,41 @@
 .hr-emp-selector__members {
   display: flex;
   flex-direction: column;
-  padding: 2px 6px 2px 28px;
+  padding: 2px 6px 2px 34px;
+}
+
+/* "Select all" sits under the Team Lead; members are indented one level further. */
+.hr-emp-selector__select-all {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.hr-emp-selector__select-all:hover {
+  background: var(--color-surface-subtle);
+}
+
+.hr-emp-selector__select-all strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.hr-emp-selector__select-all span {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+}
+
+.hr-emp-selector__member-list {
+  display: flex;
+  flex-direction: column;
+  margin-left: 14px;
+  padding-left: 14px;
+  border-left: 1px solid var(--color-border);
 }
 
 .hr-emp-selector__member {

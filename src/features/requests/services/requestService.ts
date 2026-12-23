@@ -118,6 +118,33 @@ export const requestService = {
     return updated;
   },
 
+  /** HR Manager has no one above them in the app, so they approve their own request. */
+  async approveOwnRequest(id: string): Promise<EmployeeRequest> {
+    const requests = await requestService.getRequests();
+    const existing = requests.find((request) => request.id === id);
+    if (!existing) throw new Error("Request not found.");
+    if (existing.status !== "Pending") {
+      throw new Error("This request has already been reviewed.");
+    }
+    const updated: EmployeeRequest = {
+      ...existing,
+      status: "Approved",
+      hrApproval: "Approved",
+      hrReviewedOn: new Date().toISOString().slice(0, 10),
+    };
+    try {
+      window.localStorage.setItem(
+        EMPLOYEE_REQUESTS_STORAGE_KEY,
+        JSON.stringify(
+          requests.map((request) => (request.id === id ? updated : request)),
+        ),
+      );
+    } catch {
+      throw new Error("Could not save the approval in browser storage.");
+    }
+    return updated;
+  },
+
   async deleteRequest(id: string): Promise<void> {
     await markRequestRemoved(id);
   },

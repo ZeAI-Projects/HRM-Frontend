@@ -54,7 +54,6 @@ const CONFIGURATION_ITEMS = [
   { label: "Profile Requests", route: ROUTES.CONFIGURATIONS_PROFILE_REQUESTS },
   { label: "Activity Monitoring", route: ROUTES.CONFIGURATIONS_ACTIVITY_MONITORING },
   { label: "Manage Fields", route: ROUTES.CONFIGURATIONS_MANAGE_FIELDS },
-  { label: "Profile Update", route: ROUTES.CONFIGURATIONS_PROFILE_UPDATE },
 ];
 
 const NAV_GROUPS: NavMenuGroup[] = [

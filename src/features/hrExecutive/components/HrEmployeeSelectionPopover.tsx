@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDownIcon } from "@/assets/icons";
-import type { HrEmployeeGroup } from "@/features/hrExecutive/data/hrDashboardGroups";
+import {
+  getGroupPeople,
+  type HrEmployeeGroup,
+} from "@/features/hrExecutive/data/hrDashboardGroups";
 import {
   SearchMagnifierIcon,
   TeamUsersIcon,
@@ -75,7 +78,7 @@ export function HrEmployeeSelectionPopover({
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
   const allMemberIds = useMemo(
-    () => groups.flatMap((group) => group.members.map((m) => m.id)),
+    () => groups.flatMap((group) => getGroupPeople(group).map((m) => m.id)),
     [groups],
   );
   const totalEmployees = allMemberIds.length;
@@ -131,7 +134,8 @@ export function HrEmployeeSelectionPopover({
 
   const selectedGroupsCount = useMemo(
     () =>
-      groups.filter((g) => g.members.some((m) => draftSet.has(m.id))).length,
+      groups.filter((g) => getGroupPeople(g).some((m) => draftSet.has(m.id)))
+        .length,
     [draftSet, groups],
   );
 
@@ -290,11 +294,13 @@ export function HrEmployeeSelectionPopover({
                           isCollapsed ? " is-collapsed" : ""
                         }`}
                       />
-                      <TriCheckbox
-                        state={groupState}
-                        onChange={() => toggleGroup(group)}
-                        ariaLabel={`Toggle all members under ${group.title}`}
-                      />
+                      {group.lead && (
+                        <TriCheckbox
+                          state={draftSet.has(group.lead.id) ? "checked" : "unchecked"}
+                          onChange={() => toggleMember(group.lead!.id)}
+                          ariaLabel={`Select Team Lead ${group.title}`}
+                        />
+                      )}
                       <div className="hr-emp-selector__group-meta">
                         <strong>{group.title}</strong>
                         <span>{group.subtitle}</span>
@@ -306,6 +312,19 @@ export function HrEmployeeSelectionPopover({
 
                     {!isCollapsed && (
                       <div className="hr-emp-selector__members">
+                        <div
+                          className="hr-emp-selector__select-all"
+                          onClick={() => toggleGroup(group)}
+                        >
+                          <TriCheckbox
+                            state={groupState}
+                            onChange={() => toggleGroup(group)}
+                            ariaLabel={`Select all members under ${group.title}`}
+                          />
+                          <strong>Select all</strong>
+                          <span>{group.members.length} members</span>
+                        </div>
+                        <div className="hr-emp-selector__member-list">
                         {group.visibleMembers.map((member) => {
                           const checked = draftSet.has(member.id);
                           return (
@@ -329,6 +348,7 @@ export function HrEmployeeSelectionPopover({
                             </div>
                           );
                         })}
+                        </div>
                       </div>
                     )}
                   </section>

@@ -297,3 +297,10 @@
   .performance-dashboard__feedback-grid { grid-template-columns:minmax(0,1fr); gap:10px; }
   .performance-dashboard__error { align-items:flex-start; flex-direction:column; }
 }
+
+/* Trend hover listing each selected person: the card inside supplies the frame. */
+.performance-dashboard__tooltip.is-compare { width:246px; padding:0; border:0; background:transparent; box-shadow:none; pointer-events:auto; }
+.performance-dashboard__tooltip.is-compare .tl-perf-compare { max-height:200px; }
+.performance-dashboard__tooltip.is-compare .tl-perf-compare > header { margin-bottom:8px; }
+/* The breakdown tooltip lays its rows out with flex; the compare card keeps its own layout. */
+.performance-dashboard__tooltip.is-compare > div.tl-perf-compare { display:block; padding:12px 14px; }

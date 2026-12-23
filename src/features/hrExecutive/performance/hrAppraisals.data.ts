@@ -5,10 +5,21 @@ export interface HrAppraisalRecord {
   employeeId: string;
   employeeName: string;
   domain: string;
-  period: string;
+  appraisalType: HrAppraisalType;
+  /** Revision percentage or the role promoted to. */
+  appraisal: string;
   appraiser: string;
   status: HrAppraisalStatus;
   summary: string;
+  documents?: HrAppraisalDocument[];
+}
+
+export type HrAppraisalType = "Salary Revision" | "Promotion";
+
+export interface HrAppraisalDocument {
+  name: string;
+  size: number;
+  file: File;
 }
 
 export const HR_APPRAISAL_STATUSES: HrAppraisalStatus[] = [
@@ -17,12 +28,10 @@ export const HR_APPRAISAL_STATUSES: HrAppraisalStatus[] = [
   "Pending",
 ];
 
-export const HR_APPRAISAL_PERIODS = [
-  "Q3 2026",
-  "Q2 2026",
-  "Q1 2026",
-  "Q4 2025",
-] as const;
+export const HR_APPRAISAL_TYPES: HrAppraisalType[] = [
+  "Salary Revision",
+  "Promotion",
+];
 
 export const HR_APPRAISERS = [
   "Gray Williams",
@@ -66,7 +75,8 @@ export const HR_APPRAISAL_RECORDS: HrAppraisalRecord[] = Array.from(
       employeeId: employee.id,
       employeeName: employee.name,
       domain: employee.domain,
-      period: HR_APPRAISAL_PERIODS[Math.floor(index / 32)],
+      appraisalType: index % 4 === 3 ? "Promotion" : "Salary Revision",
+      appraisal: index % 4 === 3 ? "Manager" : `${(index % 8) + 2}%`,
       appraiser: HR_APPRAISERS[0], // Gray Williams, the HR Manager the HR Executive reports to
       // 37 is coprime with 128, so this visits every pool entry exactly once.
       status: STATUS_POOL[(index * 37) % 128],

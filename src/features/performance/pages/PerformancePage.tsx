@@ -519,7 +519,10 @@ export function TrendChart({
   months,
   breakdown,
   getDetails,
+  renderTooltip,
 }: {
+  /** Replaces the score breakdown with a custom hover card (selected people). */
+  renderTooltip?: (month: PerformanceMonth, index: number) => ReactNode;
   months: PerformanceMonth[];
   breakdown: PerformanceDashboardData["breakdown"];
   getDetails?: (month: PerformanceMonth) => {
@@ -694,7 +697,21 @@ export function TrendChart({
               </button>
             );
           })}
-          {activeTooltipMonth && (
+          {activeTooltipMonth && renderTooltip && (
+            <div
+              className="performance-dashboard__tooltip is-compare"
+              id="performance-trend-tooltip"
+              role="tooltip"
+              ref={tooltipRef}
+              style={{ left: `${tooltipPosition.left}px`, top: `${tooltipPosition.top}px` }}
+            >
+              {renderTooltip(
+                activeTooltipMonth,
+                months.findIndex((month) => `${month.year}-${month.label}` === activeMonthKey),
+              )}
+            </div>
+          )}
+          {activeTooltipMonth && !renderTooltip && (
             <div
               className="performance-dashboard__tooltip"
               id="performance-trend-tooltip"
