@@ -2,9 +2,24 @@ import { useEffect, useState } from "react";
 import { PaginationControls } from "@/components/common/PaginationControls";
 import { DEFAULT_EMPLOYEE } from "@/constants/app";
 import { getDemoRoleConfig } from "@/features/authentication/roles";
-import { wfhAccessService } from "@/features/requests/services/wfhAccessService";
+import { storageService } from "@/services/storage/localStorage";
 import { teamLeadService } from "@/features/teamLead/services/teamLeadService";
 import "@/features/teamLead/styles/teamLead.css";
+
+const DISABLED_RESOURCES_KEY = "zeka_wfh_disabled_resources_v1";
+
+function getDisabledResourceIds(): string[] {
+  return storageService.get<string[]>(DISABLED_RESOURCES_KEY, []);
+}
+
+function setResourceWfhEnabled(resourceId: string, enabled: boolean): string[] {
+  const current = getDisabledResourceIds();
+  const next = enabled
+    ? current.filter((id) => id !== resourceId)
+    : Array.from(new Set([...current, resourceId]));
+  storageService.set(DISABLED_RESOURCES_KEY, next);
+  return next;
+}
 
 const PAGE_SIZE = 10;
 
@@ -27,7 +42,7 @@ const DEMO_RESOURCES: Resource[] = [
 /** HR Manager: enable or disable WFH requests for each resource. */
 export function WfhAccessPanel() {
   const [resources, setResources] = useState<Resource[]>(DEMO_RESOURCES);
-  const [disabledIds, setDisabledIds] = useState(() => wfhAccessService.getDisabledIds());
+  const [disabledIds, setDisabledIds] = useState(() => getDisabledResourceIds());
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
@@ -133,7 +148,9 @@ export function WfhAccessPanel() {
                       type="button"
                       className="requests-view-btn"
                       aria-label={`${enabled ? "Disable" : "Enable"} WFH for ${item.name}`}
-                      onClick={() => setDisabledIds(wfhAccessService.setEnabled(item.id, !enabled))}
+                      onClick={() =>
+                        setDisabledIds(setResourceWfhEnabled(item.id, !enabled))
+                      }
                     >
                       {enabled ? "Disable" : "Enable"}
                     </button>
